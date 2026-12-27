@@ -349,6 +349,24 @@ legend { padding: 0; margin-bottom: 8px; }
 #pasvorm-inhoud .naam { margin: 0; text-align: center; font-size: 1.15rem; }
 #pasvorm-overslaan { margin-top: 14px; }
 @media (min-width: 960px) { .links { position: sticky; top: 34px; } .links .podium { position: relative; top: 0; } }
+
+/* Swipen los van het weer, outfits rond één stuk, en slim kopen */
+.swipevak { max-width: 560px; }
+.seizoen { margin-bottom: 10px; font-weight: 600; }
+.swipevak .links { position: static; }
+.swipevak .regel { margin: 0; }
+.gekozen { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+.gekozen .beeld { flex: none; width: 116px; }
+.gekozen .knop { margin-top: 8px; }
+.look .punten { display: block; padding: 0 0 12px; color: var(--zacht); }
+.meer { margin-top: 18px; }
+.gaten { display: grid; gap: 12px; margin-bottom: 30px; }
+.gaten li { display: flex; align-items: center; gap: 14px; }
+.gaten .beeld { flex: none; width: 72px; border-radius: 14px; }
+.gaten p { color: var(--zacht); font-size: .9375rem; }
+.tip > div:last-child { grid-column: 1 / -1; }
+.swipevak .regel .knop { flex: none; white-space: nowrap; }
+.gekozen ~ .hulp { margin-bottom: 12px; }
 </style>
 </head>
 <body>
@@ -402,6 +420,7 @@ legend { padding: 0; margin-bottom: 8px; }
           <p class="hulp">Zet het hele kledingstuk op de foto. Daarna kun je de achtergrond weghalen en kreukels gladstrijken.</p>
         </div>
       </div>
+      <button id="knop-rond" class="knop" type="button" data-actie="rond">Maak outfits met dit stuk</button>
       <div id="foto-knoppen" class="knoppen" hidden>
         <button id="knop-draaien" class="knop" type="button">Draaien</button>
         <button id="knop-achtergrond" class="knop knippen" type="button">Achtergrond weghalen</button>
@@ -416,7 +435,7 @@ legend { padding: 0; margin-bottom: 8px; }
       <fieldset id="vak-altijd"><legend>Altijd om</legend><label class="vinkje"><input type="checkbox" name="altijd"> Draag ik altijd</label><p class="hulp">Bijvoorbeeld een ketting. Die staat dan vanzelf bij elke outfit, naast een muts of sjaal.</p></fieldset>
       <fieldset id="vak-kraag" data-veld="kraag"><legend>Kraag</legend><label class="vinkje"><input type="checkbox" name="kraag"> Deze top heeft een kraag</label></fieldset>
       <fieldset id="vak-hals" data-veld="hals"><legend>Hals</legend><div id="keuze-hals" class="keuzes"></div></fieldset>
-      <fieldset id="vak-baggy"><legend>Baggy</legend><div id="keuze-baggy" class="keuzes"></div></fieldset>
+      <fieldset id="vak-pasvorm"><legend>Pasvorm</legend><div id="keuze-pasvorm" class="keuzes"></div></fieldset>
       <fieldset id="vak-print"><legend>Print</legend><div id="keuze-print" class="keuzes"></div></fieldset>
       <fieldset data-veld="kleur"><legend>Hoofdkleur</legend><div id="keuze-kleur" class="keuzes"></div></fieldset>
       <label class="veld" data-veld="accent"><span>Accentkleur (mag leeg blijven)</span> <select name="accent"></select></label>
@@ -432,7 +451,7 @@ legend { padding: 0; margin-bottom: 8px; }
     </form>
   </dialog>
 
-  <!-- Snel baggy en print invullen voor je hele kast -->
+  <!-- Snel pasvorm en print invullen voor je hele kast -->
   <dialog id="pasvorm" aria-labelledby="pasvorm-titel">
     <header><h2 id="pasvorm-titel"></h2><button type="button" class="rond" data-sluit aria-label="Sluiten"><svg><use href="#i-kruis"/></svg></button></header>
     <div id="pasvorm-inhoud"></div>
@@ -499,6 +518,7 @@ const CATEGORIEEN = ["top", "trui", "broek", "jas", "schoenen", "accessoire"];
 const MEERVOUD = { onderlaag: "Onderlagen", top: "Tops", trui: "Truien", broek: "Broeken", jas: "Jassen", schoenen: "Schoenen", accessoire: "Accessoires" };
 const WARMTES = ["dun", "normaal", "warm"]; // de volgorde telt: van koel naar warm
 const HALZEN = { rond: "Ronde hals", v: "V-hals", col: "Col", capuchon: "Capuchon", open: "Open (vest)" }; // van een trui
+const PASVORMEN = ["strak", "normaal", "baggy"]; // van een top, trui of broek
 const PRINTS = ["veel", "weinig", "geen"];
 const GELEGENHEDEN = ["casual", "school", "sport", "netjes"];
 
@@ -522,11 +542,16 @@ const KLEUREN = {
   paars: "#7f62a8",
 };
 
-// Bij welke kleding vraagt de app naar baggy en print?
+// "Een zwarte broek", maar "een zwart shirt". Wat hier ontbreekt, verandert niet.
+const VERBOGEN = { zwart: "zwarte", wit: "witte", grijs: "grijze", bruin: "bruine", blauw: "blauwe", groen: "groene", geel: "gele", rood: "rode", paars: "paarse" };
+
+// Bij welke kleding vraagt de app naar pasvorm en print?
 const heeftPasvorm = ({ categorie }) => ["top", "trui", "broek"].includes(categorie);
 const heeftPrint = (stuk) => heeftPasvorm(stuk) || stuk.categorie === "jas";
 // Bij oudere kleding is dit nog niet ingevuld. Dan doet de app er niets mee.
-const mistPasvorm = (stuk) => (heeftPasvorm(stuk) && stuk.baggy === undefined) || (heeftPrint(stuk) && stuk.print === undefined);
+// Eerst was er alleen "baggy: ja of nee". Ja is gewoon baggy, maar nee zegt niet of iets strak of normaal is.
+const pasvormVan = (stuk) => (!heeftPasvorm(stuk) ? undefined : stuk.pasvorm ?? (stuk.baggy ? "baggy" : stuk.baggy === false && stuk.voorbeeld ? "normaal" : undefined));
+const mistPasvorm = (stuk) => (heeftPasvorm(stuk) && !pasvormVan(stuk)) || (heeftPrint(stuk) && stuk.print === undefined);
 
 // Volgorde: naam, categorie, kleur, warmte, waterdicht, gelegenheden
 const VOORBEELDEN = [
@@ -554,7 +579,7 @@ const VOORBEELDEN = [
   ["Navy pet", "accessoire", "navy", "dun", false, ["casual", "sport"]],
   ["Zwarte rugtas", "accessoire", "zwart", "normaal", true, ["casual", "school", "sport"]],
 ].map(([naam, categorie, kleur, warmte, waterdicht, gelegenheden]) => ({
-  naam, categorie, kleur, warmte, waterdicht, gelegenheden, foto: null, voorbeeld: true, ...(heeftPrint({ categorie }) && { print: "geen" }), ...(heeftPasvorm({ categorie }) && { baggy: false }),
+  naam, categorie, kleur, warmte, waterdicht, gelegenheden, foto: null, voorbeeld: true, ...(heeftPrint({ categorie }) && { print: "geen" }), ...(heeftPasvorm({ categorie }) && { pasvorm: "normaal" }),
 }));
 
 // ---------- Kleine hulpjes die meer bestanden gebruiken ----------
@@ -1393,7 +1418,7 @@ const Regels = (() => {
     if (weer && gevoelBij(weer, gelegenheid) >= 18) fouten.push([10, `${top.categorie === "trui" ? top.naam : "Een onderlaag"} is vandaag niet nodig.`]);
     if (!kleurenPassen(onderlaag.kleur, top.kleur)) fouten.push([6, `${hoofdletter(onderlaag.kleur)} past niet zo goed onder ${top.kleur}. Een rustige kleur is beter.`]);
     if (gelegenheid === "sport" && !onderlaag.gelegenheden.includes("sport")) fouten.push([10, `${onderlaag.naam} is niet zo geschikt om in te sporten.`]);
-    if (onderlaag.baggy && top.baggy === false) fouten.push([6, `${onderlaag.naam} is baggy en past niet mooi onder ${top.naam}.`]);
+    if (pasvormVan(onderlaag) === "baggy" && (["strak", "normaal"].includes(pasvormVan(top)) || top.baggy === false)) fouten.push([6, `${onderlaag.naam} is baggy en past niet mooi onder ${top.naam}.`]);
     if (kraagPast(onderlaag, top) === false) fouten.push([8, `De kraag van ${onderlaag.naam} zit niet fijn onder ${halsVan(top) === "col" ? "een col" : "een capuchon"}. Een shirt zonder kraag is beter.`]);
     return fouten;
   }
@@ -1487,10 +1512,11 @@ const Regels = (() => {
     else if (druk && beetje) min(4, `${druk.naam} heeft al veel print. Iets zonder print past er beter bij dan ${beetje.naam}.`);
     else if (druk && [boven, per.broek].every((stuk) => stuk && (stuk === druk || stuk.print === "geen"))) plus(`De print van ${druk.naam} valt op, de rest is rustig.`, 2);
 
-    // Baggy bij netjes past niet. Verder staat één wijd stuk mooi, en twee mag ook.
-    const wijd = [boven, per.broek].filter((stuk) => stuk?.baggy);
+    // Baggy bij netjes past niet. Verder telt vooral de smaak van de gebruiker: wijd onder en strak boven staat goed, andersom niet.
+    const [vormBoven, vormBroek] = [boven, per.broek].map((stuk) => stuk && pasvormVan(stuk)), wijd = [boven, per.broek].filter((stuk) => stuk && pasvormVan(stuk) === "baggy");
     if (gelegenheid === "netjes") wijd.forEach((stuk) => min(8, `${stuk.naam} is baggy. Voor netjes past een gewone pasvorm beter.`));
-    else if (wijd.length === 1 && [boven, per.broek].some((stuk) => stuk?.baggy === false)) plus(`${wijd[0].naam} is baggy en de rest niet. Dat is mooi in balans.`, 2);
+    else if (vormBoven === "baggy" && vormBroek === "strak") min(10, `${boven.naam} is baggy en ${per.broek.naam} strak. Andersom staat beter: baggy onder en strak boven.`);
+    else if (vormBoven === "strak" && vormBroek === "baggy") plus(`Strak boven en baggy onder: ${boven.naam} en ${per.broek.naam} zijn mooi in balans.`, 4);
 
     // Een accentkleur is klein en telt daarom licht mee: terugkomen is een klein plus, vloeken een klein min.
     const accenten = zichtbaar.filter((stuk) => stuk.accent && !NEUTRAAL.includes(stuk.accent)).map((stuk) => {
@@ -1543,8 +1569,9 @@ const Regels = (() => {
   const sleutel = (outfit) => outfit.filter((stuk) => !isVast(stuk)).map((stuk) => stuk.id).sort((a, b) => a - b).join("-");
 
   // Geeft { outfits: [{ stukken, score, redenen }], mist: ["schoenen"] }
+  // "rond" is het id van een kledingstuk dat in elke outfit moet zitten.
   // "vermijd" is een lijst sleutels van outfits die al getoond zijn.
-  function stelVoor({ kleding, weer, gelegenheid, gedragen = [], smaak = [], vermijd = [], aantal = 1, vandaag = datumSleutel() }) {
+  function stelVoor({ kleding, weer, gelegenheid, gedragen = [], smaak = [], vermijd = [], rond, aantal = 1, vandaag = datumSleutel() }) {
     const smaakpunten = leerSmaak(kleding, smaak);
     const gezien = (stuk) => vermijd.filter((s) => s.split("-").includes(String(stuk.id))).length;
     // Minder voorrang voor wat je pas droeg of net al zag, en voor een jas die niet tegen regen kan.
@@ -1552,6 +1579,7 @@ const Regels = (() => {
       + (weer && isNat(weer) && stuk.categorie === "jas" && !stuk.waterdicht ? 20 : 0)]));
 
     // Zoekt bij elke trui de top die er het best onder past, of niets. Die zie je amper, dus herhalen telt daar minder.
+    const vastStuk = kleding.find((stuk) => stuk.id === rond);
     const tops = kleding.filter((stuk) => stuk.categorie === "top"), bovenstukken = [...tops, ...kleding.filter((stuk) => stuk.categorie === "trui")];
     const gevoel = weer ? gevoelBij(weer, gelegenheid) : Infinity;
     const laagAftrek = (onder, top) => warmteAftrek(top, onder ? [onder] : [], weer, gelegenheid) + (onder
@@ -1559,19 +1587,24 @@ const Regels = (() => {
         + (onder.gelegenheden.includes(gelegenheid) ? 0 : 6) + (isFel(onder) ? 1 : 0) - (gevoel < LAAGJESWEER ? 5 : 0) - (kraagPast(onder, top) ? 3 : 0) - (onder.leuk ? 2 : 0)
       : gevoel < KOUD ? 3 : 0);
     const laagVoor = new Map(bovenstukken.map((top) => [top,
-      [undefined, ...(top.categorie === "trui" ? tops.filter((onder) => onder.warmte !== "warm") : [])].reduce((a, b) => (laagAftrek(b, top) < laagAftrek(a, top) ? b : a))]));
+      vastStuk?.categorie === "top" && top.categorie === "trui" ? vastStuk : [undefined, ...(top.categorie === "trui" ? tops.filter((onder) => onder.warmte !== "warm") : [])].reduce((a, b) => (laagAftrek(b, top) < laagAftrek(a, top) ? b : a))]));
     const los = new Map(kleding.map((stuk) => [stuk, extra.get(stuk) + warmteAftrek(stuk, [laagVoor.get(stuk)].filter(Boolean), weer, gelegenheid)]));
     // Alleen de beste paar per soort, anders worden het bij een volle kast te veel combinaties.
     const beste = (categorie, max, lijst = kleding.filter((stuk) => stuk.categorie === categorie)) => lijst
       .filter((stuk) => !isVast(stuk) && stuk.gelegenheden.includes(gelegenheid))
       .sort((a, b) => los.get(a) - smaakpunten([a]) - los.get(b) + smaakpunten([b])).slice(0, max);
     const keus = { top: beste("top", 8, bovenstukken), broek: beste("broek", 7), schoenen: beste("schoenen", 5), jas: beste("jas", 4), accessoire: beste("accessoire", 4) };
+    if (vastStuk) {
+      const bovenop = vastStuk.categorie === "top" && vastStuk.warmte !== "warm" ? keus.top.filter((stuk) => stuk.categorie === "trui") : []; // een shirt mag ook onder een trui
+      keus[vastStuk.categorie === "trui" ? "top" : vastStuk.categorie] = [vastStuk, ...bovenop];
+    }
+    const zonder = (categorie) => (vastStuk?.categorie === categorie ? [] : [null]);
     const mist = VERPLICHT.filter((categorie) => !keus[categorie].length);
     if (mist.length) return { outfits: [], mist };
 
     const kandidaten = [];
     for (const top of keus.top) for (const broek of keus.broek) for (const schoenen of keus.schoenen)
-      for (const jas of [null, ...keus.jas]) for (const accessoire of [null, ...keus.accessoire]) {
+      for (const jas of [...zonder("jas"), ...keus.jas]) for (const accessoire of [...zonder("accessoire"), ...keus.accessoire]) {
         const zichtbaar = [top, broek, jas, schoenen, accessoire].filter(Boolean), stukken = [laagVoor.get(top), ...zichtbaar].filter(Boolean);
         if (vermijd.includes(sleutel(stukken))) continue;
         const oordeel = beoordeel(stukken, weer, gelegenheid);
@@ -1594,7 +1627,53 @@ const Regels = (() => {
     return { outfits, mist: [] };
   }
 
-  return { mist: watMist, delen, vasteStukken, beoordeel, stelVoor, warmteVerschil, leerAanpassing, sleutel, kleurenPassen, isNat, isWinderig };
+  // ---------- Slim kopen ----------
+
+  // Welk soort kledingstuk levert de meeste nieuwe outfits op? Hij doet alsof je het koopt en telt wat er dan bij je kast past.
+  // Kleuren die je al hebt in dat soort slaat hij over, want dat geeft geen nieuwe look. Jassen staan bij watOntbreekt.
+  // shortcut: telt alle combinaties één voor één. Bij honderden stukken per soort wordt dat traag, neem dan een steekproef.
+  function koopTips(kleding, gelegenheid, smaak = []) {
+    const passend = kleding.filter((stuk) => !isVast(stuk) && stuk.gelegenheden.includes(gelegenheid)), smaakpunten = leerSmaak(kleding, smaak);
+    const van = (...soorten) => passend.filter((stuk) => soorten.includes(stuk.categorie));
+    const soorten = [["top", van("broek"), van("schoenen")], ["trui", van("broek"), van("schoenen")], ["broek", van("top", "trui"), van("schoenen")], ["schoenen", van("top", "trui"), van("broek")]];
+    return soorten.map(([categorie, eerste, tweede]) => {
+      const kleuren = Object.keys(KLEUREN).filter((kleur) => !van(categorie).some((stuk) => stuk.kleur === kleur)).map((kleur) => {
+        const stuk = { id: 0, naam: `${hoofdletter(categorie === "top" ? kleur : VERBOGEN[kleur] ?? kleur)} ${{ top: gelegenheid === "netjes" ? "overhemd" : "shirt" }[categorie] ?? categorie}`, categorie, kleur, warmte: "normaal", waterdicht: false, gelegenheden: [gelegenheid], foto: null };
+        let aantal = 0, som = 0, beste = null;
+        for (const a of eerste) for (const b of tweede) {
+          const outfit = [stuk, a, b], { score, punten } = beoordeel(outfit, null, gelegenheid), smaakt = smaakpunten(outfit);
+          if (score < 85 || smaakt < -4) continue; // één keer weggeveegd zegt nog te weinig
+          aantal++;
+          som += smaakt;
+          if (!beste || punten + smaakt > beste.punten) beste = { punten: punten + smaakt, outfit };
+        }
+        return { stuk, aantal, som, outfit: beste?.outfit };
+      }).filter((tip) => tip.aantal).sort((a, b) => b.aantal - a.aantal || b.som - a.som);
+      const [tip] = kleuren;
+      return tip && { ...tip, ookGoed: kleuren.slice(1).filter((ander) => ander.aantal >= tip.aantal * 0.9).slice(0, 2).map((ander) => ander.stuk.kleur) };
+    }).filter(Boolean).sort((a, b) => b.aantal - a.aantal);
+  }
+
+  // Wat ontbreekt er voor een gelegenheid of een soort weer? Geeft [{ wat, waarom, stuk, voor: ["casual"] }].
+  function watOntbreekt(kleding) {
+    const uit = new Map();
+    for (const gelegenheid of GELEGENHEDEN) {
+      const heeft = (soorten, test = () => true) => kleding.some((stuk) => soorten.includes(stuk.categorie) && stuk.gelegenheden.includes(gelegenheid) && test(stuk));
+      const boven = ["top", "trui"], warm = (stuk) => stuk.warmte === "warm", dun = (stuk) => stuk.warmte === "dun", sport = gelegenheid === "sport";
+      const mis = (wat, waarom, categorie, warmte, naam = wat) => { if (!uit.has(wat)) uit.set(wat, { wat, waarom, voor: [], stuk: { naam, categorie, warmte, kleur: "grijs", foto: null } }); uit.get(wat).voor.push(gelegenheid); };
+      const basis = [heeft(boven) || ["Shirt of trui", "top", "dun"], heeft(["broek"]) || ["Broek", "broek", "normaal"], heeft(["schoenen"]) || ["Schoenen", "schoenen", "normaal"]].filter((deel) => deel !== true);
+      basis.forEach(([wat, categorie, warmte]) => mis(wat, "Zonder kan de app geen outfit maken.", categorie, warmte));
+      if (basis.length) continue;
+      if (!sport && !heeft(["jas"], (jas) => jas.waterdicht)) mis("Waterdichte jas", "Je blijft droog als het regent.", "jas", "normaal", "regenjas");
+      if (!sport && !heeft(["jas"], warm)) mis("Warme jas", "Voor dagen onder de 7 graden.", "jas", "warm", "winterjas");
+      if (!sport && !heeft(boven, warm)) mis("Warme trui", "Voor dagen onder de 11 graden.", "trui", "warm");
+      if (gelegenheid !== "netjes" && !heeft(["top"], dun)) mis("Dun shirt", "Voor warme dagen, en als laagje onder een trui.", "top", "dun");
+      if (gelegenheid !== "netjes" && !heeft(["broek"], dun)) mis("Dunne of korte broek", "Voor dagen boven de 20 graden.", "broek", "dun", "korte broek");
+    }
+    return [...uit.values()].sort((a, b) => b.voor.length - a.voor.length);
+  }
+
+  return { koopTips, watOntbreekt, mist: watMist, delen, vasteStukken, beoordeel, stelVoor, warmteVerschil, leerAanpassing, sleutel, kleurenPassen, isNat, isWinderig };
 })();
 </script>
   <script>
@@ -1647,7 +1726,7 @@ const zelfdeStukken = (a, b) => a.length === b.length && a.every((stuk) => b.som
 const collage = (stukken) => `<span class="collage ${stukken.some((stuk) => ["jas", "accessoire"].includes(stuk.categorie) && !isVast(stuk)) ? "" : "smal"}">${
   plekken(stukken).map(([stuk, soort, i = 0]) => `<span class="deel ${soort}" style="--nr:${i}">${plaatje(stuk, stuk.naam)}</span>`).join("")}</span>`;
 
-const pasvormTekst = (stuk) => [stuk.baggy && "baggy", stuk.print && stuk.print !== "geen" && `${stuk.print} print`];
+const pasvormTekst = (stuk) => [["strak", "baggy"].includes(pasvormVan(stuk)) && pasvormVan(stuk), stuk.print && stuk.print !== "geen" && `${stuk.print} print`];
 const kaartje = (stuk, actie) => `
   <button type="button" class="item ${stuk.inWas ? "in-was" : ""}" data-actie="${actie}" data-id="${stuk.id}">
     <span class="beeld">${plaatje(stuk)}</span>
@@ -1726,13 +1805,28 @@ const LEGE_KAST = () => leeg("Je kast is nog leeg", "Voeg je eerste kledingstuk 
 // Lukt het openen niet, zeg dan nooit dat de kast leeg is.
 const KAST_DICHT = () => leeg("Je kast kan nu niet open", "Dat betekent niet dat je kleding weg is. Sluit alle andere tabbladen en vensters met de app en probeer het opnieuw. Wis geen browsergegevens, want daarmee wis je ook je kast.", knop("Opnieuw proberen", "kast-openen", "hoofd"));
 
-const mistTekst = () => leeg(`Nog geen outfit voor ${app.gelegenheid}`, `Je hebt geen schone ${opsomming(app.mist)} voor ${app.gelegenheid} in je kast.`, knop("Kledingstuk toevoegen", "nieuw", "hoofd"));
+const mistTekst = (mist = app.mist) => leeg(`Nog geen outfit voor ${app.gelegenheid}`, `Je hebt geen schone ${opsomming(mist)} voor ${app.gelegenheid} in je kast.`, knop("Kledingstuk toevoegen", "nieuw", "hoofd"));
 
 const tegel = (tekst, naar, beeld, groot = "") => `<a class="tegel ${groot}" href="${naar}"><span class="prent">${beeld}</span><span>${tekst}</span></a>`;
 const HANGER = '<svg viewBox="0 0 64 64"><defs><linearGradient id="hg" x2="0" y2="1"><stop stop-color="#7db1ff"/><stop offset="1" stop-color="#2463e6"/></linearGradient></defs><path d="M32 23v-4a6 6 0 1 0-6-6M32 23l23 17c4 3 2 8-2 8H11c-4 0-6-5-2-8Z" fill="none" stroke="url(#hg)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const HART = '<svg viewBox="0 0 64 64"><defs><linearGradient id="ha" x2="0" y2="1"><stop stop-color="#ff8d9d"/><stop offset="1" stop-color="#e0314f"/></linearGradient></defs><path d="M32 55S8 41 8 24a13 13 0 0 1 24-7 13 13 0 0 1 24 7c0 17-24 31-24 31Z" fill="url(#ha)"/><path d="M16 23a7 7 0 0 1 6-7" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="4" stroke-linecap="round"/></svg>';
 const KALENDER = () => `<span class="blaadje"><b>${mooieDatum(new Date(), { month: "short" }).replace(".", "")}</b>${new Date().getDate()}</span>`;
 const STAAFJES = '<svg viewBox="0 0 64 64"><defs><linearGradient id="st" x2="0" y2="1"><stop stop-color="#6fdcb4"/><stop offset="1" stop-color="#159a6c"/></linearGradient></defs><g fill="url(#st)"><rect x="8" y="34" width="13" height="22" rx="4"/><rect x="26" y="20" width="13" height="36" rx="4"/><rect x="44" y="8" width="13" height="48" rx="4"/></g></svg>';
+
+const KAARTEN = '<svg viewBox="0 0 64 64"><defs><linearGradient id="kk" x2="0" y2="1"><stop stop-color="#ffb27a"/><stop offset="1" stop-color="#f0672f"/></linearGradient></defs><rect x="10" y="14" width="30" height="40" rx="7" fill="#ffd9bf" transform="rotate(-12 25 34)"/><rect x="22" y="11" width="32" height="42" rx="7" fill="url(#kk)" transform="rotate(8 38 32)"/><path d="M38 41s-8-4.500-8-10a4.300 4.300 0 0 1 8-2.400 4.300 4.300 0 0 1 8 2.400c0 5.500-8 10-8 10Z" fill="#fff"/></svg>';
+const ROND = '<svg viewBox="0 0 64 64"><defs><linearGradient id="rs" x2="0" y2="1"><stop stop-color="#b79bff"/><stop offset="1" stop-color="#6b48db"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="#d3c6fb" stroke-width="4" stroke-dasharray="9 7"/><path d="M25 18c4 4 10 4 14 0l11 6-4 9-5-2v16H23V31l-5 2-4-9Z" fill="url(#rs)"/></svg>';
+const TASJE = '<svg viewBox="0 0 64 64"><defs><linearGradient id="tj" x2="0" y2="1"><stop stop-color="#ffd873"/><stop offset="1" stop-color="#eda11c"/></linearGradient></defs><path d="M22 24v-5a10 10 0 0 1 20 0v5" fill="none" stroke="#c98412" stroke-width="5" stroke-linecap="round"/><path d="M13 22h38l4 31a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4Z" fill="url(#tj)"/></svg>';
+
+// De outfit die je wegveegt, met de knoppen eronder
+const duimen = (extra = "") => `<div class="duimen">${knop(`${icoon("duim-laag")}Niet leuk`, "swipe", "", 'data-id="nee"')}${app.geswipet.length ? `<button type="button" class="rond" data-actie="swipe-terug" aria-label="Vorige swipe ongedaan maken" title="Ongedaan maken">${icoon("terug")}</button>` : ""}${knop(`${icoon("duim")}Leuk`, "swipe", "", 'data-id="ja"')}</div>${extra}`;
+const STEMPELS = `<b class="stempel ja" aria-hidden="true">Leuk</b><b class="stempel nee" aria-hidden="true">Niet leuk</b>`;
+
+let koopGeheugen = {}; // het tellen kost even, dus alleen opnieuw als je kast of je smaak verandert
+function koopTips() {
+  const { kleding, smaak, gelegenheid } = app, oud = koopGeheugen;
+  if (oud.kleding !== kleding || oud.smaak !== smaak || oud.gelegenheid !== gelegenheid) koopGeheugen = { kleding, smaak, gelegenheid, tips: Regels.koopTips(kleding, gelegenheid, smaak) };
+  return koopGeheugen.tips;
+}
 
 const Schermen = {
   home() {
@@ -1747,9 +1841,11 @@ const Schermen = {
         <section class="tegels" aria-label="Wat wil je doen?">
           ${tegel("Outfitsuggestie", "#outfit", `<img src="${tekening({ naam: "blazer", categorie: "jas", kleur: "blauw", warmte: "normaal" })}" alt="">`, "groot")}
           ${tegel("Zelf samenstellen", "#samenstellen", HANGER, "groot")}
+          ${tegel("Rond één stuk", "#rond", ROND, "groot")}
+          ${tegel("Swipen", "#swipen", KAARTEN, "groot")}
+          ${tegel("Slim kopen", "#kopen", TASJE)}
           ${tegel("Kleuren combineren", "#kleuren", '<span class="kleurwiel"></span>')}
           ${tegel("Dagboek", "#dagboek", KALENDER())}
-          ${tegel("Favorieten", "#bewaard", HART)}
           ${tegel("Inzicht", "#inzicht", STAAFJES)}
         </section>
         ${app.kleding.length ? `<section class="looks">
@@ -1776,7 +1872,7 @@ const Schermen = {
       ${chips("categorie", [["", "Alles"], ...CATEGORIEEN.map((c) => [c, MEERVOUD[c]])], f.categorie, "Categorie")}
       <div class="filters">${keuze("kleur", Object.keys(KLEUREN))}${keuze("warmte", WARMTES)}${keuze("gelegenheid", GELEGENHEDEN)}${keuze("waterdicht", ["ja", "nee"])}${keuze("was", ["ja", "nee"], "In de was")}</div>
       ${zonderHals.length ? `<div class="vraag hals"><p><b>${zonderHals.length === 1 ? "Eén trui heeft" : `${zonderHals.length} truien hebben`} nog geen hals.</b> Vul die in, dan weet de app of er een kraag onder past.</p>${knop("Hals invullen", "hals", "", `data-id="${zonderHals[0].id}"`)}</div>` : ""}
-      ${zonderPasvorm ? `<div class="vraag hals pasvorm"><p><b>Is het baggy, en zit er print op?</b> Dat weet de app nog niet van ${zonderPasvorm === 1 ? "één kledingstuk" : `${zonderPasvorm} kledingstukken`}. Twee tikken per stuk.</p>${knop("Nu invullen", "pasvorm")}</div>` : ""}
+      ${zonderPasvorm ? `<div class="vraag hals pasvorm"><p><b>Is het strak, normaal of baggy, en zit er print op?</b> Dat weet de app nog niet van ${zonderPasvorm === 1 ? "één kledingstuk" : `${zonderPasvorm} kledingstukken`}. Hoogstens twee tikken per stuk.</p>${knop("Nu invullen", "pasvorm")}</div>` : ""}
       <div id="resultaat">${Schermen.resultaat()}</div>`;
   },
 
@@ -1811,9 +1907,8 @@ const Schermen = {
     return `${kop}
       <div class="outfit">
         <div class="links"><div class="podium ${swipen ? "swipen" : ""}">${stukken.length ? collage(stukken) : `<p>Kies hiernaast of hieronder wat je aan wilt.</p>`}
-          <button type="button" class="rond hart" data-actie="favoriet" aria-pressed="${Boolean(isFavoriet)}" aria-label="Bewaren als favoriet" ${stukken.length ? "" : "disabled"}>${icoon("hart")}</button>${swipen ? `<b class="stempel ja" aria-hidden="true">Leuk</b><b class="stempel nee" aria-hidden="true">Niet leuk</b>` : ""}</div>
-          ${swipen ? `<div class="duimen">${knop(`${icoon("duim-laag")}Niet leuk`, "swipe", "", 'data-id="nee"')}${app.geswipet.length ? `<button type="button" class="rond" data-actie="swipe-terug" aria-label="Vorige swipe ongedaan maken" title="Ongedaan maken">${icoon("terug")}</button>` : ""}${knop(`${icoon("duim")}Leuk`, "swipe", "", 'data-id="ja"')}</div>
-          <p class="hulp">Swipe naar rechts als je deze outfit leuk vindt, naar links als je hem niet leuk vindt. Daarna zie je de volgende.</p>` : ""}</div>
+          <button type="button" class="rond hart" data-actie="favoriet" aria-pressed="${Boolean(isFavoriet)}" aria-label="Bewaren als favoriet" ${stukken.length ? "" : "disabled"}>${icoon("hart")}</button>${swipen ? STEMPELS : ""}</div>
+          ${swipen ? duimen(`<p class="hulp">Swipe naar rechts als je deze outfit leuk vindt, naar links als je hem niet leuk vindt. Hier kijkt de app naar het weer van vandaag. <a class="link" href="#swipen">Swipe los van het weer</a></p>`) : ""}</div>
         <div class="uitleg">
           <div class="oordeel"><span class="score" style="--score:${score}"><b>${score}</b></span><div><h2>${oordeel}</h2><p>${weerInWoorden()}</p></div></div>
           ${weerAlarm()}
@@ -1828,6 +1923,49 @@ const Schermen = {
           }).join("")}</div>
         </div>
       </div>`;
+  },
+
+  // Swipen los van het weer van vandaag: zo leert de app je smaak voor het hele jaar.
+  swipen() {
+    if (!app.kleding.length) return `<header class="kop"><h1>Swipen</h1></header>${LEGE_KAST()}`;
+    const kop = `<header class="kop"><h1>Swipen</h1></header>${kiesGelegenheid()}`;
+    if (!app.los) return kop + (app.losMist.length ? mistTekst(app.losMist) : leeg("Je hebt alles gehad", `Je hebt alle outfits voor ${app.gelegenheid} al beoordeeld. Voeg kleding toe of kies een andere gelegenheid.`));
+    const { stukken, gevoel } = app.los;
+    return `${kop}<div class="swipevak">
+        <p class="seizoen">Voor een ${gevoel >= 22 ? "zomerse" : gevoel >= 15 ? "zachte" : gevoel >= 8 ? "frisse" : "koude"} dag van ongeveer ${gevoel}°</p>
+        <div class="links"><div class="podium swipen">${collage(stukken)}${STEMPELS}</div>
+          ${duimen(`<div class="regel"><p>${veilig(opsomming(stukken.map((stuk) => stuk.naam)))}</p>${knop("Sla over", "swipe-door", "tekst")}</div>`)}</div>
+        <p class="hulp">Het weer van vandaag telt hier niet mee, dus je ziet ook outfits zonder trui. Je voorstellen voor vandaag letten nog wel op het weer.</p>
+      </div>`;
+  },
+
+  // Outfits met één kledingstuk dat je zelf kiest
+  rond() {
+    if (!app.kleding.length) return `<header class="kop"><h1>Rond één stuk</h1></header>${LEGE_KAST()}`;
+    const stuk = app.kleding.find((ander) => ander.id === app.rond.id);
+    const kies = knop(stuk ? "Ander stuk kiezen" : "Kies een kledingstuk", "rond-kiezen", stuk ? "" : "hoofd");
+    if (!stuk) return `<header class="kop"><h1>Rond één stuk</h1></header>${leeg("Waar wil je omheen bouwen?", "Kies een kledingstuk dat je aan wilt. De app maakt er outfits mee.", kies)}`;
+    const { outfits, mist } = app.rond;
+    return `<header class="kop"><h1>Rond één stuk</h1></header>
+      <div class="gekozen"><span class="beeld">${plaatje(stuk)}</span><div><h2>${veilig(stuk.naam)}</h2>${stuk.inWas ? "<p>Zit nu in de was</p>" : ""}${kies}</div></div>
+      ${chips("gelegenheid", GELEGENHEDEN.filter((g) => stuk.gelegenheden.includes(g)).map((g) => [g, hoofdletter(g)]), app.gelegenheid, "Gelegenheid")}
+      ${outfits.length ? `<p class="hulp">Gekozen voor het weer van vandaag. Tik op een outfit om hem te openen.</p><div class="rooster breed">${outfits.map(({ stukken, score }, i) => `<button type="button" class="look" data-actie="open-rond" data-id="${i}" aria-label="Bekijk outfit: ${veilig(opsomming(stukken.map((s) => s.naam)))}">${collage(stukken)}<span class="punten">${score} punten</span></button>`).join("")}</div>
+        <div class="knoppen meer">${knop(`${icoon("ververs")}Andere outfits`, "rond-meer")}</div>`
+      : leeg("Hier lukt geen outfit mee", mist.length ? `Je hebt geen schone ${opsomming(mist)} voor ${app.gelegenheid}.` : "Er zijn geen andere outfits mogelijk.")}`;
+  },
+
+  // Wat mist er nog in je kast?
+  kopen() {
+    if (!app.kleding.length) return `<header class="kop"><h1>Slim kopen</h1></header>${LEGE_KAST()}`;
+    const gaten = Regels.watOntbreekt(app.kleding), tips = koopTips();
+    return `<header class="kop"><h1>Slim kopen</h1></header>
+      ${kopje("Dit mist nog in je kast")}
+      ${gaten.length ? `<ul class="gaten">${gaten.map(({ wat, waarom, voor, stuk }) => `<li><span class="beeld">${plaatje(stuk)}</span><div><b>${wat}</b><p>${waarom} Je hebt dit nog niet voor ${opsomming(voor)}.</p></div></li>`).join("")}</ul>` : `<p class="hulp gaten">Niets. Je hebt voor elke gelegenheid en elk weer iets om aan te trekken.</p>`}
+      ${kopje("Dit geeft de meeste nieuwe outfits")}
+      ${kiesGelegenheid()}
+      ${tips.length ? `<div class="rooster breed">${tips.map(({ stuk, aantal, outfit, ookGoed }, i) => `<article class="kaart tip"><div class="look">${collage(outfit)}</div><div><b>${i + 1}. ${stuk.naam}</b><p>${aantal === 1 ? "1 nieuwe outfit" : `${aantal} nieuwe outfits`} met wat je al hebt.${ookGoed.length ? ` Ook goed: ${opsomming(ookGoed)}.` : ""}</p></div></article>`).join("")}</div>
+        <p class="hulp">De app doet alsof je het koopt en telt welke combinaties dan goed samengaan. Kleuren die je al hebt slaat hij over. Het plaatje is een voorbeeld met jouw kleding.</p>`
+      : `<p class="hulp">Vul eerst aan wat er mist voor ${app.gelegenheid}. Daarna kan de app combinaties tellen.</p>`}`;
   },
 
   bewaard() {
@@ -1924,7 +2062,7 @@ const Formulier = (() => {
       foto,
       ...(velden.get("accent") && velden.get("accent") !== velden.get("kleur") && { accent: velden.get("accent") }),
       ...(velden.get("categorie") === "accessoire" && velden.has("altijd") && { altijd: true }),
-      ...(heeftPasvorm({ categorie: velden.get("categorie") }) && velden.get("baggy") && { baggy: velden.get("baggy") === "ja" }),
+      ...(heeftPasvorm({ categorie: velden.get("categorie") }) && (velden.get("pasvorm") ? { pasvorm: velden.get("pasvorm") } : huidig?.baggy !== undefined && { baggy: huidig.baggy })),
       ...(heeftPrint({ categorie: velden.get("categorie") }) && velden.get("print") && { print: velden.get("print") }),
       ...(velden.get("categorie") === "top" && { kraag: velden.has("kraag") }),
       ...(velden.get("categorie") === "trui" && velden.get("hals") && { hals: velden.get("hals") }),
@@ -1936,7 +2074,7 @@ const Formulier = (() => {
     const { naam, categorie } = lees(), vast = (veld) => aangeraakt.has(veld) || gokken.has(veld);
     vind("vak-altijd").hidden = categorie !== "accessoire";
     vind("vak-warmte").hidden = categorie === "schoenen" || isVast(lees()); // telt daar niet mee
-    vind("vak-baggy").hidden = !heeftPasvorm({ categorie });
+    vind("vak-pasvorm").hidden = !heeftPasvorm({ categorie });
     vind("vak-print").hidden = !heeftPrint({ categorie });
     vind("vak-kraag").hidden = categorie !== "top";
     vind("vak-hals").hidden = categorie !== "trui";
@@ -1998,7 +2136,7 @@ const Formulier = (() => {
     formulier.elements.accent.value = stuk?.accent ?? "";
     formulier.elements.altijd.checked = stuk?.altijd === true;
     if (stuk?.kraag !== undefined) formulier.elements.kraag.checked = stuk.kraag;
-    if (stuk?.baggy !== undefined) formulier.elements.baggy.value = stuk.baggy ? "ja" : "nee";
+    if (stuk && pasvormVan(stuk)) formulier.elements.pasvorm.value = pasvormVan(stuk);
     if (stuk?.print) formulier.elements.print.value = stuk.print;
     if (stuk?.hals) formulier.elements.hals.value = stuk.hals;
     aangeraakt = new Set(["kraag", "hals", "accent"].filter((veld) => stuk?.[veld] !== undefined));
@@ -2006,6 +2144,8 @@ const Formulier = (() => {
     toonGokken();
     vind("venster-titel").textContent = stuk ? "Kledingstuk bewerken" : "Kledingstuk toevoegen";
     vind("knop-verwijderen").hidden = !stuk;
+    vind("knop-rond").hidden = !stuk || isVast(stuk);
+    vind("knop-rond").dataset.id = stuk?.id;
     toonFout("");
     toonFoto();
     vind("venster").showModal();
@@ -2148,7 +2288,7 @@ const Formulier = (() => {
   maakKeuzes("kleur", "radio", Object.keys(KLEUREN));
   maakKeuzes("warmte", "radio", WARMTES);
   maakKeuzes("hals", "radio", Object.keys(HALZEN), HALZEN);
-  maakKeuzes("baggy", "radio", ["ja", "nee"]);
+  maakKeuzes("pasvorm", "radio", PASVORMEN);
   maakKeuzes("print", "radio", PRINTS);
   maakKeuzes("gelegenheid", "checkbox", GELEGENHEDEN);
 
@@ -2158,7 +2298,7 @@ const Formulier = (() => {
   return { open };
 })();
 
-// Loopt langs alle kleding waarvan de app nog niet weet of die baggy is of print heeft. Elk antwoord wordt meteen bewaard.
+// Loopt langs alle kleding waarvan de app de pasvorm of de print nog niet weet. Elk antwoord wordt meteen bewaard.
 const Pasvorm = (() => {
   const venster = vind("pasvorm");
   let rij = [], nu = 0;
@@ -2171,14 +2311,14 @@ const Pasvorm = (() => {
     if (!stuk) return venster.close();
     vind("pasvorm-titel").textContent = `Kledingstuk ${nu + 1} van ${rij.length}`;
     vind("pasvorm-inhoud").innerHTML = `<span class="beeld">${plaatje(stuk)}</span><p class="naam">${veilig(stuk.naam)}</p>
-      ${heeftPasvorm(stuk) ? keuzes("baggy", "Is dit baggy?", [["ja", "Ja"], ["nee", "Nee"]], { true: "ja", false: "nee" }[stuk.baggy]) : ""}
+      ${heeftPasvorm(stuk) ? keuzes("pasvorm", stuk.baggy === false ? "Niet baggy. Is het strak of normaal?" : "Welke pasvorm?", PASVORMEN.map((vorm) => [vorm, hoofdletter(vorm)]), pasvormVan(stuk)) : ""}
       ${keuzes("print", "Hoeveel print zit erop?", PRINTS.map((print) => [print, hoofdletter(print)]), stuk.print)}`;
   }
 
   venster.addEventListener("change", async ({ target }) => {
-    const stuk = rij[nu], veld = target.name.replace("pasvorm-", ""), waarde = veld === "baggy" ? target.value === "ja" : target.value;
-    if (!await probeer(() => Opslag.bewaar("kleding", { ...stuk, [veld]: waarde }), "Opslaan is niet gelukt.")) return;
-    stuk[veld] = waarde;
+    const stuk = rij[nu], veld = target.name.replace("pasvorm-", "");
+    if (!await probeer(() => Opslag.bewaar("kleding", { ...stuk, [veld]: target.value }), "Opslaan is niet gelukt.")) return;
+    stuk[veld] = target.value;
     if (rij[nu] === stuk && !mistPasvorm(stuk)) { nu++; teken(); }
   });
   vind("pasvorm-overslaan").addEventListener("click", () => { nu++; teken(); });
@@ -2216,6 +2356,9 @@ const app = {
   filters: { ...GEEN_FILTERS },
   kleur: "blauw",
   smaak: [],        // wat je van outfits vond: [{ stukken, leuk, datum }], de nieuwste achteraan
+  losMist: [],      // soorten kleding die je mist om te swipen
+  los: null,        // de outfit op het scherm Swipen: { stukken, gevoel }
+  rond: { id: null, outfits: [], mist: [], getoond: [] }, // outfits rond één kledingstuk
   geswipet: [],     // je laatste swipes, zodat je ze ongedaan kunt maken
 
   zoekStukken: (ids) => ids.map((id) => app.kleding.find((stuk) => stuk.id === id)).filter(Boolean),
@@ -2254,7 +2397,7 @@ function toon() {
   if (app.kastOpen === null) return; // eerst weten wat er in je kast zit
   const actief = document.activeElement?.dataset ?? {};
   vind("scherm").innerHTML = app.kastOpen ? Schermen[huidigScherm()]() : KAST_DICHT();
-  const menu = { dagboek: "bewaard", kleuren: "home", inzicht: "home" }[huidigScherm()] ?? huidigScherm();
+  const menu = { dagboek: "bewaard", kleuren: "home", inzicht: "home", kopen: "home", rond: "outfit", swipen: "outfit" }[huidigScherm()] ?? huidigScherm();
   document.querySelectorAll(".menu a").forEach((link) => {
     if (link.hash === "#" + menu) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
   });
@@ -2269,8 +2412,11 @@ function naarScherm(naam) {
 window.addEventListener("hashchange", () => {
   if (location.hash === "#samenstellen") app.outfit = [];
   else if (huidigScherm() === "outfit" && !app.outfit?.length) app.outfit = app.looks[0]?.stukken ?? null;
-  toon();
-  window.scrollTo(0, 0);
+  app.geswipet = [];
+  vulScherm().then(() => {
+    toon();
+    window.scrollTo(0, 0);
+  });
 });
 
 // ---------- Outfits ----------
@@ -2289,6 +2435,40 @@ async function zoekOutfits(aantal) {
   app.mist = uit.mist;
   app.getoond.push(...uit.outfits.map((outfit) => Regels.sleutel(outfit.stukken)));
   return uit.outfits;
+}
+
+// Swipen kijkt niet naar het weer van vandaag, maar loopt langs dagen van warm tot koud. Zo zie je ook outfits zonder trui.
+const PROEFDAGEN = [24, 16, 10, 20, 4];
+let proefdag = 0, losGezien = [];
+async function volgendeLos() {
+  const vermijd = [...losGezien, ...app.smaak.map((oordeel) => idSleutel(oordeel.stukken))];
+  app.los = null;
+  for (let i = 0; i < PROEFDAGEN.length && !app.los; i++) {
+    const gevoel = PROEFDAGEN[proefdag++ % PROEFDAGEN.length];
+    // Alleen wat je niet leuk vond telt mee. Anders zou je steeds hetzelfde zien.
+    const { outfits: [outfit], mist } = await Stylist.stelVoor({ kleding: app.kleding, weer: { gevoel, regenkans: 0, regen: 0, wind: 0 }, gelegenheid: app.gelegenheid, smaak: app.smaak.filter((oordeel) => !oordeel.leuk), vermijd, aantal: 1 });
+    app.losMist = mist;
+    if (outfit) app.los = { stukken: outfit.stukken, gevoel };
+  }
+}
+
+async function zoekRond(meer = false) {
+  const { rond } = app, stuk = app.kleding.find((ander) => ander.id === rond.id);
+  if (!stuk) return void Object.assign(rond, { id: null, outfits: [], mist: [], getoond: [] });
+  if (!stuk.gelegenheden.includes(app.gelegenheid)) [app.gelegenheid] = stuk.gelegenheden;
+  if (!meer) rond.getoond = [];
+  const vraag = (vermijd) => Stylist.stelVoor({ kleding: app.kleding.filter((ander) => !ander.inWas || ander === stuk), weer: app.weerVoorRegels(), gelegenheid: app.gelegenheid, gedragen: app.gedragen, smaak: app.smaak, vermijd, rond: stuk.id, aantal: 6 });
+  let uit = await vraag(rond.getoond);
+  if (!uit.outfits.length && rond.getoond.length) { rond.getoond = []; uit = await vraag([]); } // alles gehad, dus opnieuw
+  Object.assign(rond, uit);
+  rond.getoond.push(...uit.outfits.map((outfit) => Regels.sleutel(outfit.stukken)));
+}
+
+// Sommige schermen hebben eerst outfits nodig.
+async function vulScherm() {
+  if (!app.kastOpen) return;
+  if (huidigScherm() === "rond") await zoekRond();
+  if (huidigScherm() === "swipen" && !app.los) await volgendeLos();
 }
 
 async function nieuweLooks() {
@@ -2317,7 +2497,9 @@ async function vernieuw() {
     const samenstellen = location.hash === "#samenstellen";
     const oud = app.zoekStukken((app.outfit ?? []).map((stuk) => stuk.id));
     app.outfit = oud.length || samenstellen ? oud : app.looks[0]?.stukken ?? null;
+    app.los = null;
   }, "Je kast kan nu niet geopend worden.");
+  await vulScherm();
   toon();
 }
 
@@ -2346,6 +2528,7 @@ async function verversVoorstellen() {
   app.getoond = [];
   await nieuweLooks();
   if (!zelfGekozen) app.outfit = app.looks[0]?.stukken ?? null;
+  await vulScherm();
   toon();
 }
 
@@ -2362,6 +2545,7 @@ async function kiesPlaats(plaats) {
 // ---------- Jouw smaak ----------
 
 const MAX_OORDELEN = 500; // de oudste vallen eraf, want smaak verandert
+const idSleutel = (lijst) => [...lijst].sort((a, b) => a - b).join("-"); // zelfde vorm als Regels.sleutel
 const isSmaak = (oordeel) => Array.isArray(oordeel?.stukken) && oordeel.stukken.every(Number.isInteger) && typeof oordeel.leuk === "boolean";
 function leesSmaak() {
   const lijst = Instellingen.lees("smaak");
@@ -2371,8 +2555,8 @@ app.smaak = leesSmaak();
 
 // Per outfit telt alleen je laatste oordeel. Zonder "leuk" haalt hij het oordeel weg.
 function bewaarSmaak(stukken, leuk) {
-  const sleutel = (lijst) => [...lijst].sort((a, b) => a - b).join("-"), dit = ids(stukken.filter((stuk) => !isVast(stuk)));
-  const rest = leesSmaak().filter((oordeel) => sleutel(oordeel.stukken) !== sleutel(dit)); // opnieuw lezen: een ander tabblad kan ook geswipet hebben
+  const dit = ids(stukken.filter((stuk) => !isVast(stuk)));
+  const rest = leesSmaak().filter((oordeel) => idSleutel(oordeel.stukken) !== idSleutel(dit)); // opnieuw lezen: een ander tabblad kan ook geswipet hebben
   app.smaak = [...rest, ...(leuk === undefined ? [] : [{ stukken: dit, leuk, datum: datumSleutel() }])].slice(-MAX_OORDELEN);
   Instellingen.bewaar("smaak", app.smaak);
 }
@@ -2402,11 +2586,11 @@ async function leesKopie(bestand) {
     eis(isId(stuk.id) && typeof stuk.naam === "string" && stuk.naam && CATEGORIEEN.includes(stuk.categorie) && Object.hasOwn(KLEUREN, stuk.kleur)
       && WARMTES.includes(stuk.warmte) && Array.isArray(stuk.gelegenheden) && stuk.gelegenheden.length && stuk.gelegenheden.every((g) => GELEGENHEDEN.includes(g)));
     eis((stuk.accent === undefined || Object.hasOwn(KLEUREN, stuk.accent)) && (stuk.hals === undefined || Object.hasOwn(HALZEN, stuk.hals)) && [undefined, true, false].includes(stuk.kraag));
-    eis([undefined, true, false].includes(stuk.baggy) && (stuk.print === undefined || PRINTS.includes(stuk.print)));
+    eis([undefined, true, false].includes(stuk.baggy) && (stuk.pasvorm === undefined || PASVORMEN.includes(stuk.pasvorm)) && (stuk.print === undefined || PRINTS.includes(stuk.print)));
     eis(isFoto(stuk.foto));
     return {
       id: stuk.id, naam: stuk.naam.slice(0, 60), categorie: inhoud.versie === 1 && isOudeTrui(stuk) ? "trui" : stuk.categorie, kleur: stuk.kleur, warmte: stuk.warmte, waterdicht: stuk.waterdicht === true,
-      gelegenheden: stuk.gelegenheden, foto: stuk.foto ? await leesFoto(stuk.foto) : null, inWas: isDatum(stuk.inWas ?? "") ? stuk.inWas : null, ...(stuk.altijd === true && { altijd: true }), ...(stuk.leuk === true && { leuk: true }), ...(stuk.baggy !== undefined && { baggy: stuk.baggy }), ...(stuk.print && { print: stuk.print }), ...(stuk.accent && { accent: stuk.accent }), ...(stuk.hals && { hals: stuk.hals }), ...(stuk.kraag !== undefined && { kraag: stuk.kraag }), ...(stuk.voorbeeld === true && { voorbeeld: true }),
+      gelegenheden: stuk.gelegenheden, foto: stuk.foto ? await leesFoto(stuk.foto) : null, inWas: isDatum(stuk.inWas ?? "") ? stuk.inWas : null, ...(stuk.altijd === true && { altijd: true }), ...(stuk.leuk === true && { leuk: true }), ...(stuk.baggy !== undefined && { baggy: stuk.baggy }), ...(stuk.pasvorm && { pasvorm: stuk.pasvorm }), ...(stuk.print && { print: stuk.print }), ...(stuk.accent && { accent: stuk.accent }), ...(stuk.hals && { hals: stuk.hals }), ...(stuk.kraag !== undefined && { kraag: stuk.kraag }), ...(stuk.voorbeeld === true && { voorbeeld: true }),
     };
   }));
   const favorieten = inhoud.favorieten.map((f) => { eis(isId(f.id) && GELEGENHEDEN.includes(f.gelegenheid) && isDatum(f.datum)); return { id: f.id, stukken: ids(f.stukken), gelegenheid: f.gelegenheid, datum: f.datum }; });
@@ -2500,6 +2684,8 @@ const ACTIES = {
     app.gelegenheid = id;
     Instellingen.bewaar("gelegenheid", id);
     if (location.hash === "#samenstellen") { app.getoond = []; await nieuweLooks(); } else await beginOpnieuw();
+    app.los = null;
+    await vulScherm();
     toon();
   },
   async "nieuwe-looks"() { await nieuweLooks(); toon(); },
@@ -2586,22 +2772,42 @@ const ACTIES = {
     meld(leuk ? `${stuk.naam} zie je voortaan vaker` : `${stuk.naam} komt weer net zo vaak als de rest`);
   },
   async swipe(id) {
-    const leuk = id === "ja", outfit = app.outfit, sleutel = Regels.sleutel(outfit);
-    app.geswipet.push({ stukken: ids(outfit), vorig: app.smaak.find((oordeel) => Regels.sleutel(app.zoekStukken(oordeel.stukken)) === sleutel)?.leuk });
+    const los = huidigScherm() === "swipen" && app.los, leuk = id === "ja", outfit = los ? los.stukken : app.outfit, sleutel = Regels.sleutel(outfit);
+    app.geswipet.push({ stukken: ids(outfit), gevoel: los?.gevoel, vorig: app.smaak.find((oordeel) => idSleutel(oordeel.stukken) === sleutel)?.leuk });
     bewaarSmaak(outfit, leuk);
     if (!leuk) app.looks = app.looks.filter((look) => Regels.sleutel(look.stukken) !== sleutel);
     if (!app.looks.length) await nieuweLooks();
     app.getoond.push(sleutel); // niet meteen nog een keer
-    await ACTIES.andere();
+    if (los) { await volgendeLos(); toon(); } else await ACTIES.andere();
     meld(leuk ? "Leuk! Zulke outfits zie je vaker" : "Oké, zulke outfits zie je minder");
   },
   "swipe-terug"() {
-    const { stukken, vorig } = app.geswipet.pop();
-    app.outfit = app.zoekStukken(stukken);
-    bewaarSmaak(app.outfit, vorig);
+    const { stukken, vorig, gevoel } = app.geswipet.pop(), outfit = app.zoekStukken(stukken);
+    if (gevoel === undefined) app.outfit = outfit; else app.los = { stukken: outfit, gevoel };
+    bewaarSmaak(outfit, vorig);
     toon();
     meld("Je laatste swipe is ongedaan gemaakt");
   },
+  async "swipe-door"() {
+    losGezien.push(Regels.sleutel(app.los.stukken));
+    await volgendeLos();
+    if (!app.los && losGezien.length) { losGezien = []; await volgendeLos(); } // laat zien wat je oversloeg
+    toon();
+  },
+  "rond-kiezen"() {
+    vind("kiezer-titel").textContent = "Kies een kledingstuk";
+    vind("kiezer-lijst").innerHTML = app.kleding.filter((stuk) => !isVast(stuk)).map((stuk) => kaartje(stuk, "rond")).join("");
+    vind("kiezer").showModal();
+  },
+  async rond(id) {
+    document.querySelectorAll("dialog[open]").forEach((venster) => venster.close());
+    app.rond.id = Number(id);
+    if (huidigScherm() !== "rond") return naarScherm("rond");
+    await zoekRond();
+    toon();
+  },
+  async "rond-meer"() { await zoekRond(true); toon(); },
+  "open-rond"(id) { app.outfit = app.rond.outfits[id].stukken; naarScherm("outfit"); },
   pasvorm() { Pasvorm.open(); },
   was: (id) => zetInWas([vindStuk(id)], !vindStuk(id).inWas),
   "alles-schoon": () => zetInWas(app.kleding.filter((stuk) => stuk.inWas), false),
