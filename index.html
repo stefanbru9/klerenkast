@@ -361,10 +361,12 @@ legend { padding: 0; margin-bottom: 8px; }
         </div>
       </div>
       <div id="foto-knoppen" class="knoppen" hidden>
+        <button id="knop-draaien" class="knop" type="button">Draaien</button>
         <button id="knop-achtergrond" class="knop knippen" type="button">Achtergrond weghalen</button>
         <button id="knop-strijken" class="knop knippen" type="button">Gladstrijken</button>
         <button id="knop-ongedaan" class="knop" type="button">Ongedaan maken</button>
       </div>
+      <p id="foto-bericht" class="hulp" role="status"></p>
       <p class="hulp">Liever de foto van de winkel? Vul hieronder het merk en de naam in en <button id="knop-winkelfoto" class="link" type="button">zoek een winkelfoto</button>. Kopieer de foto en plak hem hier met Ctrl+V, of bewaar hem en klik op Foto kiezen.</p>
       <label class="veld">Naam <input name="naam" required maxlength="60" autocomplete="off" placeholder="Bijvoorbeeld: Levi's 501 blauw"></label>
       <fieldset><legend>Categorie</legend><div id="keuze-categorie" class="keuzes"></div></fieldset>
@@ -570,7 +572,7 @@ const Instellingen = {
 </script>
   <script>
 // ===== js/plaatjes.js =====
-// Foto's verkleinen, de achtergrond weghalen en kreukels gladstrijken.
+// Foto's verkleinen, rechtzetten, de achtergrond weghalen en kreukels gladstrijken.
 
 const MAX_FOTO = 800; // langste kant in pixels
 
@@ -585,7 +587,7 @@ const doekNaarFoto = (doek, soort) => new Promise((gelukt, mislukt) =>
   doek.toBlob((foto) => (foto ? gelukt(foto) : mislukt(new Error("Foto omzetten mislukt"))), soort, 0.86));
 
 async function verkleinFoto(bestand) {
-  const beeld = await createImageBitmap(bestand);
+  const beeld = await createImageBitmap(bestand); // zet de foto ook recht als de camera de draaiing heeft opgeslagen
   const schaal = Math.min(1, MAX_FOTO / Math.max(beeld.width, beeld.height));
   const doek = maakDoek(Math.max(1, Math.round(beeld.width * schaal)), Math.max(1, Math.round(beeld.height * schaal)));
   const pen = doek.getContext("2d");
@@ -596,12 +598,81 @@ async function verkleinFoto(bestand) {
   return doekNaarFoto(doek, "image/jpeg");
 }
 
+// Draait een foto een aantal kwartslagen met de klok mee.
+async function draaiFoto(foto, kwartslagen = 1) {
+  const beeld = await createImageBitmap(foto);
+  const { width: b, height: h } = beeld;
+  const doek = kwartslagen % 2 ? maakDoek(h, b) : maakDoek(b, h), pen = doek.getContext("2d");
+  pen.translate(doek.width / 2, doek.height / 2);
+  pen.rotate(kwartslagen * Math.PI / 2);
+  pen.drawImage(beeld, -b / 2, -h / 2);
+  beeld.close();
+  return doekNaarFoto(doek, foto.type);
+}
+
+// De motor die AI-modellen laat rekenen in je eigen browser. Je foto gaat dus nergens heen.
+const CDN = "https://cdn.jsdelivr.net/npm/";
+let motor;
+function laadMotor() {
+  return motor ??= new Promise((gelukt, mislukt) => {
+    const MAP = CDN + "onnxruntime-web@1.21.0/dist/", script = document.createElement("script");
+    Object.assign(script, { src: MAP + "ort.wasm.min.js", integrity: "sha256-cVjbcsBDe3kpKpMLiPmgWVMJpxHpkDf/xA/Sxd0on18=", crossOrigin: "anonymous",
+      onload: () => {
+        // proxy: rekent op de achtergrond, zodat het scherm niet vastloopt
+        Object.assign(ort.env.wasm, { wasmPaths: MAP, numThreads: 1, proxy: true });
+        gelukt(ort);
+      },
+      onerror: () => { script.remove(); motor = null; mislukt(new Error("Downloaden mislukt")); } });
+    document.head.append(script);
+  });
+}
+
+// Ziet of een kledingstuk gedraaid op de foto ligt. Het model (3,5 MB) geeft elke stand een punt voor "ligt rechtop".
+// Het is EfficientNet-Lite0 van Google (Apache-licentie 2.0), bijgeleerd met kledingfoto's uit Open Images.
+const Rechtzetter = (() => {
+  const MODEL = "https://stefanbru9.github.io/klerenkast/recht.onnx", CODE = "sha256-M4M5L/b5a50ZYD0Dzi+ziIbzCB9l88YX4fzTvV//jbs=";
+  const MAAT = 224;
+  const ZEKER = 0.8; // lager zet meer foto's recht, maar draait ook vaker een goede foto verkeerd
+  let sessie;
+
+  async function laad() {
+    const motor = await laadMotor();
+    const antwoord = await fetch(MODEL, { integrity: CODE, cache: "force-cache" });
+    if (!antwoord.ok) throw new Error("Downloaden mislukt");
+    return motor.InferenceSession.create(new Uint8Array(await antwoord.arrayBuffer()), { executionProviders: ["wasm"] });
+  }
+
+  // Hoeveel kwartslagen met de klok mee de foto moet draaien. 0 als hij goed ligt, of als het model twijfelt.
+  async function kwartslagen(foto) {
+    sessie ??= await laad();
+    const beeld = await createImageBitmap(foto);
+    const schaal = MAAT / Math.max(beeld.width, beeld.height), b = beeld.width * schaal, h = beeld.height * schaal;
+    const pen = maakDoek(MAAT, MAAT).getContext("2d", { willReadFrequently: true });
+    pen.fillStyle = "#fff";
+    pen.fillRect(0, 0, MAAT, MAAT);
+    pen.imageSmoothingQuality = "high";
+    pen.drawImage(beeld, (MAAT - b) / 2, (MAAT - h) / 2, b, h);
+    beeld.close();
+    const punten = [];
+    for (let stand = 0; stand < 4; stand++) {
+      const { data } = pen.getImageData(0, 0, MAAT, MAAT), invoer = new Float32Array(3 * MAAT * MAAT);
+      for (let p = 0; p < MAAT * MAAT; p++) for (let k = 0; k < 3; k++) invoer[k * MAAT * MAAT + p] = (data[p * 4 + k] - 127) / 128;
+      const uit = await sessie.run({ [sessie.inputNames[0]]: new ort.Tensor("float32", invoer, [1, 3, MAAT, MAAT]) });
+      punten.push(Math.exp(uit[sessie.outputNames[0]].data[0]));
+      pen.setTransform(0, 1, -1, 0, MAAT, 0); // en nu een kwartslag verder
+      pen.globalCompositeOperation = "copy";
+      pen.drawImage(pen.canvas, 0, 0);
+    }
+    const beste = punten.indexOf(Math.max(...punten));
+    return punten[beste] / punten.reduce((som, punt) => som + punt) > ZEKER ? beste : 0;
+  }
+
+  return { kwartslagen };
+})();
+
 // Haalt de achtergrond weg met een klein AI-model (Silueta) dat in je eigen browser draait.
-// Je foto gaat dus nergens heen. Alleen het model zelf (42 MB) wordt de eerste keer gedownload.
+// Alleen het model zelf (42 MB) wordt de eerste keer gedownload.
 const Knipper = (() => {
-  const CDN = "https://cdn.jsdelivr.net/npm/";
-  const MOTOR = CDN + "onnxruntime-web@1.21.0/dist/";
-  const MOTOR_CODE = "sha256-cVjbcsBDe3kpKpMLiPmgWVMJpxHpkDf/xA/Sxd0on18=";
   const DELEN = [ // controlecodes: zo weet de browser dat er niets aan het model is veranderd
     "sha256-93ph3m61ML+uOMxgaxdLqBJe9mFSCBZ1c8QePlysP70=",
     "sha256-jZjkjaXfnQAji6N27KMdnp/EMdReL7ZyX1TnY865/MA=",
@@ -612,18 +683,8 @@ const Knipper = (() => {
   const MB = 1e6, TOTAAL = 44.2 * MB, MAAT = 320; // het model kijkt naar 320 bij 320 pixels
   let sessie; // blijft in het geheugen, zodat de tweede foto snel gaat
 
-  const laadMotor = () => window.ort ?? new Promise((gelukt, mislukt) => {
-    const script = document.createElement("script");
-    Object.assign(script, { src: MOTOR + "ort.wasm.min.js", integrity: MOTOR_CODE, crossOrigin: "anonymous", onload: () => gelukt(window.ort),
-      onerror: () => { script.remove(); mislukt(new Error("Downloaden mislukt")); } });
-    document.head.append(script);
-  });
-
   async function laadModel(signal, voortgang) {
     const motor = await laadMotor();
-    motor.env.wasm.wasmPaths = MOTOR;
-    motor.env.wasm.numThreads = 1;
-    motor.env.wasm.proxy = true; // rekent op de achtergrond, zodat het scherm niet vastloopt
     let binnen = 0;
     const delen = await Promise.all(DELEN.map(async (integrity, i) => {
       const antwoord = await fetch(`${CDN}@rmbg/model-silueta@0.0.1/silueta-${i + 1}.onnx`, { integrity, signal });
@@ -1466,7 +1527,8 @@ const Formulier = (() => {
     };
   }
 
-  function toonFoto() {
+  function toonFoto(bericht = "") {
+    vind("foto-bericht").textContent = bericht;
     const beeld = vind("foto-voorbeeld");
     if (beeld.src.startsWith("blob:")) URL.revokeObjectURL(beeld.src);
     beeld.src = foto ? URL.createObjectURL(foto) : tekening(lees());
@@ -1517,7 +1579,15 @@ const Formulier = (() => {
       if (signal.aborted) return;
       foto = klein;
       vorige = [];
-      toonFoto();
+      toonFoto("Even kijken of je foto recht ligt…");
+      // Lukt dit niet of duurt het te lang, dan houd je gewoon de foto zoals hij is.
+      const teLang = new Promise((verder) => setTimeout(verder, 20000, 0));
+      const slagen = await Promise.race([Rechtzetter.kwartslagen(klein).catch(() => 0), teLang]);
+      const recht = slagen ? await draaiFoto(klein, slagen) : klein;
+      if (signal.aborted) return;
+      if (slagen) vorige.push(klein);
+      foto = recht;
+      toonFoto(slagen ? "Je foto lag gedraaid en is rechtgezet. Klopt het niet? Kies Draaien of Ongedaan maken." : "");
     }, "Deze foto kan je browser niet openen. Kies een JPG- of PNG-bestand.", toonFout);
   });
 
@@ -1562,6 +1632,7 @@ const Formulier = (() => {
     if (!signal.aborted) toonFoto();
   }));
 
+  bewerkFoto("knop-draaien", "Draaien…", (oud) => draaiFoto(oud), "Draaien is niet gelukt.");
   bewerkFoto("knop-achtergrond", "Even wachten…",
     (oud, signal, toonTekst) => Knipper.knip(oud, signal, (procent) => toonTekst(procent < 100 ? `Eenmalig downloaden: ${procent}%` : "Achtergrond weghalen…")),
     "De achtergrond weghalen is niet gelukt. De eerste keer heb je internet nodig.");
