@@ -548,8 +548,10 @@ const Opslag = (() => {
         gelukt(verzoek.result);
       };
       verzoek.onerror = () => mislukt(verzoek.error);
+      // Een oude versie van de app houdt de kast nog vast. Zodra die dicht is, gaat het openen vanzelf verder.
       verzoek.onblocked = () => mislukt(new Error("De app staat nog open in een ander tabblad"));
     });
+    database.catch(() => { database = null; }); // anders zou opnieuw proberen nooit lukken
     return database;
   }
 
@@ -1420,8 +1422,11 @@ function weerInWoorden() {
 
 // ---------- Schermen ----------
 
-const LEGE_KAST = () => leeg("Je kast is nog leeg", "Voeg je eerste kledingstuk toe, of begin met voorbeeldkleding om alles uit te proberen.",
+const LEGE_KAST = () => leeg("Je kast is nog leeg", "Voeg je eerste kledingstuk toe, of begin met voorbeeldkleding om alles uit te proberen.</p><p class=\"hulp\">Had je hier al kleding? Je kast hoort bij één browser op één apparaat. Kijk dan of je de app eerder in een andere browser, op een ander apparaat of als bestand op je computer opende.",
   `<div class="knoppen">${knop("Voorbeeldkleding toevoegen", "voorbeelden", "hoofd")}${knop("Zelf toevoegen", "nieuw")}</div>`);
+
+// Lukt het openen niet, zeg dan nooit dat de kast leeg is.
+const KAST_DICHT = () => leeg("Je kast kan nu niet open", "Dat betekent niet dat je kleding weg is. Sluit alle andere tabbladen en vensters met de app en probeer het opnieuw. Wis geen browsergegevens, want daarmee wis je ook je kast.", knop("Opnieuw proberen", "kast-openen", "hoofd"));
 
 const mistTekst = () => leeg(`Nog geen outfit voor ${app.gelegenheid}`, `Je hebt geen schone ${opsomming(app.mist)} voor ${app.gelegenheid} in je kast.`, knop("Kledingstuk toevoegen", "nieuw", "hoofd"));
 
@@ -1789,6 +1794,7 @@ const MAANDWARMTE = [3, 4, 6, 10, 14, 16, 18, 18, 15, 11, 7, 4];
 
 const app = {
   kleding: [], favorieten: [], gedragen: [],
+  kastOpen: null,   // null: nog bezig, false: openen mislukt. Alleen bij true weten we wat er in je kast zit
   looks: [],        // de voorstellen op het homescherm
   mist: [],         // soorten kleding die je nog mist voor een outfit
   outfit: null,     // de outfit die nu open staat: een lijst kledingstukken
@@ -1833,8 +1839,9 @@ const huidigScherm = () => {
 };
 
 function toon() {
+  if (app.kastOpen === null) return; // eerst weten wat er in je kast zit
   const actief = document.activeElement?.dataset ?? {};
-  vind("scherm").innerHTML = Schermen[huidigScherm()]();
+  vind("scherm").innerHTML = app.kastOpen ? Schermen[huidigScherm()]() : KAST_DICHT();
   const menu = { dagboek: "bewaard", kleuren: "home", inzicht: "home" }[huidigScherm()] ?? huidigScherm();
   document.querySelectorAll(".menu a").forEach((link) => {
     if (link.hash === "#" + menu) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
@@ -1885,7 +1892,7 @@ async function beginOpnieuw() {
 // ---------- Gegevens laden ----------
 
 async function vernieuw() {
-  await probeer(async () => {
+  app.kastOpen = await probeer(async () => {
     const [kleding, favorieten, gedragen] = await Promise.all(["kleding", "favorieten", "gedragen"].map(Opslag.alles));
     ruimFotosOp();
     // "inWas" is de dag waarop het kledingstuk de was in ging.
@@ -1897,7 +1904,7 @@ async function vernieuw() {
     const samenstellen = location.hash === "#samenstellen";
     const oud = app.zoekStukken((app.outfit ?? []).map((stuk) => stuk.id));
     app.outfit = oud.length || samenstellen ? oud : app.looks[0]?.stukken ?? null;
-  }, "Je kast kan niet geopend worden. Sluit andere tabbladen met de app en gebruik geen privévenster.");
+  }, "Je kast kan nu niet geopend worden.");
   toon();
 }
 
@@ -2016,6 +2023,7 @@ async function zetInWas(stukken, wassen) {
 }
 
 const ACTIES = {
+  "kast-openen": () => vernieuw(),
   nieuw: () => Formulier.open(null),
   bewerk: (id) => Formulier.open(vindStuk(id)),
   instellingen() {
@@ -2185,7 +2193,9 @@ document.addEventListener("visibilitychange", async () => {
   if (app.plaats && oudWeer?.datum === datumSleutel() && oudWeer.plaats === app.plaats.naam) app.weer = oudWeer;
   const vers = app.weer && Date.now() - app.weer.opgehaald < VERS;
   const weerKlaar = vers ? null : laadWeer();
+  const traag = setTimeout(() => { app.kastOpen = false; toon(); }, 1500); // blijft het openen hangen, dan zie je uitleg in plaats van een leeg scherm
   await vernieuw();
+  clearTimeout(traag);
   await weerKlaar;
 })();
 </script>
