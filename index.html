@@ -237,6 +237,8 @@ dialog section .hulp { margin: 4px 0 12px; }
 #kiezer { width: min(760px, 100%); }
 .rooster.klein { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
 .item.geen svg { width: 34px; height: 34px; color: var(--zacht); }
+/* De camera openen werkt alleen op een telefoon of tablet */
+@media not (pointer: coarse) { .camera { display: none; } }
 input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
 input[type=file]:focus-visible + *, label:has(+ input[type=file]:focus-visible) { outline: 3px solid var(--blauw); outline-offset: 2px; }
 #formulier { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
@@ -350,10 +352,12 @@ legend { padding: 0; margin-bottom: 8px; }
       <div class="fotoveld">
         <img id="foto-voorbeeld" alt="Zo ziet je kledingstuk eruit in de kast">
         <div>
+          <span class="camera"><label class="knop" for="foto-maken">Foto maken</label>
+          <input id="foto-maken" type="file" accept="image/*" capture="environment"></span>
           <label class="knop" for="foto">Foto kiezen</label>
           <input id="foto" type="file" accept="image/*">
           <button id="knop-foto-weg" class="knop tekst" type="button" hidden>Foto weghalen</button>
-          <p class="hulp">Kies een foto van het hele kledingstuk. Daarna kun je de achtergrond weghalen en kreukels gladstrijken.</p>
+          <p class="hulp">Zet het hele kledingstuk op de foto. Daarna kun je de achtergrond weghalen en kreukels gladstrijken.</p>
         </div>
       </div>
       <div id="foto-knoppen" class="knoppen" hidden>
@@ -1492,7 +1496,7 @@ const Formulier = (() => {
 
   // Zet de knoppen even uit, zodat je niet dubbel kunt opslaan.
   async function metKnoppenUit(actie) {
-    const knoppen = formulier.querySelectorAll("button:not([data-sluit]), #foto");
+    const knoppen = formulier.querySelectorAll("button:not([data-sluit]), input[type=file]");
     knoppen.forEach((knop) => { knop.disabled = true; });
     try { await actie(); } finally { knoppen.forEach((knop) => { knop.disabled = false; }); }
   }
@@ -1517,7 +1521,7 @@ const Formulier = (() => {
     }, "Deze foto kan je browser niet openen. Kies een JPG- of PNG-bestand.", toonFout);
   });
 
-  vind("foto").addEventListener("change", async ({ target }) => {
+  for (const id of ["foto", "foto-maken"]) vind(id).addEventListener("change", async ({ target }) => {
     if (target.files[0]) await kiesFoto(target.files[0]);
     target.value = "";
   });
@@ -1576,7 +1580,7 @@ const Formulier = (() => {
 
   // Zonder foto verandert de tekening mee met je keuzes.
   formulier.addEventListener("input", (gebeurtenis) => {
-    if (gebeurtenis.target.id !== "foto" && !foto) toonFoto();
+    if (gebeurtenis.target.type !== "file" && !foto) toonFoto();
   });
 
   formulier.addEventListener("submit", (gebeurtenis) => {
