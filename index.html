@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mijn klerenkast</title>
+  <meta name="theme-color" content="#ffffff">
+  <!-- Voor op het beginscherm van je telefoon -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icoon.png">
+  <link rel="apple-touch-icon" href="icoon.png">
+  <meta name="apple-mobile-web-app-title" content="Klerenkast">
+  <style>
+:root {
+  color-scheme: light;
+  --inkt: #121316;
+  --zacht: #62656d;
+  --lijn: #e3e5ea;
+  --tegel: #f1f3f9;
+  --blauw: #2463e6;
+  --gevaar: #b3261e;
+  --ruimte: clamp(18px, 4vw, 44px);
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #fff; color: var(--inkt); font: 16px/1.45 "Segoe UI Variable Text", "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+h1 { font-size: clamp(1.8rem, 1.5rem + 1.2vw, 2.4rem); line-height: 1.1; letter-spacing: -.025em; font-weight: 650; }
+h2 { font-size: 1.3rem; line-height: 1.22; letter-spacing: -.015em; font-weight: 650; text-wrap: balance; }
+h3 { font-size: 1.05rem; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; }
+svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.prent svg, .weerbeeld { stroke: none; }
+:focus-visible { outline: 3px solid var(--blauw); outline-offset: 2px; }
+main:focus { outline: 0; }
+
+/* ---------- Indeling en menu ---------- */
+main { max-width: 1320px; margin: 0 auto; padding: 22px var(--ruimte) 130px; }
+.menu { position: fixed; z-index: 5; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--lijn); }
+.merk { display: none; }
+.menu a { display: grid; justify-items: center; gap: 3px; padding: 4px 0; font-size: .8125rem; color: #6d7078; }
+.menu a[aria-current] { color: var(--inkt); font-weight: 600; }
+.menu a[aria-current] svg { fill: currentColor; }
+.menu a[aria-current][href="#kast"] svg, .menu a[aria-current][href="#outfit"] svg { fill: none; stroke-width: 2.3; }
+.plus { justify-self: center; display: grid; place-items: center; width: 60px; height: 60px; margin-top: -30px; border: 0; border-radius: 50%; background: var(--inkt); color: #fff; box-shadow: 0 6px 16px rgb(18 19 22 / .28); }
+.plus span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.plus svg { width: 28px; height: 28px; }
+
+.kop { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; margin-bottom: 20px; }
+.kopje { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; margin-bottom: 8px; }
+.avatar { display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; background: linear-gradient(145deg, #7db1ff, #2463e6); color: #fff; font-weight: 650; font-size: 1.15rem; }
+.rond { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: #3c3f46; }
+.rond:hover { background: var(--tegel); }
+.knop { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 9px 18px; border: 1px solid #cfd2d9; border-radius: 14px; background: #fff; font-weight: 600; cursor: pointer; }
+.knop:hover { background: var(--tegel); }
+.knop svg { width: 20px; height: 20px; }
+.knop.hoofd { background: var(--inkt); border-color: var(--inkt); color: #fff; }
+.knop.hoofd:hover { background: #33353b; }
+.knop.gevaar { color: var(--gevaar); }
+.knop.tekst { min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--blauw); }
+.knop.breed { width: 100%; }
+.knoppen { display: flex; flex-wrap: wrap; gap: 10px; }
+.hulp, .intro { color: var(--zacht); font-size: .9375rem; }
+.intro { margin-bottom: 18px; }
+.leeg { padding: 44px 20px; border-radius: 22px; background: var(--tegel); text-align: center; }
+.leeg p { max-width: 44ch; margin: 8px auto 20px; color: var(--zacht); }
+.leeg .knoppen { justify-content: center; }
+.melding { padding: 11px 14px; border-radius: 12px; background: #fdecea; color: #7c1812; }
+#toast { position: fixed; z-index: 9; left: 50%; bottom: 112px; max-width: calc(100vw - 32px); padding: 11px 18px; border-radius: 14px; background: var(--inkt); color: #fff; transform: translate(-50%, 12px); opacity: 0; visibility: hidden; transition: opacity .2s, transform .2s, visibility .2s; }
+#toast.zichtbaar { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+
+/* ---------- Home ---------- */
+.thuis { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+.leeg + .thuis { margin-top: 28px; }
+.tegels { align-self: start; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.tegel { display: flex; flex-direction: column; gap: 7px; font-size: .8125rem; line-height: 1.25; font-weight: 600; text-align: center; color: #3a3d44; }
+.tegel .prent { display: grid; place-items: center; height: 82px; border-radius: 16px; background: var(--tegel); transition: background .15s; }
+.tegel:hover .prent, .tegel.groot:hover { background: #e5e9f4; }
+.tegel svg { width: 42px; height: 42px; }
+.tegel.groot { grid-column: span 2; position: relative; justify-content: flex-end; height: 116px; padding: 14px; border-radius: 18px; background: var(--tegel); font-size: 1rem; text-align: left; }
+.tegel.groot .prent { position: absolute; top: 8px; right: 10px; width: 72px; height: 72px; background: none; }
+.tegel.groot svg { width: 58px; height: 58px; }
+.kleurwiel { width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #fff 0 12%, transparent 13%), conic-gradient(#f2545b, #ff9f43, #ffe05c, #5fd38a, #4aa8ff, #8d6bff, #f06bc0, #f2545b); box-shadow: 0 3px 8px rgb(18 19 22 / .18); }
+.blaadje { width: 42px; border-radius: 9px; overflow: hidden; background: #fff; box-shadow: 0 3px 8px rgb(18 19 22 / .16); font-size: 1.15rem; line-height: 1.5; }
+.blaadje b { display: block; background: #e5484d; color: #fff; font-size: .75rem; line-height: 1.45; }
+.vandaag { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; padding: 10px; border-radius: 18px; background: var(--tegel); font-size: .9375rem; color: var(--zacht); }
+.vandaag .collage { width: 84px; flex: none; }
+.vandaag b { display: block; color: var(--inkt); }
+.feiten { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; margin-bottom: 8px; color: var(--zacht); }
+.feiten > * { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; border: 0; background: none; }
+.feiten button:hover { color: var(--inkt); text-decoration: underline; }
+.feiten svg { width: 20px; height: 20px; }
+.chips { display: flex; gap: 8px; margin: 0 calc(var(--ruimte) * -1) 16px; padding: 3px var(--ruimte); overflow-x: auto; scrollbar-width: none; }
+.chips button { flex: none; min-height: 44px; padding: 6px 17px; border: 1px solid #d5d8df; border-radius: 22px; background: #fff; font-weight: 550; }
+.chips button:hover { background: var(--tegel); }
+.chips [aria-pressed=true], .chips [aria-pressed=true]:hover { background: var(--inkt); border-color: var(--inkt); color: #fff; }
+.strook { display: grid; grid-auto-flow: column; grid-auto-columns: min(62vw, 250px); gap: 12px; margin-inline: calc(var(--ruimte) * -1); padding: 3px var(--ruimte) 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--ruimte); scrollbar-width: none; }
+.strook > * { scroll-snap-align: start; }
+.strook.items { grid-auto-columns: 148px; }
+.look { display: block; width: 100%; padding: 0; border: 1px solid var(--lijn); border-radius: 22px; background: #fff; overflow: hidden; }
+button.look { transition: border-color .15s, box-shadow .15s; }
+button.look:hover { border-color: #b9bdc7; box-shadow: 0 6px 20px rgb(18 19 22 / .08); }
+
+/* Een outfit als collage: top en broek links, jas en schoenen rechts. */
+.collage { position: relative; display: block; aspect-ratio: 1; }
+.deel { position: absolute; display: grid; }
+.deel img { width: 100%; height: 100%; min-height: 0; object-fit: contain; filter: drop-shadow(0 1px 1px rgb(18 19 22 / .1)); }
+.deel img.foto { border-radius: 10px; object-fit: cover; }
+.deel.top { left: 4%; top: 4%; width: 46%; height: 43%; }
+.deel.broek { left: 4%; top: 44%; width: 46%; height: 52%; }
+.deel.jas { right: 3%; top: 3%; width: 47%; height: 48%; }
+.deel.accessoire { right: 5%; top: 50%; width: 21%; height: 21%; }
+.deel.schoenen { right: 7%; bottom: 3%; width: 36%; height: 31%; }
+.collage.smal .top { left: 8%; }
+.collage.smal .broek { left: 8%; }
+.collage.smal .schoenen { bottom: 12%; right: 8%; width: 38%; height: 36%; }
+
+/* ---------- Weer ---------- */
+.weer { align-self: start; padding: 20px; border-radius: 22px; background: linear-gradient(165deg, #2f6fdb, #5b9bee); color: #fff; }
+.weer.grauw { background: linear-gradient(165deg, #44587a, #6d84a6); }
+.weer.grijs { background: var(--tegel); color: var(--inkt); }
+.weer.grijs p { margin: 6px 0 16px; color: var(--zacht); }
+.nu { display: flex; justify-content: space-between; align-items: flex-start; }
+.nu .weerbeeld { width: 92px; height: 92px; }
+.plek { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; border: 0; background: none; font-weight: 600; text-align: left; }
+.plek:hover { text-decoration: underline; }
+.weer :focus-visible { outline-color: #fff; }
+.weer.grijs :focus-visible { outline-color: var(--blauw); }
+.plek svg { width: 18px; height: 18px; }
+.graden { font-size: 3.4rem; line-height: 1.05; font-weight: 600; letter-spacing: -.04em; }
+.weer dl { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 10px; margin: 18px 0; }
+.weer dt { font-size: .8125rem; }
+.weer dd { font-weight: 650; }
+.weer li { display: grid; grid-template-columns: 72px 34px 1fr auto; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid rgb(255 255 255 / .3); font-size: .8125rem; line-height: 1.35; }
+.weer li > b { font-size: .9375rem; }
+.weer li .weerbeeld { width: 34px; height: 34px; }
+.weer li span:last-child { text-align: right; }
+.warmte b { display: block; font-size: 1.1rem; }
+.oud { margin-top: 12px; font-size: .875rem; }
+
+.alarm { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 11px 14px; border-radius: 14px; background: #fff1e4; color: #7a3608; font-size: .9375rem; }
+.vraag { margin-bottom: 18px; padding: 16px; border-radius: 18px; background: var(--tegel); }
+.vraag p { margin-bottom: 12px; color: var(--zacht); font-size: .9375rem; }
+.vraag b { display: block; font-size: 1.05rem; color: var(--inkt); }
+.oordelen { margin: 0; padding: 0; flex-wrap: wrap; overflow: visible; }
+
+/* ---------- Kledingkast ---------- */
+.vak { position: relative; }
+.rond.was { position: absolute; top: 6px; right: 6px; background: rgb(255 255 255 / .85); }
+.rond.was svg { width: 21px; height: 21px; }
+.was[aria-pressed=true] { background: var(--blauw); color: #fff; }
+.in-was .beeld img { opacity: .35; }
+.details b { color: var(--blauw); font-weight: 600; }
+.rooster { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 12px; }
+.rooster.breed { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.item { display: flex; flex-direction: column; justify-content: flex-start; width: 100%; padding: 0; border: 0; border-radius: 18px; background: none; text-align: left; }
+.beeld { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 18px; background: var(--tegel); overflow: hidden; transition: background .15s; }
+.item:hover .beeld { background: #e5e9f4; }
+.beeld img { width: 100%; height: 100%; min-height: 0; padding: 11%; object-fit: contain; filter: drop-shadow(0 3px 4px rgb(18 19 22 / .13)); }
+.beeld img.foto { padding: 0; object-fit: cover; }
+.naam { margin-top: 9px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; }
+.details { font-size: .875rem; color: var(--zacht); }
+.zoek { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 0 16px; border-radius: 16px; background: var(--tegel); color: var(--zacht); }
+.zoek:focus-within { outline: 2px solid var(--inkt); }
+.zoek input { flex: 1; height: 50px; border: 0; outline: 0; background: none; color: var(--inkt); }
+.filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.filters label { font-size: .875rem; color: var(--zacht); }
+select, .veld input { display: block; width: 100%; height: 48px; margin-top: 5px; padding: 0 12px; border: 1px solid #cfd2d9; border-radius: 14px; background: #fff; color: var(--inkt); font-size: 1rem; font-weight: 400; }
+.regel { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; margin: 12px 0 8px; color: var(--zacht); }
+
+/* ---------- Outfit ---------- */
+.outfit { display: grid; gap: 24px; }
+.podium { position: relative; align-self: start; display: grid; border-radius: 26px; background: var(--tegel); overflow: hidden; }
+.podium > p { display: grid; place-items: center; aspect-ratio: 1; max-height: 260px; width: 100%; padding: 30px; text-align: center; color: var(--zacht); }
+.podium .collage { width: 100%; max-width: 640px; margin: 0 auto; }
+.podium .hart { position: absolute; top: 14px; right: 14px; background: #fff; box-shadow: 0 2px 8px rgb(18 19 22 / .12); }
+.hart[aria-pressed=true] { color: #dc3150; }
+.hart[aria-pressed=true] svg { fill: currentColor; }
+.uitleg { display: grid; gap: 20px; align-content: start; }
+.oordeel { display: flex; align-items: center; gap: 16px; }
+.oordeel p { color: var(--zacht); }
+.score { display: grid; place-items: center; flex: none; width: 68px; height: 68px; border-radius: 50%; background: radial-gradient(closest-side, #fff 80%, transparent 81%), conic-gradient(var(--blauw) calc(var(--score) * 1%), var(--lijn) 0); }
+.score b { font-size: 1.3rem; }
+.uitleg .knop { flex: 1 1 auto; }
+.redenen { display: grid; gap: 11px; }
+.redenen li { display: flex; gap: 11px; }
+.redenen svg { width: 24px; height: 24px; padding: 4px; border-radius: 50%; stroke-width: 2.8; background: #e0eafd; color: var(--blauw); }
+.redenen .min svg { background: #fdeadb; color: #a8480c; }
+.stukken { border-top: 1px solid var(--lijn); }
+.stukken button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 9px 4px; border: 0; border-bottom: 1px solid var(--lijn); background: none; text-align: left; font-size: .875rem; color: var(--zacht); }
+.stukken button:hover { background: #f8f9fc; }
+.stukken .beeld { flex: none; width: 58px; height: 58px; border-radius: 13px; }
+.stukken button > span:nth-child(2) { flex: 1; }
+.stukken b { display: block; font-size: 1rem; font-weight: 600; color: var(--inkt); }
+
+/* ---------- Bewaard, dagboek, kleuren, inzicht ---------- */
+.kaart { display: grid; grid-template-columns: 1fr auto; gap: 10px 6px; align-content: start; }
+.kaart .look { grid-column: 1 / -1; }
+.kaart .oordelen { grid-column: 1 / -1; }
+.kaart .oordelen button { padding-inline: 13px; }
+.geleerd { margin-bottom: 22px; padding: 12px 16px; border-radius: 14px; background: #e0eafd; }
+.kaart p { color: var(--zacht); font-size: .9375rem; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-width: 560px; margin-bottom: 26px; }
+.week li { display: grid; justify-items: center; gap: 2px; padding: 9px 0; border-radius: 14px; background: var(--tegel); font-size: .8125rem; color: var(--zacht); }
+.week b { font-size: 1.1rem; color: var(--inkt); }
+.week .vol { background: var(--inkt); color: #d9dbe0; }
+.week .vol b { color: #fff; }
+.palet { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 12px 6px; margin-bottom: 28px; }
+.palet button { display: grid; justify-items: center; gap: 6px; padding: 6px 0; border: 0; border-radius: 14px; background: none; font-size: .875rem; }
+.palet span { width: 48px; height: 48px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(18 19 22 / .16); }
+.palet [aria-pressed=true] { font-weight: 650; }
+.palet [aria-pressed=true] span { outline: 3px solid var(--inkt); outline-offset: 3px; }
+.banen { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); margin-bottom: 28px; border-radius: 22px; overflow: hidden; border: 1px solid var(--lijn); }
+.banen span { display: flex; align-items: flex-end; height: 104px; padding: 12px; font-weight: 600; }
+.cijfers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 30px; }
+.cijfers p { padding: 16px; border-radius: 18px; background: var(--tegel); font-size: .9375rem; line-height: 1.3; color: var(--zacht); }
+.cijfers b { display: block; font-size: 2.1rem; line-height: 1.15; color: var(--inkt); }
+.tweeluik { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 28px 48px; margin-bottom: 30px; }
+.balken { display: grid; gap: 13px; }
+.balken div { display: grid; grid-template-columns: 116px 1fr 26px; align-items: center; gap: 12px; }
+.balken i { height: 12px; border-radius: 6px; background: var(--tegel); overflow: hidden; }
+.balken u { display: block; height: 100%; border-radius: 6px; background: var(--blauw); }
+.balken b { text-align: right; }
+
+/* ---------- Vensters ---------- */
+dialog { width: min(600px, 100%); max-height: min(92dvh, 900px); margin: auto; padding: 0 22px 22px; border: 0; border-radius: 26px; color: inherit; overflow-y: auto; overscroll-behavior: contain; }
+dialog::backdrop { background: rgb(18 19 22 / .45); }
+dialog header { position: sticky; z-index: 2; top: 0; display: flex; align-items: center; justify-content: space-between; margin: 0 -22px 8px; padding: 14px 14px 10px 22px; background: #fff; }
+dialog section { margin-top: 24px; }
+dialog section .hulp { margin: 4px 0 12px; }
+#kiezer { width: min(760px, 100%); }
+.rooster.klein { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.item.geen svg { width: 34px; height: 34px; color: var(--zacht); }
+input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+input[type=file]:focus-visible + *, label:has(+ input[type=file]:focus-visible) { outline: 3px solid var(--blauw); outline-offset: 2px; }
+#formulier { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+#formulier header { margin-bottom: -8px; }
+.fotoveld { position: relative; display: flex; gap: 18px; align-items: center; }
+.fotoveld > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.fotoveld img { flex: none; width: 150px; height: 150px; padding: 12px; border-radius: 20px; background: var(--tegel); object-fit: contain; }
+.link { padding: 0; border: 0; background: none; color: var(--blauw); font-weight: 600; text-decoration: underline; }
+.knippen { border-color: var(--blauw); color: var(--blauw); }
+.knippen:disabled { opacity: .8; }
+#foto-knoppen .knop { flex: 1 1 auto; }
+.veld, legend, .vinkje { font-weight: 600; }
+fieldset { margin: 0; padding: 0; border: 0; }
+legend { padding: 0; margin-bottom: 8px; }
+.keuzes { display: flex; flex-wrap: wrap; gap: 8px; }
+.keuzes label { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 15px; border: 1px solid #d5d8df; border-radius: 22px; cursor: pointer; }
+.keuzes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.keuzes label:has(:checked) { background: var(--inkt); border-color: var(--inkt); color: #fff; }
+.keuzes label:has(:focus-visible) { outline: 3px solid var(--blauw); outline-offset: 2px; }
+.staal { width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 1px rgb(18 19 22 / .25), 0 0 0 2px #fff; }
+.vinkje { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.vinkje input { width: 22px; height: 22px; accent-color: var(--inkt); }
+.acties { position: sticky; bottom: -22px; display: flex; gap: 10px; margin: 0 -22px -22px; padding: 14px 22px 18px; border-top: 1px solid var(--lijn); background: #fff; }
+.acties .hoofd { flex: 1; }
+.zoekrij { display: flex; align-items: flex-end; gap: 10px; margin-top: 18px; }
+.zoekrij .veld { flex: 1; }
+.zoekrij + .hulp { margin-top: 10px; }
+.lijst button { display: block; width: 100%; padding: 11px 4px; border: 0; border-bottom: 1px solid var(--lijn); background: none; text-align: left; color: var(--zacht); }
+.lijst button:hover { background: var(--tegel); }
+.lijst b { display: block; color: var(--inkt); }
+
+@media (max-width: 599px) {
+  dialog, #kiezer { max-width: 100%; max-height: 94dvh; margin: auto 0 0; border-radius: 26px 26px 0 0; }
+  .fotoveld img { width: 124px; height: 124px; }
+  .item .naam { font-size: .9375rem; }
+}
+@media (min-width: 700px) {
+  .filters { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .chips { flex-wrap: wrap; }
+}
+
+/* ---------- Desktop: menu links, alles naast elkaar ---------- */
+@media (min-width: 960px) {
+  body { padding-left: 248px; }
+  main { padding-block: 34px 60px; }
+  .menu { inset: 0 auto 0 0; width: 248px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 34px 18px; border-top: 0; border-right: 1px solid var(--lijn); }
+  .merk { display: block; margin: 0 14px 26px; font-size: 1.4rem; font-weight: 700; letter-spacing: -.03em; }
+  .menu a { display: flex; align-items: center; gap: 13px; min-height: 48px; padding: 0 14px; border-radius: 14px; font-size: 1rem; }
+  .menu a:hover { background: var(--tegel); }
+  .menu a[aria-current] { background: var(--tegel); }
+  .plus { order: 9; display: flex; justify-content: center; gap: 8px; width: 100%; height: 50px; margin-top: 22px; border-radius: 16px; box-shadow: none; font-weight: 600; font-size: .9375rem; }
+  .plus:hover { background: #33353b; }
+  .plus span { position: static; width: auto; height: auto; clip-path: none; }
+  .plus svg { width: 20px; height: 20px; }
+  #toast { left: calc(50% + 124px); bottom: 32px; }
+  .outfit { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; }
+  .podium { position: sticky; top: 34px; }
+  .podium > p { max-height: none; }
+  .rooster { grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 24px 16px; }
+  .rooster.breed { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+}
+@media (min-width: 1180px) {
+  .thuis { grid-template-columns: minmax(0, 1fr) 350px; grid-template-rows: auto 1fr auto; gap: 30px 44px; }
+  .looks { grid-column: 1; grid-row: 1 / span 2; }
+  .tegels { grid-column: 2; grid-row: 1; }
+  .weer { grid-column: 2; grid-row: 2; }
+  .recent { grid-column: 1 / -1; }
+  .looks .strook { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .strook.items { grid-auto-columns: 168px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+  <!-- Alle icoontjes. Elders in de app gebruik je ze met <use href="#i-naam">. -->
+  <svg hidden>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.8 12 3.6l8.5 7.2V19a1.8 1.8 0 0 1-1.8 1.8h-3.9v-5.6H9.2v5.6H5.3A1.8 1.8 0 0 1 3.5 19Z"/></symbol>
+    <symbol id="i-kast" viewBox="0 0 24 24"><path d="M5.5 3.5h13A1.5 1.5 0 0 1 20 5v14.5h-16V5a1.5 1.5 0 0 1 1.5-1.5ZM12 3.5v16M9.4 10.5v3M14.6 10.5v3M6 19.500v1.700M18 19.500v1.7"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-outfit" viewBox="0 0 24 24"><path d="M12 8.600V7.200a2.2 2.2 0 1 0-2.2-2.200M12 8.600l8.7 6.500c1.3 1 .6 3-1 3H4.300c-1.6 0-2.3-2-1-3Z"/></symbol>
+    <symbol id="i-hart" viewBox="0 0 24 24"><path d="M12 20.300S3.6 15.5 3.6 9.300A4.6 4.6 0 0 1 12 6.700a4.6 4.6 0 0 1 8.4 2.600c0 6.2-8.4 11-8.4 11Z"/></symbol>
+    <symbol id="i-kalender" viewBox="0 0 24 24"><path d="M5.5 5h13A1.5 1.5 0 0 1 20 6.500v12a1.5 1.5 0 0 1-1.5 1.500h-13A1.5 1.5 0 0 1 4 18.500v-12A1.5 1.5 0 0 1 5.5 5ZM4 9.700h16M8.2 3v3.600M15.8 3v3.600M8 14h3"/></symbol>
+    <symbol id="i-plek" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.500a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+    <symbol id="i-ververs" viewBox="0 0 24 24"><path d="M4.2 9.200A8.3 8.3 0 1 1 3.8 13M3.7 4.300v5h5"/></symbol>
+    <symbol id="i-pijl" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-vink" viewBox="0 0 24 24"><path d="m5 12.5 4.7 4.700L19.5 7.3"/></symbol>
+    <symbol id="i-let-op" viewBox="0 0 24 24"><path d="M12 6.500v7M12 17.300v.2"/></symbol>
+    <symbol id="i-kruis" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-wissel" viewBox="0 0 24 24"><path d="M4 8.500h14.500M15 5l3.5 3.500L15 12M20 15.500H5.500M9 12l-3.5 3.500L9 19"/></symbol>
+    <symbol id="i-zoek" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 5 5"/></symbol>
+    <symbol id="i-was" viewBox="0 0 24 24"><path d="M4 8.5h16l-1.6 10.200a1.5 1.5 0 0 1-1.5 1.300H7.100a1.5 1.5 0 0 1-1.5-1.300ZM3 8.500h18M8 8.500l2-4.500M16 8.5 14 4M9.5 12v4.500M14.5 12v4.5"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7.500h9M17.5 7.500H20M4 16.500h2.500M11 16.500h9"/><circle cx="15.2" cy="7.5" r="2.2"/><circle cx="8.8" cy="16.5" r="2.2"/></symbol>
+  </svg>
+
+  <nav class="menu" aria-label="Hoofdmenu">
+    <p class="merk">Klerenkast</p>
+    <a href="#home"><svg><use href="#i-home"/></svg>Home</a>
+    <a href="#kast"><svg><use href="#i-kast"/></svg>Kledingkast</a>
+    <button type="button" class="plus" data-actie="nieuw" aria-label="Kledingstuk toevoegen"><svg><use href="#i-plus"/></svg><span>Toevoegen</span></button>
+    <a href="#outfit"><svg><use href="#i-outfit"/></svg>Outfit</a>
+    <a href="#bewaard"><svg><use href="#i-hart"/></svg>Bewaard</a>
+  </nav>
+
+  <main id="scherm" tabindex="-1"></main>
+  <p id="toast" role="status"></p>
+
+  <!-- Formulier: kledingstuk toevoegen of bewerken -->
+  <dialog id="venster" aria-labelledby="venster-titel">
+    <form id="formulier">
+      <header><h2 id="venster-titel"></h2><button type="button" class="rond" data-sluit aria-label="Sluiten"><svg><use href="#i-kruis"/></svg></button></header>
+      <div class="fotoveld">
+        <img id="foto-voorbeeld" alt="Zo ziet je kledingstuk eruit in de kast">
+        <div>
+          <label class="knop" for="foto">Foto kiezen</label>
+          <input id="foto" type="file" accept="image/*">
+          <button id="knop-foto-weg" class="knop tekst" type="button" hidden>Foto weghalen</button>
+          <p class="hulp">Kies een foto van het hele kledingstuk. Daarna kun je de achtergrond weghalen en kreukels gladstrijken.</p>
+        </div>
+      </div>
+      <div id="foto-knoppen" class="knoppen" hidden>
+        <button id="knop-achtergrond" class="knop knippen" type="button">Achtergrond weghalen</button>
+        <button id="knop-strijken" class="knop knippen" type="button">Gladstrijken</button>
+        <button id="knop-ongedaan" class="knop" type="button">Ongedaan maken</button>
+      </div>
+      <p class="hulp">Liever de foto van de winkel? Vul hieronder het merk en de naam in en <button id="knop-winkelfoto" class="link" type="button">zoek een winkelfoto</button>. Kopieer de foto en plak hem hier met Ctrl+V, of bewaar hem en klik op Foto kiezen.</p>
+      <label class="veld">Naam <input name="naam" required maxlength="60" autocomplete="off" placeholder="Bijvoorbeeld: Levi's 501 blauw"></label>
+      <fieldset><legend>Categorie</legend><div id="keuze-categorie" class="keuzes"></div></fieldset>
+      <fieldset><legend>Kleur</legend><div id="keuze-kleur" class="keuzes"></div></fieldset>
+      <fieldset><legend>Warmte</legend><div id="keuze-warmte" class="keuzes"></div></fieldset>
+      <fieldset><legend>Gelegenheid (meer dan één mag)</legend><div id="keuze-gelegenheid" class="keuzes"></div></fieldset>
+      <label class="vinkje"><input type="checkbox" name="waterdicht"> Waterdicht</label>
+      <p id="formulier-fout" class="melding" role="alert" hidden></p>
+      <div class="acties">
+        <button id="knop-opslaan" class="knop hoofd" type="submit">Opslaan</button>
+        <button id="knop-verwijderen" class="knop gevaar" type="button">Verwijderen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Een kledingstuk kiezen voor je outfit -->
+  <dialog id="kiezer" aria-labelledby="kiezer-titel">
+    <header><h2 id="kiezer-titel"></h2><button type="button" class="rond" data-sluit aria-label="Sluiten"><svg><use href="#i-kruis"/></svg></button></header>
+    <div id="kiezer-lijst" class="rooster klein"></div>
+  </dialog>
+
+  <!-- Plaats kiezen voor het weer -->
+  <dialog id="plaats" aria-labelledby="plaats-titel">
+    <header><h2 id="plaats-titel">Waar ben je?</h2><button type="button" class="rond" data-sluit aria-label="Sluiten"><svg><use href="#i-kruis"/></svg></button></header>
+    <button id="knop-locatie" class="knop hoofd breed" type="button"><svg><use href="#i-plek"/></svg>Gebruik mijn locatie</button>
+    <form id="plaats-formulier" class="zoekrij">
+      <label class="veld">Of zoek een stad <input name="stad" required minlength="2" maxlength="60" autocomplete="off" placeholder="Bijvoorbeeld: Breda"></label>
+      <button class="knop" type="submit">Zoek</button>
+    </form>
+    <p id="plaats-melding" class="hulp" role="status"></p>
+    <div id="plaats-lijst" class="lijst"></div>
+  </dialog>
+
+  <!-- Instellingen en reservekopie -->
+  <dialog id="instellingen" aria-labelledby="instellingen-titel">
+    <header><h2 id="instellingen-titel">Instellingen</h2><button type="button" class="rond" data-sluit aria-label="Sluiten"><svg><use href="#i-kruis"/></svg></button></header>
+    <form id="naam-formulier" class="zoekrij">
+      <label class="veld">Je voornaam <input name="voornaam" maxlength="30" autocomplete="given-name"></label>
+      <button class="knop" type="submit">Opslaan</button>
+    </form>
+    <section>
+      <h3>Reservekopie</h3>
+      <p class="hulp">Je kast staat alleen in deze browser. Bewaar af en toe een kopie. Daarmee zet je je kast ook over naar een ander apparaat.</p>
+      <div class="knoppen">
+        <button class="knop" type="button" data-actie="kopie-maken">Kopie maken</button>
+        <label class="knop" for="kopie-bestand">Kopie terugzetten</label>
+        <input id="kopie-bestand" type="file" accept=".json,application/json">
+      </div>
+    </section>
+    <section>
+      <h3>Voorbeeldkleding</h3>
+      <div class="knoppen">
+        <button class="knop" type="button" data-actie="voorbeelden">Toevoegen</button>
+        <button class="knop gevaar" type="button" data-actie="voorbeelden-weg">Verwijderen</button>
+      </div>
+    </section>
+  </dialog>
+
+  <script>
+// ===== js/gegevens.js =====
+// De vaste lijsten van de app, en de voorbeeldkleding.
+
+const CATEGORIEEN = ["top", "broek", "jas", "schoenen", "accessoire"];
+const MEERVOUD = { top: "Tops", broek: "Broeken", jas: "Jassen", schoenen: "Schoenen", accessoire: "Accessoires" };
+const WARMTES = ["dun", "normaal", "warm"]; // de volgorde telt: van koel naar warm
+const GELEGENHEDEN = ["casual", "school", "sport", "netjes"];
+
+const WASDAGEN = 3; // zo lang duurt de was hoogstens, daarna is een kledingstuk vanzelf weer schoon
+const OORDELEN = [["koud", "Te koud"], ["goed", "Goed"], ["warm", "Te warm"]];
+
+// Elke kleur heeft een naam en een kleurcode voor op het scherm.
+const KLEUREN = {
+  zwart: "#2b2c30",
+  wit: "#fbfbfa",
+  grijs: "#a3a7ad",
+  beige: "#dccbb0",
+  bruin: "#7d553a",
+  navy: "#2a3a5e",
+  blauw: "#4f86c6",
+  groen: "#567f5b",
+  geel: "#efc443",
+  oranje: "#e28440",
+  rood: "#bf3d3d",
+  roze: "#e6a3b8",
+  paars: "#7f62a8",
+};
+
+// Volgorde: naam, categorie, kleur, warmte, waterdicht, gelegenheden
+const VOORBEELDEN = [
+  ["Wit T-shirt", "top", "wit", "dun", false, ["casual", "school"]],
+  ["Blauw sportshirt", "top", "blauw", "dun", false, ["sport"]],
+  ["Navy longsleeve", "top", "navy", "normaal", false, ["casual", "school"]],
+  ["Wit overhemd", "top", "wit", "normaal", false, ["netjes"]],
+  ["Blauw overhemd", "top", "blauw", "normaal", false, ["netjes", "school"]],
+  ["Grijze hoodie", "top", "grijs", "warm", false, ["casual", "school", "sport"]],
+  ["Groene wollen trui", "top", "groen", "warm", false, ["casual", "school", "netjes"]],
+  ["Beige korte broek", "broek", "beige", "dun", false, ["casual", "school"]],
+  ["Zwarte sportbroek", "broek", "zwart", "normaal", false, ["sport"]],
+  ["Blauwe jeans", "broek", "blauw", "normaal", false, ["casual", "school"]],
+  ["Beige chino", "broek", "beige", "normaal", false, ["casual", "school", "netjes"]],
+  ["Zwarte pantalon", "broek", "zwart", "warm", false, ["netjes"]],
+  ["Gele regenjas", "jas", "geel", "normaal", true, ["casual", "school", "sport"]],
+  ["Zwarte winterjas", "jas", "zwart", "warm", true, ["casual", "school", "netjes"]],
+  ["Navy blazer", "jas", "navy", "normaal", false, ["netjes"]],
+  ["Witte sneakers", "schoenen", "wit", "normaal", false, ["casual", "school"]],
+  ["Rode sportschoenen", "schoenen", "rood", "dun", false, ["sport"]],
+  ["Bruine leren schoenen", "schoenen", "bruin", "normaal", false, ["netjes"]],
+  ["Zwarte regenlaarzen", "schoenen", "zwart", "warm", true, ["casual", "school"]],
+  ["Rode muts", "accessoire", "rood", "warm", false, ["casual", "school"]],
+  ["Grijze sjaal", "accessoire", "grijs", "warm", false, ["casual", "school", "netjes"]],
+  ["Navy pet", "accessoire", "navy", "dun", false, ["casual", "sport"]],
+  ["Zwarte rugtas", "accessoire", "zwart", "normaal", true, ["casual", "school", "sport"]],
+].map(([naam, categorie, kleur, warmte, waterdicht, gelegenheden]) => ({
+  naam, categorie, kleur, warmte, waterdicht, gelegenheden, foto: null, voorbeeld: true,
+}));
+
+// ---------- Kleine hulpjes die meer bestanden gebruiken ----------
+
+const hoofdletter = (tekst) => tekst[0].toUpperCase() + tekst.slice(1);
+
+// Maakt tekst van jezelf (zoals een naam) veilig om in de pagina te zetten.
+const veilig = (tekst) => String(tekst).replace(/[&<>"']/g, (teken) => `&#${teken.charCodeAt(0)};`);
+
+// "2026-12-27" volgens de klok van dit apparaat
+function datumSleutel(datum = new Date()) {
+  const twee = (getal) => String(getal).padStart(2, "0");
+  return `${datum.getFullYear()}-${twee(datum.getMonth() + 1)}-${twee(datum.getDate())}`;
+}
+
+const dagenLater = (sleutel, dagen) => {
+  const datum = new Date(sleutel + "T12:00");
+  datum.setDate(datum.getDate() + dagen);
+  return datumSleutel(datum);
+};
+
+const opsomming = (lijst) => new Intl.ListFormat("nl").format(lijst);
+</script>
+  <script>
+// ===== js/opslag.js =====
+// Bewaart alles in IndexedDB: een kleine database in je browser.
+// Er zijn drie laden: kleding, favorieten en gedragen (één outfit per dag).
+// De rest van de app gebruikt alleen de functies in "Opslag".
+
+const Opslag = (() => {
+  let database;
+
+  function open() {
+    database ??= new Promise((gelukt, mislukt) => {
+      const verzoek = indexedDB.open("klerenkast", 2);
+      verzoek.onupgradeneeded = (gebeurtenis) => {
+        const db = verzoek.result;
+        if (gebeurtenis.oldVersion < 1) db.createObjectStore("kleding", { keyPath: "id", autoIncrement: true });
+        if (gebeurtenis.oldVersion < 2) {
+          db.createObjectStore("favorieten", { keyPath: "id", autoIncrement: true });
+          db.createObjectStore("gedragen", { keyPath: "datum" });
+        }
+      };
+      verzoek.onsuccess = () => {
+        verzoek.result.onversionchange = () => verzoek.result.close();
+        gelukt(verzoek.result);
+      };
+      verzoek.onerror = () => mislukt(verzoek.error);
+      verzoek.onblocked = () => mislukt(new Error("De app staat nog open in een ander tabblad"));
+    });
+    return database;
+  }
+
+  // Voert een opdracht uit en wacht tot de browser hem echt heeft opgeslagen.
+  async function voerUit(laden, soort, opdracht) {
+    const db = await open();
+    return new Promise((gelukt, mislukt) => {
+      const transactie = db.transaction(laden, soort);
+      const verzoek = opdracht(transactie);
+      transactie.oncomplete = () => gelukt(verzoek?.result);
+      transactie.onabort = () => mislukt(transactie.error);
+    });
+  }
+
+  return {
+    alles: (lade) => voerUit(lade, "readonly", (t) => t.objectStore(lade).getAll()),
+    // Zonder id komt er iets nieuws bij, met id wordt het oude vervangen.
+    bewaar: (lade, ...dingen) => voerUit(lade, "readwrite", (t) => { dingen.forEach((ding) => t.objectStore(lade).put(ding)); }),
+    verwijder: (lade, ...sleutels) => voerUit(lade, "readwrite", (t) => { sleutels.forEach((sleutel) => t.objectStore(lade).delete(sleutel)); }),
+    // Vervangt alles in één keer. Gaat er iets mis, dan blijft de oude inhoud staan.
+    vervangAlles: (inhoud) => voerUit(Object.keys(inhoud), "readwrite", (t) => {
+      for (const [lade, dingen] of Object.entries(inhoud)) {
+        t.objectStore(lade).clear();
+        dingen.forEach((ding) => t.objectStore(lade).put(ding));
+      }
+    }),
+  };
+})();
+
+// Kleine instellingen, zoals je naam en je plaats.
+const Instellingen = {
+  lees(naam) {
+    try { return JSON.parse(localStorage.getItem("klerenkast-" + naam)); } catch { return null; }
+  },
+  bewaar(naam, waarde) {
+    try { localStorage.setItem("klerenkast-" + naam, JSON.stringify(waarde)); } catch (fout) { console.error(fout); } // de app werkt ook zonder
+  },
+};
+</script>
+  <script>
+// ===== js/plaatjes.js =====
+// Foto's verkleinen, de achtergrond weghalen en kreukels gladstrijken.
+
+const MAX_FOTO = 800; // langste kant in pixels
+
+function maakDoek(breedte, hoogte) {
+  const doek = document.createElement("canvas");
+  doek.width = breedte;
+  doek.height = hoogte;
+  return doek;
+}
+
+const doekNaarFoto = (doek, soort) => new Promise((gelukt, mislukt) =>
+  doek.toBlob((foto) => (foto ? gelukt(foto) : mislukt(new Error("Foto omzetten mislukt"))), soort, 0.86));
+
+async function verkleinFoto(bestand) {
+  const beeld = await createImageBitmap(bestand);
+  const schaal = Math.min(1, MAX_FOTO / Math.max(beeld.width, beeld.height));
+  const doek = maakDoek(Math.max(1, Math.round(beeld.width * schaal)), Math.max(1, Math.round(beeld.height * schaal)));
+  const pen = doek.getContext("2d");
+  pen.fillStyle = "#fff"; // JPEG kent geen doorzichtig, dus eerst een witte achtergrond
+  pen.fillRect(0, 0, doek.width, doek.height);
+  pen.drawImage(beeld, 0, 0, doek.width, doek.height);
+  beeld.close();
+  return doekNaarFoto(doek, "image/jpeg");
+}
+
+// Haalt de achtergrond weg met een klein AI-model (Silueta) dat in je eigen browser draait.
+// Je foto gaat dus nergens heen. Alleen het model zelf (42 MB) wordt de eerste keer gedownload.
+const Knipper = (() => {
+  const CDN = "https://cdn.jsdelivr.net/npm/";
+  const MOTOR = CDN + "onnxruntime-web@1.21.0/dist/";
+  const MOTOR_CODE = "sha256-cVjbcsBDe3kpKpMLiPmgWVMJpxHpkDf/xA/Sxd0on18=";
+  const DELEN = [ // controlecodes: zo weet de browser dat er niets aan het model is veranderd
+    "sha256-93ph3m61ML+uOMxgaxdLqBJe9mFSCBZ1c8QePlysP70=",
+    "sha256-jZjkjaXfnQAji6N27KMdnp/EMdReL7ZyX1TnY865/MA=",
+    "sha256-yOR/GiExtcJHPfrjgGAG8O4AXpKvbNnAfoxx/Mz2kpw=",
+    "sha256-rKQVr54c8OuT3Sn+pbOuMFR4Jo2taP+FMSdIEXlwjxA=",
+    "sha256-Kd3wEfH+hMim5emkfKLD7KgE2rGQQ4+myhNn8/IKRIA=",
+  ];
+  const MB = 1e6, TOTAAL = 44.2 * MB, MAAT = 320; // het model kijkt naar 320 bij 320 pixels
+  let sessie; // blijft in het geheugen, zodat de tweede foto snel gaat
+
+  const laadMotor = () => window.ort ?? new Promise((gelukt, mislukt) => {
+    const script = document.createElement("script");
+    Object.assign(script, { src: MOTOR + "ort.wasm.min.js", integrity: MOTOR_CODE, crossOrigin: "anonymous", onload: () => gelukt(window.ort),
+      onerror: () => { script.remove(); mislukt(new Error("Downloaden mislukt")); } });
+    document.head.append(script);
+  });
+
+  async function laadModel(signal, voortgang) {
+    const motor = await laadMotor();
+    motor.env.wasm.wasmPaths = MOTOR;
+    motor.env.wasm.numThreads = 1;
+    motor.env.wasm.proxy = true; // rekent op de achtergrond, zodat het scherm niet vastloopt
+    let binnen = 0;
+    const delen = await Promise.all(DELEN.map(async (integrity, i) => {
+      const antwoord = await fetch(`${CDN}@rmbg/model-silueta@0.0.1/silueta-${i + 1}.onnx`, { integrity, signal });
+      if (!antwoord.ok) throw new Error("Downloaden mislukt");
+      const deel = await antwoord.arrayBuffer();
+      binnen += deel.byteLength;
+      voortgang(Math.min(99, Math.round(binnen / TOTAAL * 100)));
+      return deel;
+    }));
+    const model = new Uint8Array(await new Blob(delen).arrayBuffer());
+    return motor.InferenceSession.create(model, { executionProviders: ["wasm"] });
+  }
+
+  // Geeft de uitgeknipte foto terug, of null als er geen duidelijk kledingstuk in staat.
+  async function knip(foto, signal, voortgang) {
+    sessie ??= await laadModel(signal, voortgang);
+    voortgang(100);
+    const beeld = await createImageBitmap(foto);
+    const { width: b, height: h } = beeld;
+
+    // De foto als getallen, op de manier waarop het model is getraind.
+    const klein = maakDoek(MAAT, MAAT).getContext("2d", { willReadFrequently: true });
+    klein.imageSmoothingQuality = "high";
+    klein.drawImage(beeld, 0, 0, MAAT, MAAT);
+    const pixels = klein.getImageData(0, 0, MAAT, MAAT);
+    const invoer = new Float32Array(3 * MAAT * MAAT);
+    const lichtste = pixels.data.reduce((max, waarde, i) => (i % 4 < 3 && waarde > max ? waarde : max), 1);
+    for (let p = 0; p < MAAT * MAAT; p++) {
+      [[0.485, 0.229], [0.456, 0.224], [0.406, 0.225]].forEach(([midden, spreiding], kanaal) => {
+        invoer[kanaal * MAAT * MAAT + p] = (pixels.data[p * 4 + kanaal] / lichtste - midden) / spreiding;
+      });
+    }
+    const uit = await sessie.run({ [sessie.inputNames[0]]: new ort.Tensor("float32", invoer, [1, 3, MAAT, MAAT]) });
+    const kans = uit[sessie.outputNames[0]].data; // per pixel: hoort dit bij het kledingstuk?
+
+    // Maak er een masker van, en zoek de rand van het kledingstuk om bij te snijden.
+    let links = MAAT, rechts = -1, boven = MAAT, onder = -1, over = 0;
+    for (let p = 0; p < MAAT * MAAT; p++) {
+      const dekking = Math.min(1, Math.max(0, (kans[p] - 0.2) / 0.6)); // vage vlekken weg, twijfel aan de rand zacht
+      pixels.data[p * 4 + 3] = dekking * 255;
+      if (dekking < 0.1) continue;
+      const x = p % MAAT, y = Math.floor(p / MAAT);
+      links = Math.min(links, x); rechts = Math.max(rechts, x);
+      boven = Math.min(boven, y); onder = Math.max(onder, y);
+      over += dekking;
+    }
+    if (over < MAAT * MAAT * 0.03) return null;
+    klein.putImageData(pixels, 0, 0);
+
+    const x = Math.floor(links * b / MAAT), y = Math.floor(boven * h / MAAT);
+    const uitsnede = maakDoek(Math.ceil((rechts + 1) * b / MAAT) - x, Math.ceil((onder + 1) * h / MAAT) - y);
+    const pen = uitsnede.getContext("2d");
+    pen.imageSmoothingQuality = "high";
+    pen.drawImage(klein.canvas, -x, -y, b, h);
+    pen.globalCompositeOperation = "source-in"; // houd de foto alleen waar het masker is
+    pen.drawImage(beeld, -x, -y);
+    beeld.close();
+    return doekNaarFoto(uitsnede, "image/webp"); // kan een browser geen webp maken, dan wordt het png
+  }
+
+  return { knip };
+})();
+
+// Maakt kreukels zachter. Een kreukel is een schaduw: de helderheid verandert, maar de kleur niet.
+// Daarom krijgt elke pixel de gemiddelde helderheid van buren met bijna dezelfde kleur.
+// Een print of naad verschilt te veel van zijn buren en blijft dus staan.
+async function strijkGlad(foto) {
+  const beeld = await createImageBitmap(foto);
+  const { width: b, height: h } = beeld;
+  const doek = maakDoek(b, h), pen = doek.getContext("2d", { willReadFrequently: true });
+  pen.drawImage(beeld, 0, 0);
+  const groot = pen.getImageData(0, 0, b, h);
+  // Rekenen op een kleinere kopie is veel sneller, en kreukels zijn groot genoeg om daar te zien.
+  const schaal = Math.min(1, 360 / Math.max(b, h));
+  const kb = Math.max(2, Math.round(b * schaal)), kh = Math.max(2, Math.round(h * schaal));
+  const klein = maakDoek(kb, kh).getContext("2d", { willReadFrequently: true });
+  klein.imageSmoothingQuality = "high";
+  klein.drawImage(beeld, 0, 0, kb, kh);
+  beeld.close();
+  const { data } = klein.getImageData(0, 0, kb, kh);
+  const n = kb * kh, licht = new Float32Array(n), tint1 = new Float32Array(n), tint2 = new Float32Array(n);
+  for (let p = 0; p < n; p++) {
+    const [r, g, bl] = [data[p * 4], data[p * 4 + 1], data[p * 4 + 2]];
+    licht[p] = Math.max(1, 0.299 * r + 0.587 * g + 0.114 * bl);
+    tint1[p] = (r - licht[p]) / (licht[p] + 40) * 100; // gedeeld door de helderheid: schaduw verandert de tint niet
+    tint2[p] = (bl - licht[p]) / (licht[p] + 40) * 100;
+  }
+  const STRAAL = 16, STAP = 2, RONDES = 2;
+  const VERSCHIL_LICHT = 24, VERSCHIL_TINT = 7; // hoger is gladder, maar dan verdwijnen ook naden
+  const KRACHT = 0.85; // laat een beetje van de stof zien, anders lijkt het plastic
+  let glad = licht;
+  for (let ronde = 0; ronde < RONDES; ronde++) {
+    const vorige = glad;
+    glad = new Float32Array(n);
+    for (let y = 0; y < kh; y++) for (let x = 0; x < kb; x++) {
+      const p = y * kb + x;
+      if (data[p * 4 + 3] < 128) { glad[p] = licht[p]; continue; }
+      let som = 0, gewicht = 0;
+      for (let j = Math.max(y % STAP, y - STRAAL); j <= Math.min(kh - 1, y + STRAAL); j += STAP) for (let i = Math.max(x % STAP, x - STRAAL); i <= Math.min(kb - 1, x + STRAAL); i += STAP) {
+        const q = j * kb + i;
+        if (data[q * 4 + 3] < 128) continue;
+        const afstand = ((vorige[q] - vorige[p]) / VERSCHIL_LICHT) ** 2 + ((tint1[q] - tint1[p]) ** 2 + (tint2[q] - tint2[p]) ** 2) / VERSCHIL_TINT ** 2;
+        if (afstand > 9) continue;
+        const w = Math.exp(-afstand / 2);
+        som += w * vorige[q]; gewicht += w;
+      }
+      glad[p] = gewicht ? som / gewicht : vorige[p];
+    }
+  }
+  const factor = (x, y) => { const p = y * kb + x; return 1 + KRACHT * (glad[p] / licht[p] - 1); };
+  for (let y = 0; y < h; y++) for (let x = 0; x < b; x++) {
+    const p = (y * b + x) * 4;
+    if (!groot.data[p + 3]) continue;
+    const kx = Math.min(kb - 1, Math.max(0, (x + 0.5) * kb / b - 0.5)), ky = Math.min(kh - 1, Math.max(0, (y + 0.5) * kh / h - 0.5));
+    const x0 = Math.floor(kx), y0 = Math.floor(ky), x1 = Math.min(kb - 1, x0 + 1), y1 = Math.min(kh - 1, y0 + 1), fx = kx - x0, fy = ky - y0;
+    const f = (factor(x0, y0) * (1 - fx) + factor(x1, y0) * fx) * (1 - fy) + (factor(x0, y1) * (1 - fx) + factor(x1, y1) * fx) * fy;
+    // Half vermenigvuldigen, half optellen: zo wordt een donkere vouw lichter zonder fel van kleur te worden.
+    const erbij = (0.299 * groot.data[p] + 0.587 * groot.data[p + 1] + 0.114 * groot.data[p + 2]) * (f - 1) / 2;
+    for (let k = 0; k < 3; k++) groot.data[p + k] = groot.data[p + k] * (1 + f) / 2 + erbij;
+  }
+  pen.putImageData(groot, 0, 0);
+  return doekNaarFoto(doek, foto.type);
+}
+
+const fotoNaarTekst = (foto) => new Promise((gelukt, mislukt) => {
+  const lezer = new FileReader();
+  lezer.onload = () => gelukt(lezer.result);
+  lezer.onerror = () => mislukt(lezer.error);
+  lezer.readAsDataURL(foto);
+});
+</script>
+  <script>
+// ===== js/tekeningen.js =====
+// Tekent kleding zonder foto. Elke vorm is een SVG: een plaatje dat uit lijnen en vlakken bestaat.
+
+const spiegel = (deel) => deel + `<g transform="translate(200 0) scale(-1 1)">${deel}</g>`;
+const vouw = (pad, dikte = 7) => `<path d="${pad}" fill="none" stroke="#000" stroke-opacity=".17" stroke-width="${dikte}" filter="url(#zacht)"/>`;
+const glans = (pad, dikte = 8) => `<path d="${pad}" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="${dikte}" filter="url(#zacht)"/>`;
+const knip = (naam, pad, deel) => `<clipPath id="${naam}"><path d="${pad}"/></clipPath><g clip-path="url(#${naam})">${deel}</g>`;
+const naad = (pad, extra = "") => `<path class="n" d="${pad}" ${extra}/>`;
+const vlak = (pad) => `<path class="k" d="${pad}"/><path d="${pad}" fill="url(#licht)"/><path class="r" d="${pad}"/>`;
+const binnen = (pad) => `<path class="k" d="${pad}"/><path d="${pad}" fill="#000" fill-opacity=".38"/>`;
+const knoop = (x, y) => `<circle cx="${x}" cy="${y}" r="2.4" fill="#fff" fill-opacity=".85" stroke="#000" stroke-opacity=".35" stroke-width=".7"/>`;
+
+const ROMP = "M70 38C82 53 118 53 130 38L151 46C147 80 146 125 149 170C120 176 80 176 51 170C54 125 53 80 49 46Z";
+const NEK = "M70 38C84 31 116 31 130 38C118 53 82 53 70 38Z";
+const LANGE_MOUW = "M51 45C35 52 29 78 25 108C22 132 20 150 20 164C27 168 35 168 42 166C46 142 52 112 57 86C58 70 56 54 51 45Z";
+const PLOOIEN = vouw("M60 82C64 112 60 140 63 168") + vouw("M139 88C134 118 142 140 136 168") + glans("M88 66C84 100 90 130 86 166");
+const MOUWPLOOI = vouw("M44 76C38 104 36 130 32 160", 5);
+const ribbels = (x1, x2, y1, y2) => {
+  let pad = "";
+  for (let x = x1; x <= x2; x += 4) pad += `M${x} ${y1}V${y2}`;
+  return naad(pad, 'stroke-width=".9"');
+};
+const PIJPEN = "M64 20H136C141 62 146 122 144 184C133 188 120 188 110 186C109 142 105 108 100 82C95 108 91 142 90 186C80 188 67 188 56 184C54 122 59 62 64 20Z";
+const JOGGER = "M62 20H138C146 62 146 118 134 176C126 180 118 180 112 178C112 142 106 108 100 82C94 108 88 142 88 178C82 180 74 180 66 176C54 118 54 62 62 20Z";
+const PUFMOUW = "M52 44C28 50 18 82 15 114C13 136 14 152 16 164C25 170 36 170 44 166C48 142 56 112 60 86Z";
+const BROEKPLOOI = vouw("M100 60C94 72 84 78 74 80", 5) + vouw("M100 60C106 72 116 78 126 80", 5) + vouw("M70 100C68 130 72 160 68 184") + vouw("M131 100C133 130 128 160 132 184") + glans("M82 70C78 110 80 150 78 184") + glans("M117 74C121 110 119 150 121 184");
+const ZOOL = (kleur, pad) => `<path d="${pad}" fill="${kleur}" stroke="#000" stroke-opacity=".22"/>`;
+const SCHOEN = "M24 92C30 82 46 82 54 86C64 98 82 92 90 76C104 90 120 104 144 110C168 115 183 122 184 142H22C20 124 20 106 24 92Z";
+
+const VORMEN = {
+  tshirt: () => binnen(NEK) + spiegel(vlak("M51 45C36 50 24 68 15 92C24 100 36 104 47 105C52 94 56 84 57 74C57 62 55 52 51 45Z") + naad("M18 87C27 95 38 99 49 100")) + vlak(ROMP) + PLOOIEN
+    + naad("M66 40C80 59 120 59 134 40") + naad("M52 164C80 170 120 170 148 164", 'stroke-dasharray="2 2"'),
+  longsleeve: () => binnen(NEK) + spiegel(vlak(LANGE_MOUW) + MOUWPLOOI + naad("M21 156C28 160 36 160 43 158")) + vlak(ROMP) + PLOOIEN
+    + naad("M66 40C80 59 120 59 134 40") + naad("M52 164C80 170 120 170 148 164", 'stroke-dasharray="2 2"'),
+  trui: () => binnen(NEK) + spiegel(vlak(LANGE_MOUW) + MOUWPLOOI + naad("M22 148C30 152 38 152 45 150") + ribbels(24, 42, 153, 165)) + vlak(ROMP) + PLOOIEN
+    + `<path d="${ROMP}" fill="url(#brei)"/>` + naad("M63 41C78 63 122 63 137 41") + naad("M51 158C80 164 120 164 149 158") + ribbels(56, 146, 163, 172),
+  hoodie: () => spiegel(vlak(LANGE_MOUW) + MOUWPLOOI + naad("M22 150C30 154 38 154 45 152")) + vlak(ROMP) + PLOOIEN
+    + binnen("M66 42C64 20 82 12 100 12C118 12 136 20 134 42C122 60 110 66 100 70C90 66 78 60 66 42Z")
+    + vlak("M66 44C58 22 78 6 100 6C122 6 142 22 134 44C124 62 110 70 100 76C90 70 76 62 66 44ZM76 40C82 52 92 58 100 63C108 58 118 52 124 40C124 26 112 20 100 20C88 20 76 26 76 40Z").replaceAll("<path ", '<path fill-rule="evenodd" ')
+    + '<path d="M90 68C88 82 91 92 89 104M110 68C112 82 109 92 111 100" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M90 68C88 82 91 92 89 104M110 68C112 82 109 92 111 100" fill="none" stroke="#000" stroke-opacity=".18" stroke-width=".8"/>'
+    + naad("M72 150L80 118H120L128 150") + vouw("M72 152H128", 5) + naad("M51 160C80 166 120 166 149 160"),
+  overhemd: () => spiegel(vlak(LANGE_MOUW) + MOUWPLOOI + naad("M21 150C29 154 37 154 44 152") + knoop(38, 159)) + binnen("M76 34C88 28 112 28 124 34L100 56Z") + vlak("M72 36L100 58L128 36L151 46C147 80 146 125 149 168C136 178 118 180 100 176C82 180 64 178 51 168C54 125 53 80 49 46Z") + PLOOIEN
+    + naad("M95 58V177M105 58V177") + [74, 94, 114, 134, 154].map((y) => knoop(100, y)).join("") + naad("M116 82H136V104L126 109L116 104Z")
+    + vlak("M74 31C70 38 70 46 72 54L88 64L100 52C90 48 80 42 74 31Z") + vlak("M126 31C130 38 130 46 128 54L112 64L100 52C110 48 120 42 126 31Z"),
+  blazer: () => spiegel(vlak(LANGE_MOUW) + MOUWPLOOI + knoop(37, 158) + knoop(38, 151)) + binnen("M72 36C86 30 114 30 128 36L100 112Z")
+    + vlak("M130 36L151 46C147 80 146 120 151 170C138 182 116 182 96 166V108Z") + vlak("M70 36L49 46C53 80 54 120 49 170C62 182 88 182 108 160C104 140 102 124 102 110Z") + PLOOIEN
+    + vlak("M70 34L58 56L68 62L62 70L101 114C96 88 84 58 76 34Z") + vlak("M130 34L142 56L132 62L138 70L99 114C104 88 116 58 124 34Z")
+    + knoop(97, 120) + knoop(97, 137) + naad("M60 130H82V137H60ZM118 130H140V137H118Z") + naad("M118 84L136 81"),
+  regenjas: () => spiegel(vlak(LANGE_MOUW) + MOUWPLOOI + naad("M21 150C29 154 37 154 44 152")) + binnen("M70 44C68 20 84 12 100 12C116 12 132 20 130 44L100 62Z")
+    + vlak("M68 42C80 54 92 60 100 62C108 60 120 54 132 42L151 48C148 84 150 134 156 184C120 191 80 191 44 184C50 134 52 84 49 48Z") + vouw("M60 90C62 124 56 156 58 186") + vouw("M141 94C138 126 146 156 142 186") + glans("M82 76C78 110 82 150 76 186")
+    + vlak("M66 46C56 20 80 5 100 5C120 5 144 20 134 46C124 60 110 66 100 70C90 66 76 60 66 46ZM77 40C82 50 92 55 100 58C108 55 118 50 123 40C122 25 112 19 100 19C88 19 78 25 77 40Z").replaceAll("<path ", '<path fill-rule="evenodd" ')
+    + naad("M92 67V189M108 67V189") + [82, 106, 130, 154, 176].map((y) => knoop(100, y)).join("") + vlak("M58 128H84V138C76 141 66 141 58 138Z") + vlak("M116 128H142V138C134 141 124 141 116 138Z"),
+  winterjas: () => spiegel(vlak(PUFMOUW) + knip("mouw", PUFMOUW, [76, 100, 124, 146].map((y) => vouw(`M10 ${y + 4}C26 ${y + 10} 42 ${y + 6} 58 ${y - 4}`, 4) + naad(`M18 ${y + 2}C28 ${y + 8} 42 ${y + 6} 52 ${y}`)).join("")))
+    + vlak("M66 38H134L154 48C152 84 154 130 156 174C122 182 78 182 44 174C46 130 48 84 46 48Z") + [66, 90, 114, 138, 160].map((y) => vouw(`M46 ${y + 4}C76 ${y + 10} 124 ${y + 10} 154 ${y + 4}`, 6) + glans(`M50 ${y - 8}C76 ${y - 3} 124 ${y - 3} 150 ${y - 8}`, 6) + naad(`M47 ${y}C76 ${y + 6} 124 ${y + 6} 153 ${y}`)).join("")
+    + vlak("M66 42C62 30 64 20 72 14C90 9 110 9 128 14C136 20 138 30 134 42C112 50 88 50 66 42Z") + naad("M66 30C88 37 112 37 134 30")
+    + '<path d="M100 12V179" stroke="#000" stroke-opacity=".45" stroke-width="4"/><path d="M100 12V179" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" stroke-dasharray="1.5 1.5"/><rect x="97.5" y="44" width="5" height="12" rx="2" fill="#d6d9de"/>',
+
+  jeans: () => vlak(PIJPEN) + BROEKPLOOI + '<ellipse cx="74" cy="92" rx="10" ry="34" fill="#fff" fill-opacity=".2" filter="url(#zacht)"/><ellipse cx="127" cy="92" rx="10" ry="34" fill="#fff" fill-opacity=".2" filter="url(#zacht)"/>'
+    + naad("M63 32H137M100 32V74M66 34C68 48 78 52 88 50V32M134 34C132 48 122 52 112 50V32")
+    + '<path d="M64 29H136M103 34C104 52 104 60 100 66M69 36C71 46 79 49 86 47M131 36C129 46 121 49 114 47M57 178C68 182 80 182 89 180M111 180C122 182 133 182 143 178" fill="none" stroke="#d99a4e" stroke-width="1.1" stroke-dasharray="3 1.6"/>' + knoop(100, 26),
+  pantalon: () => vlak(PIJPEN) + BROEKPLOOI + naad("M63 31H137M100 31V72M74 32L66 62M126 32L134 62M78 40C76 90 74 140 73 186M122 40C124 90 126 140 127 186") + knoop(100, 26),
+  jogger: () => vlak(JOGGER) + knip("been", JOGGER, BROEKPLOOI)
+    + ribbels(66, 136, 22, 32) + naad("M61 34H139M62 168C70 172 80 172 89 170M111 170C120 172 130 172 138 168") + '<path d="M94 34C92 46 95 52 92 60M106 34C108 44 105 50 108 57" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M61 44C55 84 59 128 69 168M139 44C145 84 141 128 131 168" fill="none" stroke="#fff" stroke-width="3" stroke-opacity=".8"/>',
+  short: () => vlak("M58 46H142C146 78 152 110 156 140C142 147 124 149 110 147C107 128 104 112 100 100C96 112 93 128 90 147C76 149 58 147 44 140C48 110 54 78 58 46Z") + vouw("M100 84C92 94 80 98 68 98", 5) + vouw("M100 84C108 94 120 98 132 98", 5) + glans("M76 70C72 100 72 120 70 144") + glans("M122 74C126 100 128 120 130 144")
+    + naad("M57 58H143M100 58V94M62 60L52 88M138 60L148 88M45 134C60 141 76 142 91 141M109 141C124 142 140 141 155 134") + knoop(100, 52),
+  rok: () => vlak("M66 34H134C144 80 156 130 164 168C124 182 76 182 36 168C44 130 56 80 66 34Z") + vouw("M78 60C72 100 66 140 60 174") + vouw("M122 60C128 100 134 140 140 174") + vouw("M100 60V178") + naad("M64 45H136"),
+
+  sneaker: () => vlak(SCHOEN) + naad("M100 84C96 104 104 122 122 142M54 86C50 104 52 124 58 142M150 112C142 122 140 132 142 142M24 104C34 102 44 102 53 104") + vouw("M60 132C90 124 110 130 140 134", 5)
+    + '<path d="M88 86L104 78M96 94L112 86M105 101L121 93M115 107L130 100" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M88 86L104 78M96 94L112 86M105 101L121 93M115 107L130 100" stroke="#000" stroke-opacity=".3" stroke-width="1"/>'
+    + ZOOL("#f4f4f1", "M18 138H187C190 153 184 160 170 160H34C20 160 15 151 18 138Z") + '<path d="M19 148H187" stroke="#000" stroke-opacity=".18"/>',
+  sportschoen: () => vlak(SCHOEN) + '<path d="M68 136L86 102M86 138L103 106" stroke="#fff" stroke-opacity=".9" stroke-width="6"/>' + naad("M100 84C98 102 110 120 126 126C146 130 168 126 182 130")
+    + '<path d="M90 86L106 80M99 95L115 88M109 102L125 96" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>'
+    + ZOOL("#ffffff", "M12 140C18 132 30 138 44 138H186C194 146 190 160 172 160C150 158 130 162 100 162H40C22 162 8 154 12 140Z") + '<path class="k" d="M22 157C60 162 130 160 172 156L170 163H40C32 163 26 161 22 157Z"/>',
+  netteschoen: () => vlak("M26 96C32 86 48 84 58 88C70 98 84 96 92 88C108 104 124 114 148 119C172 123 186 130 187 146H26C22 128 22 110 26 96Z") + glans("M136 126C154 126 168 130 176 138", 6) + vouw("M40 138C70 130 100 134 130 140", 5)
+    + naad("M96 92C94 112 104 128 122 144M58 88C56 108 64 128 76 146M146 119C138 128 138 138 142 146") + '<path d="M92 100L106 96M99 108L114 103M107 115L122 110" stroke="#000" stroke-opacity=".55" stroke-width="2.6" stroke-linecap="round"/>'
+    + ZOOL("#2d211b", "M22 144H189C190 150 187 153 180 153H74L70 162H24Z"),
+  laars: () => vlak("M56 24C72 29 98 29 114 24C112 60 112 86 116 106C136 116 170 116 176 146V152H56C52 110 58 64 56 24Z") + vouw("M70 40C72 80 66 110 70 148") + glans("M98 40C96 74 98 96 102 112") + glans("M132 124C148 126 160 132 166 142", 6)
+    + naad("M56 34C74 39 98 39 114 34M56 102C76 108 98 108 116 104") + ZOOL("#1d1e20", "M54 148H178C181 158 178 162 172 162H112L108 156H92V166H56Z"),
+
+  muts: () => vlak("M42 122C38 62 66 38 100 38C134 38 162 62 158 122Z") + `<path d="M42 122C38 62 66 38 100 38C134 38 162 62 158 122Z" fill="url(#brei)"/>` + naad("M100 40V122M78 44C64 66 62 94 64 122M122 44C136 66 138 94 136 122")
+    + vlak("M36 116C76 107 124 107 164 116C168 128 168 140 164 150C124 159 76 159 36 150C32 140 32 128 36 116Z") + ribbels(42, 160, 117, 149)
+    + '<g class="k"><circle cx="100" cy="30" r="18"/></g><circle cx="100" cy="30" r="18" fill="url(#licht)"/>' + naad("M88 20L94 28M104 14L102 24M114 26L106 30M92 40L98 34M110 42L104 36"),
+  pet: () => vlak("M30 124C26 76 56 50 92 50C128 50 148 78 148 122C110 112 66 114 30 124Z") + naad("M92 50C76 70 70 96 72 116M92 50C112 66 122 92 122 115") + vouw("M50 80C44 96 42 108 42 120")
+    + vlak("M72 116C110 108 160 112 186 136C190 144 184 148 176 146C146 134 106 130 74 132C70 126 70 120 72 116Z") + naad("M80 122C116 116 156 122 180 140", 'stroke-dasharray="2 2"') + '<g class="k"><ellipse cx="92" cy="50" rx="6" ry="3"/></g>',
+  sjaal: () => vlak("M92 84C84 118 80 150 82 184H116C120 150 122 116 122 88Z") + vlak("M118 84C128 112 138 136 142 168L112 176C108 146 104 116 98 90Z") + vlak("M46 62C44 34 72 20 100 20C128 20 156 34 154 62C152 92 126 104 100 104C74 104 48 92 46 62ZM74 56C80 68 90 72 100 72C110 72 120 68 126 56C122 44 112 40 100 40C88 40 78 44 74 56Z").replaceAll("<path ", '<path fill-rule="evenodd" ')
+    + vouw("M52 66C66 92 134 92 148 66", 5) + naad("M50 56C62 90 138 90 150 56M58 40C66 78 134 80 142 40") + ribbels(85, 114, 176, 188) + naad("M84 160H118M83 166H118M114 156L140 150M115 162L141 156"),
+  rugtas: () => '<path d="M84 34C84 14 116 14 116 34" fill="none" stroke="#000" stroke-opacity=".7" stroke-width="6"/>' + vlak("M46 74C46 42 70 28 100 28C130 28 154 42 154 74V164C154 176 148 182 136 182H64C52 182 46 176 46 164Z") + glans("M66 60C62 90 64 110 64 150")
+    + naad("M50 88C66 64 134 64 150 88") + vlak("M58 112C58 106 62 102 68 102H132C138 102 142 106 142 112V164C142 170 138 174 132 174H68C62 174 58 170 58 164Z") + naad("M62 118H138", 'stroke-width="2.4"') + '<rect x="122" y="116" width="4" height="13" rx="2" fill="#d6d9de"/><rect x="86" y="50" width="28" height="14" rx="3" fill="#fff" fill-opacity=".25"/>',
+};
+
+// Kiest een vorm: eerst op woorden in de naam, anders op soort en warmte.
+const WOORDEN = {
+  top: { hoodie: "hoodie", overhemd: "overhemd", blouse: "overhemd", trui: "trui", sweater: "trui", vest: "trui", longsleeve: "longsleeve", shirt: "tshirt", polo: "tshirt" },
+  broek: { jeans: "jeans", spijker: "jeans", kort: "short", short: "short", sport: "jogger", jogging: "jogger", rok: "rok" },
+  jas: { regen: "regenjas", blazer: "blazer", colbert: "blazer", winter: "winterjas" },
+  schoenen: { sport: "sportschoen", hardloop: "sportschoen", sneaker: "sneaker", laars: "laars", laarzen: "laars", boot: "laars", leren: "netteschoen", nette: "netteschoen" },
+  accessoire: { muts: "muts", pet: "pet", sjaal: "sjaal", tas: "rugtas" },
+};
+const STANDAARD = {
+  top: ["tshirt", "longsleeve", "trui"],
+  broek: ["short", "pantalon", "pantalon"],
+  jas: ["blazer", "regenjas", "winterjas"],
+  schoenen: ["sportschoen", "sneaker", "laars"],
+  accessoire: ["pet", "rugtas", "muts"],
+};
+
+function vormVoor({ naam, categorie, warmte }) {
+  const woord = Object.keys(WOORDEN[categorie]).find((w) => naam.toLowerCase().includes(w));
+  return woord ? WOORDEN[categorie][woord] : STANDAARD[categorie][WARMTES.indexOf(warmte)];
+}
+
+function tekening(stuk) {
+  const donker = ["zwart", "navy", "bruin"].includes(stuk.kleur);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400"><defs>
+    <linearGradient id="licht"><stop stop-color="#000" stop-opacity=".2"/><stop offset=".22" stop-color="#fff" stop-opacity=".14"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>
+    <pattern id="brei" width="5" height="6" patternUnits="userSpaceOnUse"><path d="M0 1L2.5 4L5 1" fill="none" stroke="${donker ? "#fff" : "#000"}" stroke-opacity=".13"/></pattern>
+    <filter id="zacht" filterUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><feGaussianBlur stdDeviation="3"/></filter></defs>
+    <style>.k{fill:${KLEUREN[stuk.kleur]}}.r{fill:none;stroke:#000;stroke-opacity:.28}.n{fill:none;stroke:${donker ? "#fff" : "#000"};stroke-opacity:.3;stroke-linecap:round}</style>
+    ${VORMEN[vormVoor(stuk)]()}</svg>`;
+  return "data:image/svg+xml," + encodeURIComponent(svg);
+}
+</script>
+  <script>
+// ===== js/weer.js =====
+// Haalt het weer op bij Open-Meteo (gratis, zonder account of sleutel).
+
+const Weer = (() => {
+  async function haal(adres, vragen) {
+    const antwoord = await fetch(`${adres}?${new URLSearchParams(vragen)}`, { signal: AbortSignal.timeout(12000) });
+    if (!antwoord.ok) throw new Error("Open-Meteo gaf fout " + antwoord.status);
+    return antwoord.json();
+  }
+
+  async function zoekPlaats(naam) {
+    const { results = [] } = await haal("https://geocoding-api.open-meteo.com/v1/search", { name: naam, count: 6, language: "nl" });
+    return results.map((plaats) => ({
+      naam: plaats.name,
+      streek: [plaats.admin1, plaats.country].filter(Boolean).join(", "),
+      lat: plaats.latitude,
+      lon: plaats.longitude,
+    }));
+  }
+
+  const mijnLocatie = () => new Promise((gelukt, mislukt) => {
+    if (!navigator.geolocation) return mislukt(new Error("Geen locatie beschikbaar"));
+    navigator.geolocation.getCurrentPosition(
+      // Afgerond op ongeveer 1 km: genoeg voor het weer, en je precieze adres blijft bij jou.
+      ({ coords }) => gelukt({ naam: "Mijn locatie", streek: "", lat: +coords.latitude.toFixed(2), lon: +coords.longitude.toFixed(2) }),
+      mislukt, { timeout: 12000, maximumAge: 600000 });
+  });
+
+  async function haalOp(plaats) {
+    const uit = await haal("https://api.open-meteo.com/v1/forecast", {
+      latitude: plaats.lat, longitude: plaats.lon, timezone: "auto", forecast_days: 1,
+      current: "temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m",
+      hourly: "temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m",
+      daily: "temperature_2m_max,temperature_2m_min",
+    });
+    return vertaal(uit, plaats);
+  }
+
+  // Maakt van het lange antwoord een klein overzicht waar de rest van de app mee werkt.
+  function vertaal({ current, hourly, daily }, plaats) {
+    const nuUur = Number(current.time.slice(11, 13));
+    const uren = hourly.time.map((tijd, i) => ({
+      uur: Number(tijd.slice(11, 13)),
+      temperatuur: Math.round(hourly.temperature_2m[i]),
+      gevoel: hourly.apparent_temperature[i],
+      regenkans: hourly.precipitation_probability[i] ?? 0,
+      regen: hourly.precipitation[i] ?? 0,
+      wind: hourly.wind_speed_10m[i],
+      code: hourly.weather_code[i],
+    })).filter((uur) => uur.uur >= nuUur);
+    // Je kleding moet passen bij de uren dat je nog op pad bent: van nu tot 22 uur.
+    const overdag = uren.filter((uur) => uur.uur >= 7 && uur.uur <= 22);
+    const telt = overdag.length ? overdag : uren;
+    const som = (naam) => telt.reduce((totaal, uur) => totaal + uur[naam], 0);
+    return {
+      plaats: plaats.naam,
+      datum: current.time.slice(0, 10),
+      opgehaald: Date.now(),
+      nu: Math.round(current.temperature_2m),
+      gevoelNu: Math.round(current.apparent_temperature),
+      windNu: Math.round(current.wind_speed_10m),
+      code: current.weather_code,
+      max: Math.round(daily.temperature_2m_max[0]),
+      min: Math.round(daily.temperature_2m_min[0]),
+      gevoel: Math.round(som("gevoel") / telt.length),
+      regenkans: Math.max(...telt.map((uur) => uur.regenkans)),
+      regen: som("regen"),
+      wind: Math.round(Math.max(...telt.map((uur) => uur.wind))),
+      uren,
+    };
+  }
+
+  // De uren die nog komen, ook als het weer al even geleden is opgehaald.
+  const komendeUren = (weer) => weer.uren.slice(Math.floor((Date.now() - weer.opgehaald) / 3600000));
+
+  // Verdeelt de rest van de dag in ochtend, middag en avond.
+  function dagdelen(weer) {
+    const namen = ["Nacht", "Ochtend", "Middag", "Avond"]; // elk 6 uur
+    return namen.map((naam, i) => ({ naam, uren: komendeUren(weer).filter((uur) => Math.floor(uur.uur / 6) === i) }))
+      .filter((deel) => deel.uren.length)
+      .map(({ naam, uren }) => ({
+        naam,
+        temperatuur: Math.round(uren.reduce((som, uur) => som + uur.temperatuur, 0) / uren.length),
+        gevoel: Math.round(uren.reduce((som, uur) => som + uur.gevoel, 0) / uren.length),
+        regenkans: Math.max(...uren.map((uur) => uur.regenkans)),
+        wind: Math.round(Math.max(...uren.map((uur) => uur.wind))),
+        code: Math.max(...uren.map((uur) => uur.code)), // een hogere code is slechter weer
+      }));
+  }
+
+  // Waarschuwt als het later vandaag duidelijk kouder wordt of gaat regenen.
+  function waarschuwingen(weer) {
+    const [nu, ...later] = komendeUren(weer);
+    if (!nu) return [];
+    const isNat = (uur) => uur.regenkans >= 50 || uur.regen >= 0.5;
+    const nat = !isNat(nu) && later.find(isNat);
+    const koud = later.find((uur) => uur.gevoel <= nu.gevoel - 4);
+    return [
+      nat && `Vanaf ${nat.uur}:00 is er kans op regen (${nat.regenkans}%). Neem iets waterdichts mee.`,
+      koud && `Vanaf ${koud.uur}:00 wordt het kouder: dan voelt het als ${Math.round(koud.gevoel)}°. Neem een extra laag mee.`,
+    ].filter(Boolean);
+  }
+
+  // De weercodes van Open-Meteo in gewone woorden.
+  function omschrijf(code) {
+    if (code === 0) return ["Helder", "zon"];
+    if (code <= 2) return ["Half bewolkt", "zonwolk"];
+    if (code === 3) return ["Bewolkt", "wolk"];
+    if (code <= 48) return ["Mist", "mist"];
+    if (code <= 57) return ["Motregen", "regen"];
+    if (code <= 67) return ["Regen", "regen"];
+    if (code <= 77) return ["Sneeuw", "sneeuw"];
+    if (code <= 82) return ["Buien", "regen"];
+    if (code <= 86) return ["Sneeuwbuien", "sneeuw"];
+    return ["Onweer", "onweer"];
+  }
+
+  return { zoekPlaats, mijnLocatie, haalOp, vertaal, dagdelen, waarschuwingen, omschrijf };
+})();
+</script>
+  <script>
+// ===== js/regels.js =====
+// De regels die een outfit beoordelen en voorstellen.
+// Dit bestand weet niets van het scherm: er gaat kleding en weer in, en er komt een oordeel uit.
+//
+// Weer (of null): { gevoel, regenkans, regen, wind, aanpassing }
+// "aanpassing" is wat de app van jou leerde: -4 betekent dat 10 graden voor jou als 6 voelt.
+// Outfit: een lijst kledingstukken, hoogstens één per categorie.
+
+const Regels = (() => {
+  const NEUTRAAL = ["zwart", "wit", "grijs", "beige", "navy", "bruin"];
+  // Felle kleuren die elkaar versterken.
+  const GOEDE_PAREN = ["blauw-oranje", "blauw-geel", "blauw-roze", "blauw-groen", "blauw-paars", "rood-roze", "rood-oranje",
+    "geel-oranje", "geel-groen", "geel-paars", "paars-roze"];
+  const VERPLICHT = ["top", "broek", "schoenen"];
+
+  const isNat = (weer) => weer.regenkans >= 50 || weer.regen >= 1;
+  const isWinderig = (weer) => weer.wind >= 35;
+  // Een blauwe jeans past overal bij, dus die telt niet als felle kleur.
+  const isFel = (stuk) => !NEUTRAAL.includes(stuk.kleur) && !(stuk.categorie === "broek" && stuk.kleur === "blauw");
+  const samen = (a, b) => a === b || GOEDE_PAREN.includes(`${a}-${b}`) || GOEDE_PAREN.includes(`${b}-${a}`);
+  // Passen twee kleuren bij elkaar? Neutraal past altijd.
+  const kleurenPassen = (a, b) => NEUTRAAL.includes(a) || NEUTRAAL.includes(b) || samen(a, b);
+
+  const voorJou = (weer) => weer.gevoel + (weer.aanpassing ?? 0);
+
+  // Hoe warm moet dit soort kleding zijn? 0 = dun, 1 = normaal, 2 = warm. Null = maakt niet uit.
+  function gewensteWarmte(categorie, weer, gelegenheid) {
+    const gevoel = voorJou(weer) + (gelegenheid === "sport" ? 6 : 0); // bij sport krijg je het warm
+    if (categorie === "jas") return gevoel < 7 ? 2 : 1;
+    if (categorie === "accessoire") return null;
+    return gevoel < 11 ? 2 : gevoel < 20 ? 1 : 0;
+  }
+  const jasNodig = (weer) => voorJou(weer) < 15 || isNat(weer) || isWinderig(weer);
+
+  const GEWICHT = { top: 13, broek: 7, jas: 12, schoenen: 5 };
+  function warmteAftrek(stuk, weer, gelegenheid) {
+    const doel = weer && gewensteWarmte(stuk.categorie, weer, gelegenheid);
+    if (doel == null) return 0;
+    return (WARMTES.indexOf(stuk.warmte) - doel) ** 2 * GEWICHT[stuk.categorie]; // twee stappen ernaast telt vier keer zo zwaar
+  }
+
+  // Was deze outfit dunner (onder 0) of warmer (boven 0) dan de regels aanraden?
+  function warmteVerschil(outfit, weer, gelegenheid) {
+    const verschillen = outfit.map((stuk) => [WARMTES.indexOf(stuk.warmte), gewensteWarmte(stuk.categorie, weer, gelegenheid)])
+      .filter(([, doel]) => doel !== null).map(([echt, doel]) => echt - doel);
+    return verschillen.reduce((som, verschil) => som + verschil, 0) / (verschillen.length || 1);
+  }
+
+  // Leert van je oordeel per dag. Had je het koud terwijl je warm genoeg gekleed was? Dan rekent de app voortaan kouder.
+  // Droeg je minder dan aangeraden, dan zegt "te koud" niets over jou, en blijft alles zoals het is.
+  function leerAanpassing(gedragen) {
+    return [...gedragen].sort((a, b) => a.datum.localeCompare(b.datum)).reduce((graden, { oordeel, verschil = 0 }) => {
+      if (oordeel === "koud" && verschil >= -0.1) return Math.max(-6, graden - 2);
+      if (oordeel === "warm" && verschil <= 0.1) return Math.min(6, graden + 2);
+      return graden;
+    }, 0);
+  }
+
+  // Geeft { score: 0-100, redenen: [{ goed, tekst }] }
+  function beoordeel(outfit, weer, gelegenheid) {
+    let score = 100;
+    const redenen = [];
+    const plus = (tekst) => redenen.push({ goed: true, tekst });
+    const min = (punten, tekst) => { score -= punten; redenen.push({ goed: false, tekst }); };
+    const van = (categorie) => outfit.find((stuk) => stuk.categorie === categorie);
+    const jas = van("jas"), schoenen = van("schoenen"), accessoire = van("accessoire");
+
+    const mist = VERPLICHT.filter((categorie) => !van(categorie));
+    if (mist.length) min(25 * mist.length, `Er mist nog iets: ${opsomming(mist)}.`);
+
+    if (weer) {
+      const warmte = (weer.schatting ? `Ik reken op ongeveer ${weer.gevoel}°, normaal voor ${weer.schatting}.` : `Het voelt vandaag als ${weer.gevoel}°.`)
+        + (weer.aanpassing ? ` Jij had het eerder ${weer.aanpassing < 0 ? "koud" : "warm"}, dus ik reken op ${voorJou(weer)}°.` : "");
+      const fouten = outfit.filter((stuk) => warmteAftrek(stuk, weer, gelegenheid) > 0);
+      fouten.forEach((stuk, i) => {
+        const teDun = WARMTES.indexOf(stuk.warmte) < gewensteWarmte(stuk.categorie, weer, gelegenheid);
+        min(warmteAftrek(stuk, weer, gelegenheid), `${i ? "" : warmte + " "}${stuk.naam} is daarvoor wat te ${teDun ? "dun" : "warm"}.`);
+      });
+      if (!fouten.length && !mist.length) plus(`${warmte} De dikte van deze kleding past daarbij.`);
+
+      if (jasNodig(weer) && !jas) min(20, isNat(weer) ? "Neem een jas mee, want er is regen op komst." : "Het is fris: neem een jas mee.");
+      if (!jasNodig(weer) && jas) min(15, "Een jas is vandaag niet nodig.");
+      if (isNat(weer)) {
+        const kans = `De kans op regen is ${weer.regenkans}%.`;
+        if (jas?.waterdicht) plus(`${kans} ${jas.naam} is waterdicht.`);
+        else if (jas) min(20, `${kans} ${jas.naam} is niet waterdicht.`);
+        if (schoenen && !schoenen.waterdicht) min(5, `${schoenen.naam}: niet waterdicht, dus pas op voor plassen.`);
+      }
+      if (isWinderig(weer) && jas) plus(`Het waait hard (${weer.wind} km/u). De jas houdt de wind tegen.`);
+      if (accessoire?.warmte === "warm") {
+        if (voorJou(weer) > 12) min(12, `${accessoire.naam} is te warm voor vandaag.`);
+        else if (voorJou(weer) < 7) plus(`${accessoire.naam} houdt je extra warm.`);
+      } else if (voorJou(weer) < 3) min(4, "Met een muts of sjaal heb je het warmer.");
+    }
+
+    outfit.filter((stuk) => stuk.inWas).forEach((stuk) => min(20, `${stuk.naam} zit in de was.`));
+
+    const misplaatst = outfit.filter((stuk) => !stuk.gelegenheden.includes(gelegenheid));
+    if (misplaatst.length) misplaatst.forEach((stuk) => min(15, `${stuk.naam} past niet zo bij ${gelegenheid}.`));
+    else if (outfit.length) plus(`Alles past bij ${gelegenheid}.`);
+
+    const fel = [...new Set(outfit.filter(isFel).map((stuk) => stuk.kleur))];
+    if (!outfit.length) { /* zonder kleding valt er niets over kleur te zeggen */ }
+    else if (fel.length === 0) plus("De kleuren zijn rustig en passen overal bij.");
+    else if (fel.length === 1) plus(`${hoofdletter(fel[0])} is de blikvanger, de rest is rustig.`);
+    else if (fel.length === 2 && samen(...fel)) plus(`${hoofdletter(fel[0])} en ${fel[1]} versterken elkaar.`);
+    else min(fel.length === 2 ? 16 : 28, `${hoofdletter(opsomming(fel))} vechten om aandacht. Kies liever één felle kleur.`);
+
+    return { score: Math.max(0, score), redenen };
+  }
+
+  // Wat je pas droeg, krijgt minder voorrang. Een top telt zwaarder dan schoenen of een jas.
+  function herhaalAftrek(stuk, gedragen, vandaag) {
+    const zwaarte = { top: 1, broek: 0.5, accessoire: 0.1, schoenen: 0.15, jas: 0.1 }[stuk.categorie];
+    const dagen = gedragen.filter((dag) => dag.stukken.includes(stuk.id) && dag.datum <= vandaag)
+      .map((dag) => Math.round((new Date(vandaag) - new Date(dag.datum)) / 86400000));
+    if (!dagen.length) return 0;
+    return zwaarte * Math.max(0, 35 - 6 * Math.min(...dagen));
+  }
+
+  const sleutel = (outfit) => outfit.map((stuk) => stuk.id).sort((a, b) => a - b).join("-");
+
+  // Geeft { outfits: [{ stukken, score, redenen }], mist: ["schoenen"] }
+  // "vermijd" is een lijst sleutels van outfits die al getoond zijn.
+  function stelVoor({ kleding, weer, gelegenheid, gedragen = [], vermijd = [], aantal = 1, vandaag = datumSleutel() }) {
+    const gezien = (stuk) => vermijd.filter((s) => s.split("-").includes(String(stuk.id))).length;
+    const los = new Map(kleding.map((stuk) => [stuk,
+      warmteAftrek(stuk, weer, gelegenheid) + herhaalAftrek(stuk, gedragen, vandaag) + Math.min(3 * gezien(stuk), 12)
+      + (weer && isNat(weer) && stuk.categorie === "jas" && !stuk.waterdicht ? 20 : 0)]));
+    // Alleen de beste paar per soort, anders worden het bij een volle kast te veel combinaties.
+    const beste = (categorie, max) => kleding
+      .filter((stuk) => stuk.categorie === categorie && stuk.gelegenheden.includes(gelegenheid))
+      .sort((a, b) => los.get(a) - los.get(b)).slice(0, max);
+    const keus = { top: beste("top", 8), broek: beste("broek", 7), schoenen: beste("schoenen", 5), jas: beste("jas", 4), accessoire: beste("accessoire", 4) };
+    const mist = VERPLICHT.filter((categorie) => !keus[categorie].length);
+    if (mist.length) return { outfits: [], mist };
+
+    const kandidaten = [];
+    for (const top of keus.top) for (const broek of keus.broek) for (const schoenen of keus.schoenen)
+      for (const jas of [null, ...keus.jas]) for (const accessoire of [null, ...keus.accessoire]) {
+        const stukken = [top, broek, jas, schoenen, accessoire].filter(Boolean);
+        if (vermijd.includes(sleutel(stukken))) continue;
+        const oordeel = beoordeel(stukken, weer, gelegenheid);
+        kandidaten.push({ stukken, ...oordeel, rang: oordeel.score - stukken.reduce((som, stuk) => som + (los.get(stuk) - warmteAftrek(stuk, weer, gelegenheid)), 0) });
+      }
+
+    // Kies steeds de beste die ook echt anders is dan wat al gekozen is.
+    const outfits = [];
+    while (outfits.length < aantal && kandidaten.length) {
+      const zelfde = (kandidaat) => outfits.reduce((som, outfit) => som + kandidaat.stukken.reduce((s, stuk) =>
+        s + (outfit.stukken.includes(stuk) ? { top: 14, broek: 8, jas: 2, schoenen: 3, accessoire: 4 }[stuk.categorie] : 0), 0), 0);
+      let besteIndex = 0, besteRang = -Infinity;
+      kandidaten.forEach((kandidaat, i) => {
+        const rang = kandidaat.rang - zelfde(kandidaat);
+        if (rang > besteRang) { besteRang = rang; besteIndex = i; }
+      });
+      const [{ stukken, score, redenen }] = kandidaten.splice(besteIndex, 1);
+      outfits.push({ stukken, score, redenen });
+    }
+    return { outfits, mist: [] };
+  }
+
+  return { beoordeel, stelVoor, warmteVerschil, leerAanpassing, sleutel, kleurenPassen, isNat, isWinderig };
+})();
+</script>
+  <script>
+// ===== js/stylist.js =====
+// De stylist: de enige plek waar de app om een outfit vraagt.
+//
+// HIER KUN JE LATER EEN AI KOPPELEN. Vervang de regel in stelVoor door een vraag aan je AI.
+// Geef dezelfde vorm terug: { outfits: [{ stukken, score, redenen }], mist: [] }
+// Lukt de AI niet, gebruik dan Regels.stelVoor(vraag) als reserve.
+// Zet een geheime AI-sleutel nooit in deze map: iedereen die de app opent, kan hem dan lezen.
+
+const Stylist = {
+  // "vraag" bevat: kleding, weer, gelegenheid, gedragen, vermijd en aantal.
+  async stelVoor(vraag) {
+    return Regels.stelVoor(vraag);
+  },
+};
+</script>
+  <script>
+// ===== js/schermen.js =====
+// Maakt de HTML van elk scherm. Hier verandert niets aan je gegevens: dat doet app.js.
+
+const icoon = (naam) => `<svg aria-hidden="true"><use href="#i-${naam}"/></svg>`;
+
+// ---------- Losse onderdelen ----------
+
+const fotoLinks = new Map(); // kledingstuk -> tijdelijk adres van de foto
+function beeldVan(stuk) {
+  if (!stuk.foto) return tekening(stuk);
+  if (!fotoLinks.has(stuk)) fotoLinks.set(stuk, URL.createObjectURL(stuk.foto));
+  return fotoLinks.get(stuk);
+}
+function ruimFotosOp() {
+  fotoLinks.forEach((link) => URL.revokeObjectURL(link));
+  fotoLinks.clear();
+}
+
+const plaatje = (stuk, alt = "") => `<img src="${beeldVan(stuk)}" alt="${veilig(alt)}" class="${stuk.foto?.type === "image/jpeg" ? "foto" : ""}">`;
+
+const collage = (stukken) => `<span class="collage ${stukken.some((stuk) => ["jas", "accessoire"].includes(stuk.categorie)) ? "" : "smal"}">${
+  stukken.map((stuk) => `<span class="deel ${stuk.categorie}">${plaatje(stuk, stuk.naam)}</span>`).join("")}</span>`;
+
+const kaartje = (stuk, actie) => `
+  <button type="button" class="item ${stuk.inWas ? "in-was" : ""}" data-actie="${actie}" data-id="${stuk.id}">
+    <span class="beeld">${plaatje(stuk)}</span>
+    <span class="naam">${veilig(stuk.naam)}</span>
+    <span class="details">${[stuk.kleur, stuk.warmte, stuk.waterdicht && "waterdicht", stuk.inWas && `<b>in de was tot ${mooieDatum(dagenLater(stuk.inWas, WASDAGEN), { weekday: "long" })}</b>`].filter(Boolean).join(", ")}</span>
+  </button>`;
+
+const chips = (actie, waarden, gekozen, label) => `<div class="chips" role="group" aria-label="${label}">${waarden.map(([waarde, tekst]) =>
+  `<button type="button" data-actie="${actie}" data-id="${waarde}" aria-pressed="${waarde === gekozen}">${tekst}</button>`).join("")}</div>`;
+
+const kiesGelegenheid = () => chips("gelegenheid", GELEGENHEDEN.map((g) => [g, hoofdletter(g)]), app.gelegenheid, "Gelegenheid");
+
+const kopje = (titel, rechts = "") => `<div class="kopje"><h2>${titel}</h2>${rechts}</div>`;
+const leeg = (titel, uitleg, knop = "") => `<div class="leeg"><h2>${titel}</h2><p>${uitleg}</p>${knop}</div>`;
+const knop = (tekst, actie, soort = "", extra = "") => `<button type="button" class="knop ${soort}" data-actie="${actie}" ${extra}>${tekst}</button>`;
+
+const mooieDatum = (datum, opties = { day: "numeric", month: "short" }) =>
+  new Intl.DateTimeFormat("nl", opties).format(typeof datum === "string" ? new Date(datum + "T12:00") : datum);
+
+// "Te koud, Goed, Te warm" voor één dag uit je dagboek
+const vraagOordeel = (dag) => `<div class="chips oordelen" role="group" aria-label="Hoe was deze outfit?">${OORDELEN.map(([waarde, tekst]) =>
+  `<button type="button" data-actie="oordeel" data-id="${dag.datum} ${waarde}" aria-pressed="${dag.oordeel === waarde}">${tekst}</button>`).join("")}</div>`;
+
+// ---------- Weer ----------
+
+const WEERBEELD = {
+  zon: '<circle cx="32" cy="32" r="13" fill="#ffd34d"/><path d="M32 6v7M32 51v7M6 32h7M51 32h7M13.6 13.600l5 5M45.4 45.400l5 5M13.6 50.400l5-5M45.4 18.600l5-5" stroke="#ffd34d" stroke-width="4" stroke-linecap="round"/>',
+  zonwolk: '<circle cx="40" cy="22" r="13" fill="#ffd34d"/><path d="M18 52a11 11 0 0 1-.5-22A15 15 0 0 1 46 33a9.5 9.5 0 0 1 0 19Z" fill="#fff"/>',
+  wolk: '<path d="M24 40a9 9 0 0 1 2-17 13 13 0 0 1 24 3 8 8 0 0 1 0 16Z" fill="#fff" fill-opacity=".55"/><path d="M16 52a11 11 0 0 1-.5-22A15 15 0 0 1 44 33a9.5 9.5 0 0 1 0 19Z" fill="#fff"/>',
+  regen: '<path d="M18 40a11 11 0 0 1-.5-22A15 15 0 0 1 46 21a9.5 9.5 0 0 1 0 19Z" fill="#fff"/><path d="m21 46-3 9M33 46l-3 9M45 46l-3 9" stroke="#bfe0ff" stroke-width="4" stroke-linecap="round"/>',
+  sneeuw: '<path d="M18 40a11 11 0 0 1-.5-22A15 15 0 0 1 46 21a9.5 9.5 0 0 1 0 19Z" fill="#fff"/><path d="M20 48v.1M32 48v.1M44 48v.1M26 56v.1M38 56v.1" stroke="#fff" stroke-width="6" stroke-linecap="round"/>',
+  mist: '<path d="M12 22h34M18 32h36M10 42h30M22 52h26" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
+  onweer: '<path d="M18 38a11 11 0 0 1-.5-22A15 15 0 0 1 46 19a9.5 9.5 0 0 1 0 19Z" fill="#fff"/><path d="m34 34-9 13h8l-4 12 13-16h-8l5-9Z" fill="#ffd34d"/>',
+};
+const weerbeeld = (code) => `<svg viewBox="0 0 64 64" aria-hidden="true" class="weerbeeld">${WEERBEELD[Weer.omschrijf(code)[1]]}</svg>`;
+
+function weerkaart() {
+  const { weer, plaats, weerStatus } = app;
+  if (!weer) return `
+    <section class="weer grijs">
+      <h2>${plaats ? "Weer in " + veilig(plaats.naam) : "Kleed je naar het weer"}</h2>
+      <p>${weerStatus === "laden" ? "Het weer wordt opgehaald." : weerStatus === "fout" ? "Het weer ophalen is niet gelukt. Controleer je internet." : "Kies je plaats, dan kijkt de app naar temperatuur, regen en wind."}</p>
+      <div class="knoppen">${weerStatus === "fout" ? knop("Probeer opnieuw", "weer-ophalen") : ""}${weerStatus === "laden" ? "" : knop(plaats ? "Andere plaats" : "Plaats kiezen", "plaats-kiezen", plaats ? "" : "wit")}</div>
+    </section>`;
+  const [tekst, soort] = Weer.omschrijf(weer.code);
+  return `
+    <section class="weer ${["regen", "mist", "wolk", "onweer"].includes(soort) ? "grauw" : ""}">
+      <div class="nu">
+        <div><button type="button" class="plek" data-actie="plaats-kiezen">${icoon("plek")}${veilig(weer.plaats)}</button>
+          <p class="graden">${weer.nu}°</p><p>${tekst}, voelt als ${weer.gevoelNu}°</p></div>
+        ${weerbeeld(weer.code)}
+      </div>
+      <dl><div><dt>Vandaag</dt><dd>${weer.max}° / ${weer.min}°</dd></div><div><dt>Regenkans</dt><dd>${weer.regenkans}%</dd></div><div><dt>Wind tot</dt><dd>${weer.wind} km/u</dd></div></dl>
+      <ol>${Weer.dagdelen(weer).map((deel) => `<li><b>${deel.naam}</b>${weerbeeld(deel.code)}<span class="warmte"><b>${deel.temperatuur}°</b>voelt als ${deel.gevoel}°</span><span>${deel.regenkans}% regen<br>${deel.wind} km/u</span></li>`).join("")}</ol>
+      ${weerStatus === "fout" ? `<p class="oud">Vernieuwen lukte niet. Dit is het weer van ${new Date(weer.opgehaald).toLocaleTimeString("nl", { hour: "2-digit", minute: "2-digit" })}.</p>` : ""}
+    </section>`;
+}
+
+const weerAlarm = () => app.weer ? Weer.waarschuwingen(app.weer).map((tekst) => `<p class="alarm">${icoon("let-op")}${tekst}</p>`).join("") : "";
+
+function weerInWoorden() {
+  const weer = app.weerVoorRegels();
+  const warmte = weer.gevoel < 5 ? "koude" : weer.gevoel < 13 ? "frisse" : weer.gevoel < 21 ? "zachte" : "warme";
+  const extra = Regels.isNat(weer) ? ", natte" : Regels.isWinderig(weer) ? ", winderige" : "";
+  const look = { casual: "Casual look", school: "Schoollook", sport: "Sportieve look", netjes: "Nette look" }[app.gelegenheid];
+  return `${look} voor een ${warmte}${extra} dag`;
+}
+
+// ---------- Schermen ----------
+
+const LEGE_KAST = () => leeg("Je kast is nog leeg", "Voeg je eerste kledingstuk toe, of begin met voorbeeldkleding om alles uit te proberen.",
+  `<div class="knoppen">${knop("Voorbeeldkleding toevoegen", "voorbeelden", "hoofd")}${knop("Zelf toevoegen", "nieuw")}</div>`);
+
+const mistTekst = () => leeg(`Nog geen outfit voor ${app.gelegenheid}`, `Je hebt geen schone ${opsomming(app.mist)} voor ${app.gelegenheid} in je kast.`, knop("Kledingstuk toevoegen", "nieuw", "hoofd"));
+
+const tegel = (tekst, naar, beeld, groot = "") => `<a class="tegel ${groot}" href="${naar}"><span class="prent">${beeld}</span><span>${tekst}</span></a>`;
+const HANGER = '<svg viewBox="0 0 64 64"><defs><linearGradient id="hg" x2="0" y2="1"><stop stop-color="#7db1ff"/><stop offset="1" stop-color="#2463e6"/></linearGradient></defs><path d="M32 23v-4a6 6 0 1 0-6-6M32 23l23 17c4 3 2 8-2 8H11c-4 0-6-5-2-8Z" fill="none" stroke="url(#hg)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const HART = '<svg viewBox="0 0 64 64"><defs><linearGradient id="ha" x2="0" y2="1"><stop stop-color="#ff8d9d"/><stop offset="1" stop-color="#e0314f"/></linearGradient></defs><path d="M32 55S8 41 8 24a13 13 0 0 1 24-7 13 13 0 0 1 24 7c0 17-24 31-24 31Z" fill="url(#ha)"/><path d="M16 23a7 7 0 0 1 6-7" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="4" stroke-linecap="round"/></svg>';
+const KALENDER = () => `<span class="blaadje"><b>${mooieDatum(new Date(), { month: "short" }).replace(".", "")}</b>${new Date().getDate()}</span>`;
+const STAAFJES = '<svg viewBox="0 0 64 64"><defs><linearGradient id="st" x2="0" y2="1"><stop stop-color="#6fdcb4"/><stop offset="1" stop-color="#159a6c"/></linearGradient></defs><g fill="url(#st)"><rect x="8" y="34" width="13" height="22" rx="4"/><rect x="26" y="20" width="13" height="36" rx="4"/><rect x="44" y="8" width="13" height="48" rx="4"/></g></svg>';
+
+const Schermen = {
+  home() {
+    const uur = new Date().getHours();
+    const groet = app.voornaam ? `Hoi, ${veilig(app.voornaam)}` : uur < 6 ? "Goedenacht" : uur < 12 ? "Goedemorgen" : uur < 18 ? "Goedemiddag" : "Goedenavond";
+    const { weer } = app;
+    const vandaag = app.gedragenOp(datumSleutel());
+    return `
+      <header class="kop"><h1>${groet}</h1><button type="button" class="avatar" data-actie="instellingen" aria-label="Instellingen">${app.voornaam ? veilig(app.voornaam[0].toUpperCase()) : icoon("filter")}</button></header>
+      ${app.kleding.length ? "" : LEGE_KAST()}
+      <div class="thuis">
+        <section class="tegels" aria-label="Wat wil je doen?">
+          ${tegel("Outfitsuggestie", "#outfit", `<img src="${tekening({ naam: "blazer", categorie: "jas", kleur: "blauw", warmte: "normaal" })}" alt="">`, "groot")}
+          ${tegel("Zelf samenstellen", "#samenstellen", HANGER, "groot")}
+          ${tegel("Kleuren combineren", "#kleuren", '<span class="kleurwiel"></span>')}
+          ${tegel("Dagboek", "#dagboek", KALENDER())}
+          ${tegel("Favorieten", "#bewaard", HART)}
+          ${tegel("Inzicht", "#inzicht", STAAFJES)}
+        </section>
+        ${app.kleding.length ? `<section class="looks">
+          ${app.teBeoordelen() ? `<div class="vraag"><p><b>Hoe was je outfit van ${app.teBeoordelen().datum === datumSleutel() ? "vandaag" : mooieDatum(app.teBeoordelen().datum, { weekday: "long" })}?</b> De app houdt er de volgende keer rekening mee.</p>${vraagOordeel(app.teBeoordelen())}</div>` : ""}
+          ${vandaag.length ? `<a class="vandaag" href="#dagboek">${collage(vandaag)}<span><b>Dit draag je vandaag</b>${veilig(opsomming(vandaag.map((stuk) => stuk.naam)))}</span></a>` : ""}
+          ${kopje(weerInWoorden(), `<button type="button" class="rond" data-actie="nieuwe-looks" aria-label="Andere outfits tonen">${icoon("ververs")}</button>`)}
+          <p class="feiten"><span>${icoon("kalender")}${mooieDatum(new Date())}</span><button type="button" data-actie="plaats-kiezen">${icoon("plek")}${weer ? veilig(weer.plaats) : "Kies je plaats"}</button>${weer ? `<span class="temp">${weer.max}° / ${weer.min}°</span>` : ""}</p>
+          ${weerAlarm()}
+          ${kiesGelegenheid()}
+          ${app.looks.length ? `<div class="strook">${app.looks.map((look, i) => `<button type="button" class="look" data-actie="open-look" data-id="${i}" aria-label="Bekijk outfit: ${veilig(opsomming(look.stukken.map((stuk) => stuk.naam)))}">${collage(look.stukken)}</button>`).join("")}</div>` : mistTekst()}
+        </section>` : ""}
+        ${weerkaart()}
+        ${app.kleding.length ? `<section class="recent">${kopje("Recent toegevoegd", `<a class="rond" href="#kast" aria-label="Hele kast bekijken">${icoon("pijl")}</a>`)}<div class="strook items">${app.kleding.slice(0, 8).map((stuk) => kaartje(stuk, "bewerk")).join("")}</div></section>` : ""}
+      </div>`;
+  },
+
+  kast() {
+    if (!app.kleding.length) return `<header class="kop"><h1>Kledingkast</h1></header>${LEGE_KAST()}`;
+    const f = app.filters;
+    const keuze = (naam, waarden, label = hoofdletter(naam)) => `<label>${label}<select id="filter-${naam}" data-filter="${naam}"><option value="">Alles</option>${waarden.map((w) => `<option value="${w}" ${f[naam] === w ? "selected" : ""}>${hoofdletter(w)}</option>`).join("")}</select></label>`;
+    return `
+      <header class="kop"><h1>Kledingkast</h1></header>
+      <label class="zoek">${icoon("zoek")}<input id="zoek" type="search" placeholder="Zoek in je kast" aria-label="Zoek in je kast" value="${veilig(f.zoek)}"></label>
+      ${chips("categorie", [["", "Alles"], ...CATEGORIEEN.map((c) => [c, MEERVOUD[c]])], f.categorie, "Categorie")}
+      <div class="filters">${keuze("kleur", Object.keys(KLEUREN))}${keuze("warmte", WARMTES)}${keuze("gelegenheid", GELEGENHEDEN)}${keuze("waterdicht", ["ja", "nee"])}${keuze("was", ["ja", "nee"], "In de was")}</div>
+      <div id="resultaat">${Schermen.resultaat()}</div>`;
+  },
+
+  // Alleen de kledingstukken, zodat het zoekveld blijft staan terwijl je typt.
+  resultaat() {
+    const f = app.filters;
+    const zichtbaar = app.kleding.filter((stuk) =>
+      stuk.naam.toLowerCase().includes(f.zoek.trim().toLowerCase())
+      && (!f.categorie || stuk.categorie === f.categorie)
+      && (!f.kleur || stuk.kleur === f.kleur)
+      && (!f.warmte || stuk.warmte === f.warmte)
+      && (!f.gelegenheid || stuk.gelegenheden.includes(f.gelegenheid))
+      && (!f.waterdicht || stuk.waterdicht === (f.waterdicht === "ja"))
+      && (!f.was || Boolean(stuk.inWas) === (f.was === "ja")));
+    const gefilterd = Object.values(f).some((waarde) => waarde.trim());
+    const totaal = app.kleding.length;
+    return `
+      <div class="regel"><p id="aantal" role="status">${!zichtbaar.length ? "Niets gevonden met deze filters." : gefilterd ? `${zichtbaar.length} van ${totaal} kledingstukken` : totaal === 1 ? "1 kledingstuk" : `${totaal} kledingstukken`}</p><span class="knoppen">${app.kleding.some((stuk) => stuk.inWas) ? knop("Alles is weer schoon", "alles-schoon", "tekst") : ""}${gefilterd ? knop("Filters wissen", "filters-wissen", "tekst") : ""}</span></div>
+      <div class="rooster" id="kast">${zichtbaar.map((stuk) => `<div class="vak">${kaartje(stuk, "bewerk")}<button type="button" class="rond was" data-actie="was" data-id="${stuk.id}" aria-pressed="${Boolean(stuk.inWas)}" aria-label="${veilig(stuk.naam)} in de was" title="In de was">${icoon("was")}</button></div>`).join("")}</div>`;
+  },
+
+  outfit() {
+    if (!app.kleding.length) return `<header class="kop"><h1>Outfit</h1></header>${LEGE_KAST()}`;
+    const kop = `<header class="kop"><h1>Outfit</h1></header>${kiesGelegenheid()}`;
+    if (!app.outfit) return kop + mistTekst();
+    const stukken = app.outfit;
+    const { score, redenen } = Regels.beoordeel(stukken, app.weerVoorRegels(), app.gelegenheid);
+    const oordeel = !stukken.length ? "Kies je eerste kledingstuk" : score >= 85 ? "Sterke combinatie" : score >= 65 ? "Prima combinatie" : "Dit kan beter";
+    const isFavoriet = app.vindFavoriet(stukken), vandaag = app.gedragenOp(datumSleutel());
+    const draagtDit = stukken.length > 0 && Regels.sleutel(vandaag) === Regels.sleutel(stukken);
+    return `${kop}
+      <div class="outfit">
+        <div class="podium">${stukken.length ? collage(stukken) : `<p>Kies hiernaast of hieronder wat je aan wilt.</p>`}
+          <button type="button" class="rond hart" data-actie="favoriet" aria-pressed="${Boolean(isFavoriet)}" aria-label="Bewaren als favoriet" ${stukken.length ? "" : "disabled"}>${icoon("hart")}</button></div>
+        <div class="uitleg">
+          <div class="oordeel"><span class="score" style="--score:${score}"><b>${score}</b></span><div><h2>${oordeel}</h2><p>${weerInWoorden()}</p></div></div>
+          ${weerAlarm()}
+          <div class="knoppen">${knop(draagtDit ? `${icoon("vink")}Je draagt dit vandaag` : "Dit draag ik vandaag", "draag", "hoofd", `aria-pressed="${draagtDit}" ${stukken.length ? "" : "disabled"}`)}${knop(`${icoon("ververs")}Andere outfit`, "andere")}</div>
+          <ul class="redenen">${redenen.map((reden) => `<li class="${reden.goed ? "" : "min"}">${icoon(reden.goed ? "vink" : "let-op")}${veilig(reden.tekst)}</li>`).join("")}</ul>
+          <div class="stukken">${CATEGORIEEN.map((categorie) => {
+            const stuk = stukken.find((s) => s.categorie === categorie);
+            return `<button type="button" data-actie="wissel" data-id="${categorie}"><span class="beeld">${stuk ? plaatje(stuk) : icoon("plus")}</span><span><b>${stuk ? veilig(stuk.naam) : hoofdletter(categorie) + " kiezen"}</b>${stuk ? hoofdletter(categorie) : "Nog niets gekozen"}</span>${icoon("wissel")}</button>`;
+          }).join("")}</div>
+        </div>
+      </div>`;
+  },
+
+  bewaard() {
+    const lijst = app.favorieten.map((favoriet) => ({ ...favoriet, stukken: app.zoekStukken(favoriet.stukken), oud: favoriet.stukken.length })).filter((favoriet) => favoriet.stukken.length);
+    return `<header class="kop"><h1>Favorieten</h1><a class="knop" href="#dagboek">${icoon("kalender")}Dagboek</a></header>
+      ${lijst.length ? `<div class="rooster breed">${lijst.map((f) => `<article class="kaart"><button type="button" class="look" data-actie="open-favoriet" data-id="${f.id}" aria-label="Open deze outfit">${collage(f.stukken)}</button>
+        <div><b>${hoofdletter(f.gelegenheid)}</b><p>${f.stukken.length < f.oud ? "Een deel van deze outfit is verwijderd" : "Bewaard op " + mooieDatum(f.datum)}</p></div><button type="button" class="rond hart" data-actie="favoriet-weg" data-id="${f.id}" aria-pressed="true" aria-label="Uit favorieten halen">${icoon("hart")}</button></article>`).join("")}</div>`
+      : leeg("Nog geen favorieten", "Tik bij een outfit op het hartje. Dan vind je hem hier terug.", '<a class="knop hoofd" href="#outfit">Naar je outfit</a>')}`;
+  },
+
+  dagboek() {
+    const dagen = [...app.gedragen].sort((a, b) => b.datum.localeCompare(a.datum)).map((dag) => ({ ...dag, stukken: app.zoekStukken(dag.stukken) })).filter((dag) => dag.stukken.length);
+    const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+    return `<header class="kop"><h1>Dagboek</h1><a class="knop" href="#bewaard">${icoon("hart")}Favorieten</a></header>
+      <ol class="week">${week.map((d) => `<li class="${app.gedragenOp(datumSleutel(d)).length ? "vol" : ""}"><span>${mooieDatum(d, { weekday: "short" })}</span><b>${d.getDate()}</b></li>`).join("")}</ol>
+      ${app.aanpassing() ? `<p class="geleerd">${app.aanpassing() < 0 ? "Je had het eerder koud. De app kiest daarom warmere kleding." : "Je had het eerder warm. De app kiest daarom dunnere kleding."}</p>` : ""}
+      ${dagen.length ? `<div class="rooster breed">${dagen.map((dag) => `<article class="kaart"><span class="look">${collage(dag.stukken)}</span><div><b>${dag.datum === datumSleutel() ? "Vandaag" : hoofdletter(mooieDatum(dag.datum, { weekday: "long", day: "numeric", month: "long" }))}</b><p>${veilig(opsomming(dag.stukken.map((stuk) => stuk.naam)))}</p></div><button type="button" class="rond" data-actie="dag-weg" data-id="${dag.datum}" aria-label="Deze dag verwijderen">${icoon("kruis")}</button>${vraagOordeel(dag)}</article>`).join("")}</div>`
+      : leeg("Je dagboek is nog leeg", "Kies bij een outfit “Dit draag ik vandaag”. De app stelt die kleding de dagen erna minder snel voor.", '<a class="knop hoofd" href="#outfit">Naar je outfit</a>')}`;
+  },
+
+  kleuren() {
+    const past = Object.keys(KLEUREN).filter((kleur) => Regels.kleurenPassen(app.kleur, kleur));
+    const inKast = app.kleding.filter((stuk) => past.includes(stuk.kleur));
+    return `<header class="kop"><h1>Kleuren combineren</h1></header>
+      <p class="intro">Kies een kleur en zie wat er goed bij past.</p>
+      <div class="palet" role="group" aria-label="Kleur">${Object.entries(KLEUREN).map(([naam, code]) => `<button type="button" data-actie="kleur" data-id="${naam}" aria-pressed="${naam === app.kleur}"><span style="background:${code}"></span>${hoofdletter(naam)}</button>`).join("")}</div>
+      ${kopje(`Past bij ${app.kleur}`)}
+      <div class="banen">${past.map((kleur) => `<span style="background:${KLEUREN[kleur]};color:${["wit", "beige", "geel", "roze", "grijs", "oranje"].includes(kleur) ? "#1b1c1f" : "#fff"}">${hoofdletter(kleur)}</span>`).join("")}</div>
+      ${kopje("Uit jouw kast")}
+      ${inKast.length ? `<div class="rooster">${inKast.map((stuk) => kaartje(stuk, "bewerk")).join("")}</div>` : leeg("Nog niets gevonden", "Je hebt nog geen kleding in deze kleuren.")}`;
+  },
+
+  inzicht() {
+    if (!app.kleding.length) return `<header class="kop"><h1>Inzicht</h1></header>${LEGE_KAST()}`;
+    const keer = (stuk) => app.gedragen.filter((dag) => dag.stukken.includes(stuk.id)).length;
+    const gesorteerd = app.kleding.map((stuk) => ({ stuk, keer: keer(stuk) })).sort((a, b) => b.keer - a.keer);
+    const gedragen = gesorteerd.filter((rij) => rij.keer), nooit = gesorteerd.filter((rij) => !rij.keer).map((rij) => rij.stuk);
+    const balken = (rijen) => { const max = Math.max(...rijen.map(([, aantal]) => aantal), 1); return `<div class="balken">${rijen.map(([naam, aantal]) => `<div><span>${veilig(naam)}</span><i><u style="width:${aantal / max * 100}%"></u></i><b>${aantal}</b></div>`).join("")}</div>`; };
+    return `<header class="kop"><h1>Inzicht</h1></header>
+      <div class="cijfers"><p><b>${app.kleding.length}</b>in je kast</p><p><b>${gedragen.length}</b>al gedragen</p><p><b>${app.gedragen.length}</b>${app.gedragen.length === 1 ? "dag" : "dagen"} in je dagboek</p></div>
+      <div class="tweeluik"><section>${kopje("Wat hangt er in je kast?")}${balken(CATEGORIEEN.map((c) => [MEERVOUD[c], app.kleding.filter((stuk) => stuk.categorie === c).length]))}</section>
+      <section>${kopje("Meest gedragen")}${gedragen.length ? balken(gedragen.slice(0, 5).map((rij) => [rij.stuk.naam, rij.keer])) : "<p class='hulp'>Nog niets gedragen. Kies bij een outfit “Dit draag ik vandaag”.</p>"}</section></div>
+      ${nooit.length ? kopje("Nog nooit gedragen") + `<div class="rooster">${nooit.map((stuk) => kaartje(stuk, "bewerk")).join("")}</div>` : ""}`;
+  },
+};
+</script>
+  <script>
+// ===== js/formulier.js =====
+// Het formulier om een kledingstuk toe te voegen, te bewerken of te verwijderen.
+
+const vind = (id) => document.getElementById(id);
+
+// Voert een actie uit en geeft true als het lukte. Anders zie je de uitleg.
+async function probeer(actie, uitleg, toon = meld) {
+  try {
+    await actie();
+    return true;
+  } catch (fout) {
+    console.error(fout);
+    toon(uitleg);
+    return false;
+  }
+}
+
+const Formulier = (() => {
+  const formulier = vind("formulier");
+  let huidig = null;    // het kledingstuk dat je bewerkt, of null bij een nieuw stuk
+  let foto = null;      // de foto die nu in het formulier staat
+  let vorige = [];      // eerdere versies van de foto, voor "Ongedaan maken"
+  let bezig = new AbortController(); // stopt het werk aan een foto als je het formulier sluit
+
+  const toonFout = (tekst) => {
+    vind("formulier-fout").textContent = tekst;
+    vind("formulier-fout").hidden = !tekst;
+  };
+
+  function maakKeuzes(naam, soort, waarden) {
+    vind("keuze-" + naam).innerHTML = waarden.map((waarde) => `<label><input type="${soort}" name="${naam}" value="${waarde}">${
+      naam === "kleur" ? `<span class="staal" style="background:${KLEUREN[waarde]}"></span>` : ""}${hoofdletter(waarde)}</label>`).join("");
+  }
+
+  function lees() {
+    const velden = new FormData(formulier);
+    return {
+      naam: velden.get("naam").trim(),
+      categorie: velden.get("categorie"),
+      kleur: velden.get("kleur"),
+      warmte: velden.get("warmte"),
+      waterdicht: velden.has("waterdicht"),
+      gelegenheden: velden.getAll("gelegenheid"),
+      foto,
+    };
+  }
+
+  function toonFoto() {
+    const beeld = vind("foto-voorbeeld");
+    if (beeld.src.startsWith("blob:")) URL.revokeObjectURL(beeld.src);
+    beeld.src = foto ? URL.createObjectURL(foto) : tekening(lees());
+    vind("knop-foto-weg").hidden = !foto;
+    vind("foto-knoppen").hidden = !foto;
+    vind("knop-achtergrond").hidden = foto?.type !== "image/jpeg"; // zonder achtergrond is het geen JPEG meer
+    vind("knop-ongedaan").hidden = !vorige.length;
+  }
+
+  function open(stuk) {
+    huidig = stuk;
+    foto = stuk?.foto ?? null;
+    vorige = [];
+    bezig = new AbortController();
+    formulier.reset();
+    const start = stuk ?? { naam: "", categorie: "top", kleur: "zwart", warmte: "normaal", gelegenheden: ["casual"], waterdicht: false };
+    for (const naam of ["naam", "categorie", "kleur", "warmte"]) formulier.elements[naam].value = start[naam];
+    formulier.elements.waterdicht.checked = start.waterdicht;
+    formulier.elements.gelegenheid.forEach((vakje) => { vakje.checked = start.gelegenheden.includes(vakje.value); });
+    vind("venster-titel").textContent = stuk ? "Kledingstuk bewerken" : "Kledingstuk toevoegen";
+    vind("knop-verwijderen").hidden = !stuk;
+    toonFout("");
+    toonFoto();
+    vind("venster").showModal();
+    vind("venster").scrollTop = 0;
+  }
+
+  // Zet de knoppen even uit, zodat je niet dubbel kunt opslaan.
+  async function metKnoppenUit(actie) {
+    const knoppen = formulier.querySelectorAll("button:not([data-sluit]), #foto");
+    knoppen.forEach((knop) => { knop.disabled = true; });
+    try { await actie(); } finally { knoppen.forEach((knop) => { knop.disabled = false; }); }
+  }
+
+  async function klaar(tekst) {
+    vind("venster").close();
+    await vernieuw();
+    meld(tekst);
+  }
+
+  vind("venster").addEventListener("close", () => bezig.abort());
+
+  const kiesFoto = (bestand) => metKnoppenUit(async () => {
+    const { signal } = bezig;
+    toonFout("");
+    await probeer(async () => {
+      const klein = await verkleinFoto(bestand);
+      if (signal.aborted) return;
+      foto = klein;
+      vorige = [];
+      toonFoto();
+    }, "Deze foto kan je browser niet openen. Kies een JPG- of PNG-bestand.", toonFout);
+  });
+
+  vind("foto").addEventListener("change", async ({ target }) => {
+    if (target.files[0]) await kiesFoto(target.files[0]);
+    target.value = "";
+  });
+
+  // Een gekopieerde winkelfoto plakken met Ctrl+V
+  document.addEventListener("paste", (gebeurtenis) => {
+    const bestand = [...gebeurtenis.clipboardData.files].find((f) => f.type.startsWith("image/"));
+    if (!bestand || !vind("venster").open || vind("foto").disabled) return;
+    gebeurtenis.preventDefault();
+    kiesFoto(bestand);
+  });
+
+  vind("knop-winkelfoto").addEventListener("click", () => {
+    const { naam } = lees();
+    if (!naam) {
+      formulier.elements.naam.focus();
+      return toonFout("Vul eerst het merk en de naam van je kledingstuk in.");
+    }
+    window.open("https://www.google.com/search?" + new URLSearchParams({ udm: 2, q: naam }), "_blank", "noopener");
+  });
+
+  // Bewerkt de foto en onthoudt de vorige, zodat je het ongedaan kunt maken.
+  const bewerkFoto = (knop, tekst, bewerk, uitleg) => vind(knop).addEventListener("click", () => metKnoppenUit(async () => {
+    const { signal } = bezig;
+    const gewoneTekst = vind(knop).textContent;
+    const toonTekst = (nieuw) => { if (!signal.aborted) vind(knop).textContent = nieuw; };
+    toonFout("");
+    toonTekst(tekst);
+    await new Promise((verder) => setTimeout(verder, 50)); // geeft het scherm tijd om de tekst te tonen
+    await probeer(async () => {
+      const nieuw = await bewerk(foto, signal, toonTekst);
+      if (signal.aborted) return;
+      if (!nieuw) return toonFout("Er is geen duidelijk kledingstuk gevonden. Zorg dat het hele kledingstuk op de foto staat, met wat ruimte eromheen.");
+      vorige.push(foto);
+      foto = nieuw;
+    }, uitleg, (fout) => signal.aborted || toonFout(fout));
+    vind(knop).textContent = gewoneTekst;
+    if (!signal.aborted) toonFoto();
+  }));
+
+  bewerkFoto("knop-achtergrond", "Even wachten…",
+    (oud, signal, toonTekst) => Knipper.knip(oud, signal, (procent) => toonTekst(procent < 100 ? `Eenmalig downloaden: ${procent}%` : "Achtergrond weghalen…")),
+    "De achtergrond weghalen is niet gelukt. De eerste keer heb je internet nodig.");
+  bewerkFoto("knop-strijken", "Gladstrijken…", strijkGlad, "Gladstrijken is niet gelukt.");
+
+  vind("knop-ongedaan").addEventListener("click", () => {
+    foto = vorige.pop();
+    toonFoto();
+  });
+
+  vind("knop-foto-weg").addEventListener("click", () => {
+    foto = null;
+    vorige = [];
+    toonFoto();
+  });
+
+  // Zonder foto verandert de tekening mee met je keuzes.
+  formulier.addEventListener("input", (gebeurtenis) => {
+    if (gebeurtenis.target.id !== "foto" && !foto) toonFoto();
+  });
+
+  formulier.addEventListener("submit", (gebeurtenis) => {
+    gebeurtenis.preventDefault();
+    const stuk = lees();
+    if (!stuk.naam) return toonFout("Vul een naam in.");
+    if (!stuk.gelegenheden.length) return toonFout("Kies minstens één gelegenheid.");
+    if (huidig) Object.assign(stuk, { id: huidig.id, inWas: huidig.inWas });
+    metKnoppenUit(async () => {
+      if (await probeer(() => Opslag.bewaar("kleding", stuk), "Opslaan is niet gelukt. Misschien is de opslag van je browser vol.", toonFout)) await klaar("Opgeslagen");
+    });
+  });
+
+  vind("knop-verwijderen").addEventListener("click", () => {
+    if (!confirm(`"${huidig.naam}" verwijderen? Dit kun je niet terugdraaien.`)) return;
+    metKnoppenUit(async () => {
+      if (await probeer(() => Opslag.verwijder("kleding", huidig.id), "Verwijderen is niet gelukt.", toonFout)) await klaar("Verwijderd");
+    });
+  });
+
+  maakKeuzes("categorie", "radio", CATEGORIEEN);
+  maakKeuzes("kleur", "radio", Object.keys(KLEUREN));
+  maakKeuzes("warmte", "radio", WARMTES);
+  maakKeuzes("gelegenheid", "checkbox", GELEGENHEDEN);
+
+  return { open };
+})();
+</script>
+  <script>
+// ===== js/app.js =====
+// Het hart van de app: onthoudt wat er speelt en reageert op wat jij aantikt.
+
+const GEEN_FILTERS = { zoek: "", categorie: "", kleur: "", warmte: "", gelegenheid: "", waterdicht: "", was: "" };
+// Gewone temperatuur per maand in Nederland, voor als er nog geen weer is.
+const MAANDWARMTE = [3, 4, 6, 10, 14, 16, 18, 18, 15, 11, 7, 4];
+
+const app = {
+  kleding: [], favorieten: [], gedragen: [],
+  looks: [],        // de voorstellen op het homescherm
+  mist: [],         // soorten kleding die je nog mist voor een outfit
+  outfit: null,     // de outfit die nu open staat: een lijst kledingstukken
+  getoond: [],      // outfits die al voorbij kwamen, zodat "Andere outfit" echt iets anders geeft
+  gelegenheid: Instellingen.lees("gelegenheid") ?? "casual",
+  voornaam: Instellingen.lees("voornaam") ?? "",
+  plaats: Instellingen.lees("plaats"),
+  weer: null, weerStatus: "",
+  filters: { ...GEEN_FILTERS },
+  kleur: "blauw",
+
+  zoekStukken: (ids) => ids.map((id) => app.kleding.find((stuk) => stuk.id === id)).filter(Boolean),
+  gedragenOp: (datum) => app.zoekStukken(app.gedragen.find((dag) => dag.datum === datum)?.stukken ?? []),
+  vindFavoriet: (stukken) => app.favorieten.find((f) => Regels.sleutel(app.zoekStukken(f.stukken)) === Regels.sleutel(stukken)),
+  aanpassing: () => Regels.leerAanpassing(app.gedragen),
+  weerVoorRegels: () => ({
+    ...(app.weer ?? { gevoel: MAANDWARMTE[new Date().getMonth()], regenkans: 0, regen: 0, wind: 0, schatting: mooieDatum(new Date(), { month: "long" }) }),
+    aanpassing: app.aanpassing(),
+  }),
+  // De laatste dag waarvan de app nog wil weten of je het koud of warm had. Vandaag telt vanaf 17 uur.
+  teBeoordelen() {
+    const vandaag = datumSleutel(), week = new Date();
+    week.setDate(week.getDate() - 7);
+    return app.gedragen.filter((dag) => !dag.oordeel && dag.datum >= datumSleutel(week) && app.zoekStukken(dag.stukken).length
+      && (dag.datum < vandaag || (dag.datum === vandaag && new Date().getHours() >= 17))).at(-1);
+  },
+};
+
+let toastKlok;
+function meld(tekst) {
+  vind("toast").textContent = tekst;
+  vind("toast").classList.add("zichtbaar");
+  clearTimeout(toastKlok);
+  toastKlok = setTimeout(() => vind("toast").classList.remove("zichtbaar"), 4000);
+}
+
+// ---------- Schermen tonen ----------
+
+const huidigScherm = () => {
+  const naam = location.hash.slice(1);
+  return naam === "samenstellen" ? "outfit" : Object.hasOwn(Schermen, naam) && naam !== "resultaat" ? naam : "home";
+};
+
+function toon() {
+  const actief = document.activeElement?.dataset ?? {};
+  vind("scherm").innerHTML = Schermen[huidigScherm()]();
+  const menu = { dagboek: "bewaard", kleuren: "home", inzicht: "home" }[huidigScherm()] ?? huidigScherm();
+  document.querySelectorAll(".menu a").forEach((link) => {
+    if (link.hash === "#" + menu) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+  });
+  // Zet de cursor terug op de knop waar je was, voor wie met het toetsenbord werkt.
+  if (actief.actie) [...vind("scherm").querySelectorAll(`[data-actie="${actief.actie}"]`)].find((el) => el.dataset.id === actief.id)?.focus({ preventScroll: true });
+}
+
+function naarScherm(naam) {
+  if (location.hash === "#" + naam) toon(); else location.hash = naam;
+}
+
+window.addEventListener("hashchange", () => {
+  if (location.hash === "#samenstellen") app.outfit = [];
+  else if (huidigScherm() === "outfit" && !app.outfit?.length) app.outfit = app.looks[0]?.stukken ?? null;
+  toon();
+  window.scrollTo(0, 0);
+});
+
+// ---------- Outfits ----------
+
+const vraagStylist = (aantal, vermijd) => Stylist.stelVoor({
+  kleding: app.kleding.filter((stuk) => !stuk.inWas), weer: app.weerVoorRegels(), gelegenheid: app.gelegenheid, gedragen: app.gedragen, vermijd, aantal,
+});
+
+// Zoekt nieuwe outfits die nog niet voorbij kwamen. Zijn ze op, dan begint hij opnieuw.
+async function zoekOutfits(aantal) {
+  let uit = await vraagStylist(aantal, app.getoond);
+  if (!uit.outfits.length && app.getoond.length) {
+    app.getoond = [];
+    uit = await vraagStylist(aantal, []);
+  }
+  app.mist = uit.mist;
+  app.getoond.push(...uit.outfits.map((outfit) => Regels.sleutel(outfit.stukken)));
+  return uit.outfits;
+}
+
+async function nieuweLooks() {
+  app.looks = await zoekOutfits(4);
+}
+
+async function beginOpnieuw() {
+  app.getoond = [];
+  await nieuweLooks();
+  app.outfit = app.looks[0]?.stukken ?? null;
+}
+
+// ---------- Gegevens laden ----------
+
+async function vernieuw() {
+  await probeer(async () => {
+    const [kleding, favorieten, gedragen] = await Promise.all(["kleding", "favorieten", "gedragen"].map(Opslag.alles));
+    ruimFotosOp();
+    // "inWas" is de dag waarop het kledingstuk de was in ging.
+    kleding.forEach((stuk) => { if (stuk.inWas && dagenLater(stuk.inWas, WASDAGEN) <= datumSleutel()) stuk.inWas = null; });
+    Object.assign(app, { kleding: kleding.reverse(), favorieten: favorieten.reverse(), gedragen });
+    app.getoond = [];
+    await nieuweLooks();
+    // Houd de open outfit vast, maar met de nieuwste gegevens van elk kledingstuk.
+    const samenstellen = location.hash === "#samenstellen";
+    const oud = app.zoekStukken((app.outfit ?? []).map((stuk) => stuk.id));
+    app.outfit = oud.length || samenstellen ? oud : app.looks[0]?.stukken ?? null;
+  }, "Je kast kan niet geopend worden. Sluit andere tabbladen met de app en gebruik geen privévenster.");
+  toon();
+}
+
+async function laadWeer() {
+  if (!app.plaats) return;
+  const { plaats } = app;
+  app.weerStatus = "laden";
+  try {
+    const weer = await Weer.haalOp(plaats);
+    if (plaats !== app.plaats) return; // je koos intussen een andere plaats
+    app.weer = weer;
+    app.weerStatus = "";
+    Instellingen.bewaar("weer", weer);
+  } catch (fout) {
+    console.error(fout);
+    if (plaats !== app.plaats) return;
+    app.weerStatus = "fout";
+  }
+  await verversVoorstellen();
+}
+
+// Zoekt nieuwe voorstellen, maar een outfit die je zelf koos blijft staan.
+async function verversVoorstellen() {
+  const eersteLook = app.looks[0]?.stukken;
+  const zelfGekozen = app.outfit && app.outfit !== eersteLook;
+  app.getoond = [];
+  await nieuweLooks();
+  if (!zelfGekozen) app.outfit = app.looks[0]?.stukken ?? null;
+  toon();
+}
+
+async function kiesPlaats(plaats) {
+  app.plaats = plaats;
+  app.weer = null;
+  Instellingen.bewaar("plaats", plaats);
+  vind("plaats").close();
+  const klaar = laadWeer();
+  toon();
+  await klaar;
+}
+
+// ---------- Reservekopie ----------
+
+async function maakKopie() {
+  const kleding = await Promise.all(app.kleding.map(async (stuk) => ({ ...stuk, foto: stuk.foto && await fotoNaarTekst(stuk.foto) })));
+  const inhoud = JSON.stringify({ app: "klerenkast", versie: 1, kleding, favorieten: app.favorieten, gedragen: app.gedragen });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([inhoud], { type: "application/json" }));
+  link.download = `klerenkast-${datumSleutel()}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
+// Controleert elk stuk, want een bestand kan kapot zijn of door iemand anders zijn gemaakt.
+async function leesKopie(bestand) {
+  const inhoud = JSON.parse(await bestand.text());
+  const eis = (klopt) => { if (!klopt) throw new Error("Dit is geen goede kopie"); };
+  const isId = Number.isInteger, isDatum = (datum) => /^\d{4}-\d{2}-\d{2}$/.test(datum) && !isNaN(new Date(datum));
+  const ids = (lijst) => { eis(Array.isArray(lijst) && lijst.every(isId)); return lijst; };
+  eis(inhoud.app === "klerenkast" && [inhoud.kleding, inhoud.favorieten, inhoud.gedragen].every(Array.isArray));
+  const kleding = await Promise.all(inhoud.kleding.map(async (stuk) => {
+    eis(isId(stuk.id) && typeof stuk.naam === "string" && stuk.naam && CATEGORIEEN.includes(stuk.categorie) && Object.hasOwn(KLEUREN, stuk.kleur)
+      && WARMTES.includes(stuk.warmte) && Array.isArray(stuk.gelegenheden) && stuk.gelegenheden.length && stuk.gelegenheden.every((g) => GELEGENHEDEN.includes(g)));
+    eis(!stuk.foto || /^data:image\/(jpeg|png|webp);base64,/.test(stuk.foto));
+    return {
+      id: stuk.id, naam: stuk.naam.slice(0, 60), categorie: stuk.categorie, kleur: stuk.kleur, warmte: stuk.warmte, waterdicht: stuk.waterdicht === true,
+      gelegenheden: stuk.gelegenheden, foto: stuk.foto ? await (await fetch(stuk.foto)).blob() : null, inWas: isDatum(stuk.inWas ?? "") ? stuk.inWas : null, ...(stuk.voorbeeld === true && { voorbeeld: true }),
+    };
+  }));
+  const favorieten = inhoud.favorieten.map((f) => { eis(isId(f.id) && GELEGENHEDEN.includes(f.gelegenheid) && isDatum(f.datum)); return { id: f.id, stukken: ids(f.stukken), gelegenheid: f.gelegenheid, datum: f.datum }; });
+  const gedragen = inhoud.gedragen.map((dag) => { 
+    eis(isDatum(dag.datum) && (dag.oordeel === undefined || OORDELEN.some(([waarde]) => waarde === dag.oordeel)) && (dag.verschil === undefined || Number.isFinite(dag.verschil)));
+    return { datum: dag.datum, stukken: ids(dag.stukken), verschil: dag.verschil, oordeel: dag.oordeel };
+  });
+  return { kleding, favorieten, gedragen };
+}
+
+vind("kopie-bestand").addEventListener("change", async (gebeurtenis) => {
+  const bestand = gebeurtenis.target.files[0];
+  gebeurtenis.target.value = "";
+  if (!bestand) return;
+  let inhoud;
+  if (!await probeer(async () => { inhoud = await leesKopie(bestand); }, "Dit bestand is geen goede kopie van je klerenkast. Er is niets veranderd.")) return;
+  if (!confirm(`Deze kopie bevat ${inhoud.kleding.length} kledingstukken. Alles wat nu in je kast zit, wordt vervangen. Doorgaan?`)) return;
+  if (!await probeer(() => Opslag.vervangAlles(inhoud), "Terugzetten is niet gelukt. Je oude kast staat er nog.")) return;
+  app.outfit = null;
+  vind("instellingen").close();
+  await vernieuw();
+  meld("Je kopie is teruggezet");
+});
+
+// ---------- Wat elke knop doet ----------
+
+const ids = (stukken) => stukken.map((stuk) => stuk.id);
+const vindStuk = (id) => app.kleding.find((stuk) => stuk.id === Number(id));
+let wisselSoort = "";
+
+// Past favorieten of het dagboek aan en laadt die lijst opnieuw.
+async function wijzig(lade, actie, melding) {
+  const gelukt = await probeer(async () => {
+    await actie();
+    const lijst = await Opslag.alles(lade);
+    app[lade] = lade === "favorieten" ? lijst.reverse() : lijst;
+  }, "Opslaan is niet gelukt.");
+  toon();
+  if (gelukt) meld(melding);
+}
+
+async function zetInWas(stukken, wassen) {
+  const inWas = wassen ? datumSleutel() : null;
+  if (!await probeer(() => Opslag.bewaar("kleding", ...stukken.map((stuk) => ({ ...stuk, inWas }))), "Opslaan is niet gelukt.")) return;
+  stukken.forEach((stuk) => { stuk.inWas = inWas; });
+  await verversVoorstellen();
+  meld(!inWas ? (stukken.length === 1 ? `${stukken[0].naam} is weer schoon` : "Alles is weer schoon") : `${stukken[0].naam} zit in de was`);
+}
+
+const ACTIES = {
+  nieuw: () => Formulier.open(null),
+  bewerk: (id) => Formulier.open(vindStuk(id)),
+  instellingen() {
+    vind("naam-formulier").elements.voornaam.value = app.voornaam;
+    vind("instellingen").showModal();
+  },
+  "plaats-kiezen"() {
+    vind("plaats-lijst").replaceChildren();
+    vind("plaats-melding").textContent = "";
+    vind("plaats").showModal();
+  },
+  async "weer-ophalen"() { const klaar = laadWeer(); toon(); await klaar; },
+
+  async gelegenheid(id) {
+    app.gelegenheid = id;
+    Instellingen.bewaar("gelegenheid", id);
+    if (location.hash === "#samenstellen") { app.getoond = []; await nieuweLooks(); } else await beginOpnieuw();
+    toon();
+  },
+  async "nieuwe-looks"() { await nieuweLooks(); toon(); },
+  "open-look"(id) { app.outfit = app.looks[id].stukken; naarScherm("outfit"); },
+  async andere() {
+    const [outfit] = await zoekOutfits(1);
+    if (outfit) app.outfit = outfit.stukken;
+    else meld(app.mist.length ? `Je hebt geen schone ${opsomming(app.mist)} voor ${app.gelegenheid}.` : "Er is geen andere outfit mogelijk.");
+    if (location.hash === "#samenstellen" && outfit) naarScherm("outfit"); else toon();
+  },
+  wissel(categorie) {
+    wisselSoort = categorie;
+    const keuze = app.kleding.filter((stuk) => stuk.categorie === categorie)
+      .sort((a, b) => Boolean(a.inWas) - Boolean(b.inWas) || b.gelegenheden.includes(app.gelegenheid) - a.gelegenheden.includes(app.gelegenheid));
+    const gekozen = app.outfit.some((stuk) => stuk.categorie === categorie);
+    vind("kiezer-titel").textContent = MEERVOUD[categorie];
+    vind("kiezer-lijst").innerHTML = (gekozen ? `<button type="button" class="item geen" data-actie="kies" data-id=""><span class="beeld">${icoon("kruis")}</span><span class="naam">Weglaten</span></button>` : "")
+      + (keuze.map((stuk) => kaartje(stuk, "kies")).join("") || `<p class="hulp">Je hebt nog niets in deze categorie.</p>`);
+    vind("kiezer").showModal();
+  },
+  kies(id) {
+    const outfit = app.outfit.filter((stuk) => stuk.categorie !== wisselSoort);
+    if (id) outfit.push(vindStuk(id));
+    app.outfit = outfit.sort((a, b) => CATEGORIEEN.indexOf(a.categorie) - CATEGORIEEN.indexOf(b.categorie));
+    vind("kiezer").close();
+    toon();
+  },
+  async draag() {
+    const datum = datumSleutel();
+    const alAan = Regels.sleutel(app.gedragenOp(datum)) === Regels.sleutel(app.outfit);
+    await wijzig("gedragen", () => alAan ? Opslag.verwijder("gedragen", datum) : Opslag.bewaar("gedragen", {
+      datum, stukken: ids(app.outfit), verschil: Regels.warmteVerschil(app.outfit, app.weerVoorRegels(), app.gelegenheid),
+    }),
+      alAan ? "Uit je dagboek gehaald" : "Genoteerd in je dagboek");
+  },
+  async favoriet() {
+    const bestaand = app.vindFavoriet(app.outfit);
+    await wijzig("favorieten", () => bestaand ? Opslag.verwijder("favorieten", bestaand.id)
+      : Opslag.bewaar("favorieten", { stukken: ids(app.outfit), gelegenheid: app.gelegenheid, datum: datumSleutel() }),
+    bestaand ? "Uit je favorieten gehaald" : "Bewaard bij je favorieten");
+  },
+  "favoriet-weg": (id) => wijzig("favorieten", () => Opslag.verwijder("favorieten", Number(id)), "Uit je favorieten gehaald"),
+  "dag-weg": (id) => wijzig("gedragen", () => Opslag.verwijder("gedragen", id), "Uit je dagboek gehaald"),
+  "open-favoriet"(id) {
+    const favoriet = app.favorieten.find((f) => f.id === Number(id));
+    app.outfit = app.zoekStukken(favoriet.stukken);
+    app.gelegenheid = favoriet.gelegenheid;
+    naarScherm("outfit");
+  },
+
+  async oordeel(id) {
+    const [datum, oordeel] = id.split(" ");
+    const dag = app.gedragen.find((d) => d.datum === datum);
+    await wijzig("gedragen", () => Opslag.bewaar("gedragen", { ...dag, oordeel: dag.oordeel === oordeel ? undefined : oordeel }), "Bedankt, dat is genoteerd");
+    await verversVoorstellen();
+  },
+  was: (id) => zetInWas([vindStuk(id)], !vindStuk(id).inWas),
+  "alles-schoon": () => zetInWas(app.kleding.filter((stuk) => stuk.inWas), false),
+
+  categorie(id) { app.filters.categorie = id; toon(); },
+  "filters-wissen"() { app.filters = { ...GEEN_FILTERS }; toon(); },
+  kleur(id) { app.kleur = id; toon(); },
+
+  "kopie-maken": () => probeer(maakKopie, "De kopie maken is niet gelukt."),
+  async voorbeelden() {
+    const nieuw = VOORBEELDEN.filter((voorbeeld) => !app.kleding.some((stuk) => stuk.voorbeeld && stuk.naam === voorbeeld.naam));
+    if (!await probeer(() => Opslag.bewaar("kleding", ...nieuw), "Voorbeelden toevoegen is niet gelukt.")) return;
+    vind("instellingen").close();
+    await vernieuw();
+    meld(nieuw.length ? `${nieuw.length} voorbeelden toegevoegd` : "Alle voorbeelden zitten al in je kast");
+  },
+  async "voorbeelden-weg"() {
+    const weg = ids(app.kleding.filter((stuk) => stuk.voorbeeld));
+    if (!weg.length) return meld("Er zit geen voorbeeldkleding in je kast");
+    if (!confirm(`${weg.length} voorbeelden verwijderen? Je eigen kleding blijft staan.`)) return;
+    if (!await probeer(() => Opslag.verwijder("kleding", ...weg), "Verwijderen is niet gelukt.")) return;
+    vind("instellingen").close();
+    await vernieuw();
+    meld("Voorbeeldkleding verwijderd");
+  },
+};
+
+document.addEventListener("click", (gebeurtenis) => {
+  const { target } = gebeurtenis;
+  const element = target.closest("[data-actie]");
+  if (element) ACTIES[element.dataset.actie](element.dataset.id);
+  else if (target.closest("[data-sluit]") || target.matches("dialog:not(#venster)")) target.closest("dialog").close();
+});
+
+vind("scherm").addEventListener("input", ({ target }) => {
+  if (target.id === "zoek") app.filters.zoek = target.value;
+  else if (target.dataset.filter) app.filters[target.dataset.filter] = target.value;
+  else return;
+  vind("resultaat").innerHTML = Schermen.resultaat();
+});
+
+vind("naam-formulier").addEventListener("submit", (gebeurtenis) => {
+  gebeurtenis.preventDefault();
+  app.voornaam = gebeurtenis.target.elements.voornaam.value.trim();
+  Instellingen.bewaar("voornaam", app.voornaam);
+  vind("instellingen").close();
+  toon();
+});
+
+vind("knop-locatie").addEventListener("click", async () => {
+  vind("plaats-melding").textContent = "Je locatie wordt gezocht.";
+  try { await kiesPlaats(await Weer.mijnLocatie()); } catch (fout) {
+    console.error(fout);
+    vind("plaats-melding").textContent = "Je locatie is niet beschikbaar. Zoek je stad.";
+  }
+});
+
+let gevondenPlaatsen = [];
+vind("plaats-formulier").addEventListener("submit", async (gebeurtenis) => {
+  gebeurtenis.preventDefault();
+  const stad = gebeurtenis.target.elements.stad.value.trim();
+  vind("plaats-melding").textContent = "Zoeken…";
+  vind("plaats-lijst").replaceChildren();
+  try {
+    gevondenPlaatsen = await Weer.zoekPlaats(stad);
+    vind("plaats-melding").textContent = gevondenPlaatsen.length ? "" : `Geen plaats gevonden voor "${stad}".`;
+    vind("plaats-lijst").innerHTML = gevondenPlaatsen.map((plaats, i) => `<button type="button" data-actie="plaats-gekozen" data-id="${i}"><b>${veilig(plaats.naam)}</b>${veilig(plaats.streek)}</button>`).join("");
+  } catch (fout) {
+    console.error(fout);
+    vind("plaats-melding").textContent = "Zoeken is niet gelukt. Controleer je internet.";
+  }
+});
+ACTIES["plaats-gekozen"] = (id) => kiesPlaats(gevondenPlaatsen[id]);
+
+// ---------- Starten ----------
+
+const VERS = 30 * 60 * 1000; // na een half uur halen we nieuw weer op
+let dagVanScherm = datumSleutel();
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden) return;
+  if (dagVanScherm !== datumSleutel()) { // de app stond nog open van gisteren
+    dagVanScherm = datumSleutel();
+    app.weer = null;
+    await vernieuw();
+  }
+  if (app.weerStatus !== "laden" && Date.now() - (app.weer?.opgehaald ?? 0) > VERS) laadWeer();
+});
+
+(async () => {
+  navigator.storage?.persist?.(); // vraagt de browser om je kast niet zelf op te ruimen
+  const oudWeer = Instellingen.lees("weer");
+  if (app.plaats && oudWeer?.datum === datumSleutel() && oudWeer.plaats === app.plaats.naam) app.weer = oudWeer;
+  const vers = app.weer && Date.now() - app.weer.opgehaald < VERS;
+  const weerKlaar = vers ? null : laadWeer();
+  await vernieuw();
+  await weerKlaar;
+})();
+</script>
+</body>
+</html>
