@@ -316,6 +316,16 @@ legend { padding: 0; margin-bottom: 8px; }
 
 .gok { margin-left: 6px; padding: 2px 9px; border-radius: 99px; background: #fff0cf; color: #6b4a00; font-size: .75rem; font-weight: 600; white-space: nowrap; }
 .vraag.hals { margin-top: 14px; }
+
+/* Dagboek met een foto van jezelf: links jij, rechts de kleding */
+.met-foto { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+.dagfoto { display: block; padding: 0; border: 0; background: var(--tegel); cursor: pointer; }
+.dagfoto img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.dagfoto:focus-visible { outline-offset: -4px; }
+.fotoknoppen { grid-column: 1 / -1; }
+#dagfoto { width: fit-content; min-width: min(340px, 100%); }
+#dagfoto-beeld { display: block; max-width: 100%; max-height: 66dvh; margin: 0 auto 16px; border-radius: 18px; }
+.dagtip { margin-bottom: 16px; }
 </style>
 </head>
 <body>
@@ -397,6 +407,15 @@ legend { padding: 0; margin-bottom: 8px; }
   <dialog id="kiezer" aria-labelledby="kiezer-titel">
     <header><h2 id="kiezer-titel"></h2><button type="button" class="rond" data-sluit aria-label="Sluiten"><svg><use href="#i-kruis"/></svg></button></header>
     <div id="kiezer-lijst" class="rooster klein"></div>
+  </dialog>
+
+  <!-- Een foto van jezelf bij een dag in je dagboek -->
+  <input id="dagfoto-maken" type="file" accept="image/*" capture="environment" hidden>
+  <input id="dagfoto-kiezen" type="file" accept="image/*" hidden>
+  <dialog id="dagfoto" aria-labelledby="dagfoto-titel">
+    <header><h2 id="dagfoto-titel"></h2><button type="button" class="rond" data-sluit aria-label="Sluiten"><svg><use href="#i-kruis"/></svg></button></header>
+    <img id="dagfoto-beeld" alt="Jij in je outfit">
+    <div class="knoppen"><button id="dagfoto-weg" type="button" class="knop gevaar" data-actie="dagfoto-weg">Foto verwijderen</button></div>
   </dialog>
 
   <!-- Plaats kiezen voor het weer -->
@@ -1517,6 +1536,8 @@ function ruimFotosOp() {
   fotoLinks.clear();
 }
 
+const dagfotoVan = (datum) => beeldVan(app.gedragen.find((dag) => dag.datum === datum));
+
 const plaatje = (stuk, alt = "") => `<img src="${beeldVan(stuk)}" alt="${veilig(alt)}" class="${stuk.foto?.type === "image/jpeg" ? "foto" : ""}">`;
 
 // De buitenste laag staat groot in de collage, wat je eronder draagt klein ernaast.
@@ -1546,6 +1567,8 @@ const knop = (tekst, actie, soort = "", extra = "") => `<button type="button" cl
 
 const mooieDatum = (datum, opties = { day: "numeric", month: "short" }) =>
   new Intl.DateTimeFormat("nl", opties).format(typeof datum === "string" ? new Date(datum + "T12:00") : datum);
+
+const dagNaam = (datum) => (datum === datumSleutel() ? "Vandaag" : hoofdletter(mooieDatum(datum, { weekday: "long", day: "numeric", month: "long" })));
 
 // "Te koud, Goed, Te warm" voor één dag uit je dagboek
 const vraagOordeel = (dag) => `<div class="chips oordelen" role="group" aria-label="Hoe was deze outfit?">${OORDELEN.map(([waarde, tekst]) =>
@@ -1710,12 +1733,13 @@ const Schermen = {
   },
 
   dagboek() {
-    const dagen = [...app.gedragen].sort((a, b) => b.datum.localeCompare(a.datum)).map((dag) => ({ ...dag, stukken: app.zoekStukken(dag.stukken) })).filter((dag) => dag.stukken.length);
+    const dagen = [...app.gedragen].sort((a, b) => b.datum.localeCompare(a.datum)).map((dag) => ({ ...dag, stukken: app.zoekStukken(dag.stukken) })).filter((dag) => dag.stukken.length || dag.foto);
     const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
     return `<header class="kop"><h1>Dagboek</h1><a class="knop" href="#bewaard">${icoon("hart")}Favorieten</a></header>
       <ol class="week">${week.map((d) => `<li class="${app.gedragenOp(datumSleutel(d)).length ? "vol" : ""}"><span>${mooieDatum(d, { weekday: "short" })}</span><b>${d.getDate()}</b></li>`).join("")}</ol>
       ${app.aanpassing() ? `<p class="geleerd">${app.aanpassing() < 0 ? "Je had het eerder koud. De app kiest daarom warmere kleding." : "Je had het eerder warm. De app kiest daarom dunnere kleding."}</p>` : ""}
-      ${dagen.length ? `<div class="rooster breed">${dagen.map((dag) => `<article class="kaart"><span class="look">${collage(dag.stukken)}</span><div><b>${dag.datum === datumSleutel() ? "Vandaag" : hoofdletter(mooieDatum(dag.datum, { weekday: "long", day: "numeric", month: "long" }))}</b><p>${veilig(opsomming(dag.stukken.map((stuk) => stuk.naam)))}</p></div><button type="button" class="rond" data-actie="dag-weg" data-id="${dag.datum}" aria-label="Deze dag verwijderen">${icoon("kruis")}</button>${vraagOordeel(dag)}</article>`).join("")}</div>`
+      ${dagen.length ? `<p class="hulp dagtip">Zet bij elke dag een foto van jezelf in je outfit. Je foto blijft op dit apparaat en gaat mee als je een kopie maakt.</p>` : ""}
+      ${dagen.length ? `<div class="rooster breed">${dagen.map((dag) => `<article class="kaart"><div class="look ${dag.foto ? "met-foto" : ""}">${dag.foto ? `<button type="button" class="dagfoto" data-actie="dagfoto" data-id="${dag.datum}" aria-label="Bekijk je foto van ${dagNaam(dag.datum).toLowerCase()}"><img src="${dagfotoVan(dag.datum)}" alt="Jij in je outfit"></button>` : ""}${dag.stukken.length ? collage(dag.stukken) : ""}</div><div><b>${dagNaam(dag.datum)}</b><p>${dag.stukken.length ? veilig(opsomming(dag.stukken.map((stuk) => stuk.naam))) : "Deze kleding zit niet meer in je kast"}</p></div><button type="button" class="rond" data-actie="dag-weg" data-id="${dag.datum}" aria-label="Deze dag verwijderen">${icoon("kruis")}</button>${dag.foto ? "" : `<div class="knoppen fotoknoppen"><span class="camera">${knop("Spiegelfoto maken", "dagfoto-maken", "", `data-id="${dag.datum}"`)}</span>${knop("Foto kiezen", "dagfoto-kiezen", "", `data-id="${dag.datum}"`)}</div>`}${vraagOordeel(dag)}</article>`).join("")}</div>`
       : leeg("Je dagboek is nog leeg", "Kies bij een outfit “Dit draag ik vandaag”. De app stelt die kleding de dagen erna minder snel voor.", '<a class="knop hoofd" href="#outfit">Naar je outfit</a>')}`;
   },
 
@@ -2180,7 +2204,8 @@ async function kiesPlaats(plaats) {
 
 async function maakKopie() {
   const kleding = await Promise.all(app.kleding.map(async (stuk) => ({ ...stuk, foto: stuk.foto && await fotoNaarTekst(stuk.foto) })));
-  const inhoud = JSON.stringify({ app: "klerenkast", versie: 2, kleding, favorieten: app.favorieten, gedragen: app.gedragen });
+  const gedragen = await Promise.all(app.gedragen.map(async (dag) => (dag.foto ? { ...dag, foto: await fotoNaarTekst(dag.foto) } : dag)));
+  const inhoud = JSON.stringify({ app: "klerenkast", versie: 2, kleding, favorieten: app.favorieten, gedragen });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([inhoud], { type: "application/json" }));
   link.download = `klerenkast-${datumSleutel()}.json`;
@@ -2192,6 +2217,7 @@ async function maakKopie() {
 async function leesKopie(bestand) {
   const inhoud = JSON.parse(await bestand.text());
   const eis = (klopt) => { if (!klopt) throw new Error("Dit is geen goede kopie"); };
+  const isFoto = (foto) => !foto || /^data:image\/(jpeg|png|webp);base64,/.test(foto), leesFoto = async (foto) => (await fetch(foto)).blob();
   const isId = Number.isInteger, isDatum = (datum) => /^\d{4}-\d{2}-\d{2}$/.test(datum) && !isNaN(new Date(datum));
   const ids = (lijst) => { eis(Array.isArray(lijst) && lijst.every(isId)); return lijst; };
   eis(inhoud.app === "klerenkast" && [inhoud.kleding, inhoud.favorieten, inhoud.gedragen].every(Array.isArray));
@@ -2199,17 +2225,17 @@ async function leesKopie(bestand) {
     eis(isId(stuk.id) && typeof stuk.naam === "string" && stuk.naam && CATEGORIEEN.includes(stuk.categorie) && Object.hasOwn(KLEUREN, stuk.kleur)
       && WARMTES.includes(stuk.warmte) && Array.isArray(stuk.gelegenheden) && stuk.gelegenheden.length && stuk.gelegenheden.every((g) => GELEGENHEDEN.includes(g)));
     eis((stuk.accent === undefined || Object.hasOwn(KLEUREN, stuk.accent)) && (stuk.hals === undefined || Object.hasOwn(HALZEN, stuk.hals)) && [undefined, true, false].includes(stuk.kraag));
-    eis(!stuk.foto || /^data:image\/(jpeg|png|webp);base64,/.test(stuk.foto));
+    eis(isFoto(stuk.foto));
     return {
       id: stuk.id, naam: stuk.naam.slice(0, 60), categorie: inhoud.versie === 1 && isOudeTrui(stuk) ? "trui" : stuk.categorie, kleur: stuk.kleur, warmte: stuk.warmte, waterdicht: stuk.waterdicht === true,
-      gelegenheden: stuk.gelegenheden, foto: stuk.foto ? await (await fetch(stuk.foto)).blob() : null, inWas: isDatum(stuk.inWas ?? "") ? stuk.inWas : null, ...(stuk.accent && { accent: stuk.accent }), ...(stuk.hals && { hals: stuk.hals }), ...(stuk.kraag !== undefined && { kraag: stuk.kraag }), ...(stuk.voorbeeld === true && { voorbeeld: true }),
+      gelegenheden: stuk.gelegenheden, foto: stuk.foto ? await leesFoto(stuk.foto) : null, inWas: isDatum(stuk.inWas ?? "") ? stuk.inWas : null, ...(stuk.accent && { accent: stuk.accent }), ...(stuk.hals && { hals: stuk.hals }), ...(stuk.kraag !== undefined && { kraag: stuk.kraag }), ...(stuk.voorbeeld === true && { voorbeeld: true }),
     };
   }));
   const favorieten = inhoud.favorieten.map((f) => { eis(isId(f.id) && GELEGENHEDEN.includes(f.gelegenheid) && isDatum(f.datum)); return { id: f.id, stukken: ids(f.stukken), gelegenheid: f.gelegenheid, datum: f.datum }; });
-  const gedragen = inhoud.gedragen.map((dag) => { 
-    eis(isDatum(dag.datum) && (dag.oordeel === undefined || OORDELEN.some(([waarde]) => waarde === dag.oordeel)) && (dag.verschil === undefined || Number.isFinite(dag.verschil)));
-    return { datum: dag.datum, stukken: ids(dag.stukken), verschil: dag.verschil, oordeel: dag.oordeel };
-  });
+  const gedragen = await Promise.all(inhoud.gedragen.map(async (dag) => {
+    eis(isFoto(dag.foto) && isDatum(dag.datum) && (dag.oordeel === undefined || OORDELEN.some(([waarde]) => waarde === dag.oordeel)) && (dag.verschil === undefined || Number.isFinite(dag.verschil)));
+    return { datum: dag.datum, stukken: ids(dag.stukken), verschil: dag.verschil, oordeel: dag.oordeel, ...(dag.foto && { foto: await leesFoto(dag.foto) }) };
+  }));
   return { kleding, favorieten, gedragen };
 }
 
@@ -2238,6 +2264,7 @@ async function wijzig(lade, actie, melding) {
   const gelukt = await probeer(async () => {
     await actie();
     const lijst = await Opslag.alles(lade);
+    ruimFotosOp();
     app[lade] = lade === "favorieten" ? lijst.reverse() : lijst;
   }, "Opslaan is niet gelukt.");
   toon();
@@ -2251,6 +2278,23 @@ async function zetInWas(stukken, wassen) {
   await verversVoorstellen();
   meld(!inWas ? (stukken.length === 1 ? `${stukken[0].naam} is weer schoon` : "Alles is weer schoon") : `${stukken[0].naam} zit in de was`);
 }
+
+const dagVan = (datum) => app.gedragen.find((dag) => dag.datum === datum);
+const magDagWeg = (datum) => !dagVan(datum)?.foto || confirm("Bij deze dag hoort een foto van jou. Die wordt ook verwijderd en dat kun je niet terugdraaien. Doorgaan?");
+
+let fotoDag = ""; // de dag waar je een foto bij zet of bekijkt
+function kiesDagfoto(invoer, datum) {
+  fotoDag = datum;
+  vind(invoer).click();
+}
+for (const id of ["dagfoto-maken", "dagfoto-kiezen"]) vind(id).addEventListener("change", async ({ target }) => {
+  const [bestand] = target.files, datum = fotoDag;
+  target.value = "";
+  if (!bestand) return;
+  let foto;
+  if (!await probeer(async () => { foto = await verkleinFoto(bestand); }, "Deze foto kan je browser niet openen. Kies een JPG- of PNG-bestand.")) return;
+  if (dagVan(datum)) await wijzig("gedragen", () => Opslag.bewaar("gedragen", { ...dagVan(datum), foto }), "Je foto staat in je dagboek");
+});
 
 const ACTIES = {
   "kast-openen": () => vernieuw(),
@@ -2302,8 +2346,10 @@ const ACTIES = {
   async draag() {
     const datum = datumSleutel();
     const alAan = Regels.sleutel(app.gedragenOp(datum)) === Regels.sleutel(app.outfit);
+    if (alAan && !magDagWeg(datum)) return;
+    const { foto } = dagVan(datum) ?? {}; // van outfit wisselen mag je foto niet wissen
     await wijzig("gedragen", () => alAan ? Opslag.verwijder("gedragen", datum) : Opslag.bewaar("gedragen", {
-      datum, stukken: ids(app.outfit), verschil: Regels.warmteVerschil(app.outfit, app.weerVoorRegels(), app.gelegenheid),
+      datum, stukken: ids(app.outfit), verschil: Regels.warmteVerschil(app.outfit, app.weerVoorRegels(), app.gelegenheid), ...(foto && { foto }),
     }),
       alAan ? "Uit je dagboek gehaald" : "Genoteerd in je dagboek");
   },
@@ -2314,7 +2360,21 @@ const ACTIES = {
     bestaand ? "Uit je favorieten gehaald" : "Bewaard bij je favorieten");
   },
   "favoriet-weg": (id) => wijzig("favorieten", () => Opslag.verwijder("favorieten", Number(id)), "Uit je favorieten gehaald"),
-  "dag-weg": (id) => wijzig("gedragen", () => Opslag.verwijder("gedragen", id), "Uit je dagboek gehaald"),
+  "dag-weg": (id) => magDagWeg(id) && wijzig("gedragen", () => Opslag.verwijder("gedragen", id), "Uit je dagboek gehaald"),
+  "dagfoto-maken": (id) => kiesDagfoto("dagfoto-maken", id),
+  "dagfoto-kiezen": (id) => kiesDagfoto("dagfoto-kiezen", id),
+  dagfoto(id) {
+    fotoDag = id;
+    vind("dagfoto-titel").textContent = dagNaam(id);
+    vind("dagfoto-beeld").src = dagfotoVan(id);
+    vind("dagfoto").showModal();
+  },
+  async "dagfoto-weg"() {
+    if (!confirm("Deze foto verwijderen? Dit kun je niet terugdraaien.")) return;
+    const { foto, ...dag } = dagVan(fotoDag);
+    vind("dagfoto").close();
+    await wijzig("gedragen", () => Opslag.bewaar("gedragen", dag), "Foto verwijderd");
+  },
   "open-favoriet"(id) {
     const favoriet = app.favorieten.find((f) => f.id === Number(id));
     app.outfit = app.zoekStukken(favoriet.stukken);
