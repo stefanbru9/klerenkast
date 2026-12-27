@@ -117,6 +117,8 @@ button.look:hover { border-color: #b9bdc7; box-shadow: 0 6px 20px rgb(18 19 22 /
 .deel.jas { right: 3%; top: 3%; width: 47%; height: 48%; }
 .deel.accessoire { right: 5%; top: 50%; width: 21%; height: 21%; }
 .deel.schoenen { right: 7%; bottom: 3%; width: 36%; height: 31%; }
+.deel.onderlaag { left: 51%; top: 49%; width: 22%; height: 20%; }
+.collage.smal .onderlaag { left: 56%; top: 8%; width: 36%; height: 34%; }
 .collage.smal .top { left: 8%; }
 .collage.smal .broek { left: 8%; }
 .collage.smal .schoenen { bottom: 12%; right: 8%; width: 38%; height: 36%; }
@@ -372,6 +374,7 @@ legend { padding: 0; margin-bottom: 8px; }
       <fieldset><legend>Categorie</legend><div id="keuze-categorie" class="keuzes"></div></fieldset>
       <fieldset><legend>Kleur</legend><div id="keuze-kleur" class="keuzes"></div></fieldset>
       <fieldset><legend>Warmte</legend><div id="keuze-warmte" class="keuzes"></div></fieldset>
+      <fieldset id="vak-laag"><legend>Hoe draag je deze top?</legend><div id="keuze-laag" class="keuzes"></div><p class="hulp">Een onderlaag draag je onder iets anders, zoals een T-shirt onder een trui.</p></fieldset>
       <fieldset><legend>Gelegenheid (meer dan één mag)</legend><div id="keuze-gelegenheid" class="keuzes"></div></fieldset>
       <label class="vinkje"><input type="checkbox" name="waterdicht"> Waterdicht</label>
       <p id="formulier-fout" class="melding" role="alert" hidden></p>
@@ -430,8 +433,10 @@ legend { padding: 0; margin-bottom: 8px; }
 // De vaste lijsten van de app, en de voorbeeldkleding.
 
 const CATEGORIEEN = ["top", "broek", "jas", "schoenen", "accessoire"];
-const MEERVOUD = { top: "Tops", broek: "Broeken", jas: "Jassen", schoenen: "Schoenen", accessoire: "Accessoires" };
+const MEERVOUD = { onderlaag: "Onderlagen", top: "Tops", broek: "Broeken", jas: "Jassen", schoenen: "Schoenen", accessoire: "Accessoires" };
 const WARMTES = ["dun", "normaal", "warm"]; // de volgorde telt: van koel naar warm
+// Hoe je een top draagt. Een onderlaag is bijvoorbeeld een T-shirt onder een trui.
+const LAGEN = { los: "Als gewone top", onder: "Alleen als onderlaag", beide: "Allebei" };
 const GELEGENHEDEN = ["casual", "school", "sport", "netjes"];
 
 const WASDAGEN = 3; // zo lang duurt de was hoogstens, daarna is een kledingstuk vanzelf weer schoon
@@ -486,6 +491,9 @@ const VOORBEELDEN = [
 // ---------- Kleine hulpjes die meer bestanden gebruiken ----------
 
 const hoofdletter = (tekst) => tekst[0].toUpperCase() + tekst.slice(1);
+
+// Kleding van vóór de laagjes heeft nog geen "laag": dan kan een dunne top allebei.
+const laagVan = (stuk) => stuk.categorie !== "top" ? null : stuk.laag ?? (stuk.warmte === "dun" ? "beide" : "los");
 
 // Maakt tekst van jezelf (zoals een naam) veilig om in de pagina te zetten.
 const veilig = (tekst) => String(tekst).replace(/[&<>"']/g, (teken) => `&#${teken.charCodeAt(0)};`);
@@ -1067,7 +1075,7 @@ const Weer = (() => {
 //
 // Weer (of null): { gevoel, regenkans, regen, wind, aanpassing }
 // "aanpassing" is wat de app van jou leerde: -4 betekent dat 10 graden voor jou als 6 voelt.
-// Outfit: een lijst kledingstukken, hoogstens één per categorie.
+// Outfit: een lijst kledingstukken, hoogstens één per categorie. Alleen een top mag twee keer: dan is de eerste de onderlaag.
 
 const Regels = (() => {
   const NEUTRAAL = ["zwart", "wit", "grijs", "beige", "navy", "bruin"];
@@ -1075,6 +1083,16 @@ const Regels = (() => {
   const GOEDE_PAREN = ["blauw-oranje", "blauw-geel", "blauw-roze", "blauw-groen", "blauw-paars", "rood-roze", "rood-oranje",
     "geel-oranje", "geel-groen", "geel-paars", "paars-roze"];
   const VERPLICHT = ["top", "broek", "schoenen"];
+
+  // Verdeelt een outfit: { onderlaag, top, broek, jas, schoenen, accessoire }. Wat er niet is, ontbreekt.
+  function delen(outfit) {
+    const uit = {};
+    for (const stuk of outfit) {
+      if (stuk.categorie === "top" && uit.top) uit.onderlaag = uit.top;
+      uit[laagVan(stuk) === "onder" && !uit.onderlaag ? "onderlaag" : stuk.categorie] = stuk;
+    }
+    return uit;
+  }
 
   const isNat = (weer) => weer.regenkans >= 50 || weer.regen >= 1;
   const isWinderig = (weer) => weer.wind >= 35;
@@ -1087,25 +1105,45 @@ const Regels = (() => {
   const voorJou = (weer) => weer.gevoel + (weer.aanpassing ?? 0);
 
   // Hoe warm moet dit soort kleding zijn? 0 = dun, 1 = normaal, 2 = warm. Null = maakt niet uit.
+  const gevoelBij = (weer, gelegenheid) => voorJou(weer) + (gelegenheid === "sport" ? 6 : 0); // bij sport krijg je het warm
   function gewensteWarmte(categorie, weer, gelegenheid) {
-    const gevoel = voorJou(weer) + (gelegenheid === "sport" ? 6 : 0); // bij sport krijg je het warm
+    const gevoel = gevoelBij(weer, gelegenheid);
     if (categorie === "jas") return gevoel < 7 ? 2 : 1;
     if (categorie === "accessoire") return null;
     return gevoel < 11 ? 2 : gevoel < 20 ? 1 : 0;
   }
   const jasNodig = (weer) => voorJou(weer) < 15 || isNat(weer) || isWinderig(weer);
 
+  const KOUD = 7, LAAGJESWEER = 15; // onder KOUD raadt de app een onderlaag aan, onder LAAGJESWEER stelt hij hem graag voor
   const GEWICHT = { top: 13, broek: 7, jas: 12, schoenen: 5 };
-  function warmteAftrek(stuk, weer, gelegenheid) {
+  // Hoeveel stappen dit te dun (onder 0) of te warm (boven 0) is. Null = maakt niet uit.
+  // Een onderlaag telt mee met de top: dun is een halve stap extra, normaal een hele, warm anderhalf.
+  function afwijking(stuk, onderlaag, weer, gelegenheid) {
     const doel = weer && gewensteWarmte(stuk.categorie, weer, gelegenheid);
-    if (doel == null) return 0;
-    return (WARMTES.indexOf(stuk.warmte) - doel) ** 2 * GEWICHT[stuk.categorie]; // twee stappen ernaast telt vier keer zo zwaar
+    if (doel == null) return null;
+    const verschil = WARMTES.indexOf(stuk.warmte) - doel;
+    if (!onderlaag) return verschil;
+    const samen = verschil + (WARMTES.indexOf(onderlaag.warmte) + 1) / 2;
+    return samen > 0 && (doel === 2 || samen <= 0.5) ? 0 : samen; // in de kou is een extra laag nooit te veel
+  }
+  // Twee stappen ernaast telt vier keer zo zwaar.
+  const warmteAftrek = (stuk, onderlaag, weer, gelegenheid) => (afwijking(stuk, onderlaag, weer, gelegenheid) ?? 0) ** 2 * GEWICHT[stuk.categorie] || 0;
+
+  // Past deze onderlaag onder deze top? Geeft [[punten eraf, uitleg]].
+  function laagFouten(onderlaag, top, weer, gelegenheid) {
+    const fouten = [];
+    if (WARMTES.indexOf(onderlaag.warmte) > WARMTES.indexOf(top.warmte)) fouten.push([12, `${onderlaag.naam} is dikker dan ${top.naam}. Draag het dunste onderop.`]);
+    if (weer && gevoelBij(weer, gelegenheid) >= 18) fouten.push([10, "Een onderlaag is vandaag niet nodig."]);
+    if (top.kleur === "wit" && !["wit", "grijs", "beige"].includes(onderlaag.kleur)) fouten.push([8, `${onderlaag.naam} kan door ${top.naam} heen schijnen. Kies liever een lichte onderlaag.`]);
+    else if (!kleurenPassen(onderlaag.kleur, top.kleur)) fouten.push([6, `${hoofdletter(onderlaag.kleur)} past niet zo goed onder ${top.kleur}. Een rustige kleur is beter.`]);
+    if (gelegenheid === "sport" && !onderlaag.gelegenheden.includes("sport")) fouten.push([10, `${onderlaag.naam} is niet zo geschikt om in te sporten.`]);
+    return fouten;
   }
 
   // Was deze outfit dunner (onder 0) of warmer (boven 0) dan de regels aanraden?
   function warmteVerschil(outfit, weer, gelegenheid) {
-    const verschillen = outfit.map((stuk) => [WARMTES.indexOf(stuk.warmte), gewensteWarmte(stuk.categorie, weer, gelegenheid)])
-      .filter(([, doel]) => doel !== null).map(([echt, doel]) => echt - doel);
+    const { onderlaag, ...rest } = delen(outfit);
+    const verschillen = Object.values(rest).map((stuk) => afwijking(stuk, stuk === rest.top && onderlaag, weer, gelegenheid)).filter((verschil) => verschil !== null);
     return verschillen.reduce((som, verschil) => som + verschil, 0) / (verschillen.length || 1);
   }
 
@@ -1125,19 +1163,19 @@ const Regels = (() => {
     const redenen = [];
     const plus = (tekst) => redenen.push({ goed: true, tekst });
     const min = (punten, tekst) => { score -= punten; redenen.push({ goed: false, tekst }); };
-    const van = (categorie) => outfit.find((stuk) => stuk.categorie === categorie);
-    const jas = van("jas"), schoenen = van("schoenen"), accessoire = van("accessoire");
+    const { onderlaag, ...zichtbaar } = delen(outfit), { top, jas, schoenen, accessoire } = zichtbaar;
+    const stukken = Object.values(zichtbaar), laagBij = (stuk) => stuk === top && onderlaag;
 
-    const mist = VERPLICHT.filter((categorie) => !van(categorie));
+    const mist = VERPLICHT.filter((categorie) => !zichtbaar[categorie]);
     if (mist.length) min(25 * mist.length, `Er mist nog iets: ${opsomming(mist)}.`);
 
     if (weer) {
       const warmte = (weer.schatting ? `Ik reken op ongeveer ${weer.gevoel}°, normaal voor ${weer.schatting}.` : `Het voelt vandaag als ${weer.gevoel}°.`)
         + (weer.aanpassing ? ` Jij had het eerder ${weer.aanpassing < 0 ? "koud" : "warm"}, dus ik reken op ${voorJou(weer)}°.` : "");
-      const fouten = outfit.filter((stuk) => warmteAftrek(stuk, weer, gelegenheid) > 0);
+      const fouten = stukken.filter((stuk) => warmteAftrek(stuk, laagBij(stuk), weer, gelegenheid) > 0);
       fouten.forEach((stuk, i) => {
-        const teDun = WARMTES.indexOf(stuk.warmte) < gewensteWarmte(stuk.categorie, weer, gelegenheid);
-        min(warmteAftrek(stuk, weer, gelegenheid), `${i ? "" : warmte + " "}${stuk.naam} is daarvoor wat te ${teDun ? "dun" : "warm"}.`);
+        const teDun = afwijking(stuk, laagBij(stuk), weer, gelegenheid) < 0;
+        min(Math.round(warmteAftrek(stuk, laagBij(stuk), weer, gelegenheid)), `${i ? "" : warmte + " "}${stuk.naam}${laagBij(stuk) ? ` met ${onderlaag.naam} eronder` : ""} is daarvoor wat te ${teDun ? "dun" : "warm"}.`);
       });
       if (!fouten.length && !mist.length) plus(`${warmte} De dikte van deze kleding past daarbij.`);
 
@@ -1154,15 +1192,22 @@ const Regels = (() => {
         if (voorJou(weer) > 12) min(12, `${accessoire.naam} is te warm voor vandaag.`);
         else if (voorJou(weer) < 7) plus(`${accessoire.naam} houdt je extra warm.`);
       } else if (voorJou(weer) < 3) min(4, "Met een muts of sjaal heb je het warmer.");
+      if (top && !onderlaag && gevoelBij(weer, gelegenheid) < KOUD) min(3, `Met een shirt onder ${top.naam} heb je het warmer.`);
+    }
+
+    if (top && onderlaag) {
+      const fouten = laagFouten(onderlaag, top, weer, gelegenheid);
+      fouten.forEach((fout) => min(...fout));
+      if (!fouten.length) plus(`${onderlaag.naam} past goed onder ${top.naam}${weer && gevoelBij(weer, gelegenheid) < LAAGJESWEER ? " en houdt je extra warm" : ""}.`);
     }
 
     outfit.filter((stuk) => stuk.inWas).forEach((stuk) => min(20, `${stuk.naam} zit in de was.`));
 
-    const misplaatst = outfit.filter((stuk) => !stuk.gelegenheden.includes(gelegenheid));
+    const misplaatst = stukken.filter((stuk) => !stuk.gelegenheden.includes(gelegenheid));
     if (misplaatst.length) misplaatst.forEach((stuk) => min(15, `${stuk.naam} past niet zo bij ${gelegenheid}.`));
     else if (outfit.length) plus(`Alles past bij ${gelegenheid}.`);
 
-    const fel = [...new Set(outfit.filter(isFel).map((stuk) => stuk.kleur))];
+    const fel = [...new Set(stukken.filter(isFel).map((stuk) => stuk.kleur))];
     if (!outfit.length) { /* zonder kleding valt er niets over kleur te zeggen */ }
     else if (fel.length === 0) plus("De kleuren zijn rustig en passen overal bij.");
     else if (fel.length === 1) plus(`${hoofdletter(fel[0])} is de blikvanger, de rest is rustig.`);
@@ -1187,12 +1232,24 @@ const Regels = (() => {
   // "vermijd" is een lijst sleutels van outfits die al getoond zijn.
   function stelVoor({ kleding, weer, gelegenheid, gedragen = [], vermijd = [], aantal = 1, vandaag = datumSleutel() }) {
     const gezien = (stuk) => vermijd.filter((s) => s.split("-").includes(String(stuk.id))).length;
-    const los = new Map(kleding.map((stuk) => [stuk,
-      warmteAftrek(stuk, weer, gelegenheid) + herhaalAftrek(stuk, gedragen, vandaag) + Math.min(3 * gezien(stuk), 12)
+    // Minder voorrang voor wat je pas droeg of net al zag, en voor een jas die niet tegen regen kan.
+    const extra = new Map(kleding.map((stuk) => [stuk, herhaalAftrek(stuk, gedragen, vandaag) + Math.min(3 * gezien(stuk), 12)
       + (weer && isNat(weer) && stuk.categorie === "jas" && !stuk.waterdicht ? 20 : 0)]));
+
+    // Zoekt bij elke top de beste onderlaag, of geen. Een onderlaag zie je amper, dus herhalen telt daar minder.
+    const onderlagen = kleding.filter((stuk) => ["onder", "beide"].includes(laagVan(stuk)));
+    const past = (onder, top) => onder !== top && (laagVan(top) === "los" || WARMTES.indexOf(onder.warmte) < WARMTES.indexOf(top.warmte));
+    const gevoel = weer ? gevoelBij(weer, gelegenheid) : Infinity;
+    const laagAftrek = (onder, top) => warmteAftrek(top, onder, weer, gelegenheid) + (onder
+      ? laagFouten(onder, top, weer, gelegenheid).reduce((som, [punten]) => som + punten, 0) + extra.get(onder) * 0.2
+        + (onder.gelegenheden.includes(gelegenheid) ? 0 : 2) + (isFel(onder) ? 1 : 0) - (gevoel < LAAGJESWEER ? 5 : 0)
+      : gevoel < KOUD ? 3 : 0);
+    const laagVoor = new Map(kleding.filter((stuk) => stuk.categorie === "top").map((top) => [top,
+      [undefined, ...onderlagen.filter((onder) => past(onder, top))].reduce((a, b) => (laagAftrek(b, top) < laagAftrek(a, top) ? b : a))]));
+    const los = new Map(kleding.map((stuk) => [stuk, extra.get(stuk) + warmteAftrek(stuk, laagVoor.get(stuk), weer, gelegenheid)]));
     // Alleen de beste paar per soort, anders worden het bij een volle kast te veel combinaties.
     const beste = (categorie, max) => kleding
-      .filter((stuk) => stuk.categorie === categorie && stuk.gelegenheden.includes(gelegenheid))
+      .filter((stuk) => stuk.categorie === categorie && laagVan(stuk) !== "onder" && stuk.gelegenheden.includes(gelegenheid))
       .sort((a, b) => los.get(a) - los.get(b)).slice(0, max);
     const keus = { top: beste("top", 8), broek: beste("broek", 7), schoenen: beste("schoenen", 5), jas: beste("jas", 4), accessoire: beste("accessoire", 4) };
     const mist = VERPLICHT.filter((categorie) => !keus[categorie].length);
@@ -1201,17 +1258,17 @@ const Regels = (() => {
     const kandidaten = [];
     for (const top of keus.top) for (const broek of keus.broek) for (const schoenen of keus.schoenen)
       for (const jas of [null, ...keus.jas]) for (const accessoire of [null, ...keus.accessoire]) {
-        const stukken = [top, broek, jas, schoenen, accessoire].filter(Boolean);
+        const zichtbaar = [top, broek, jas, schoenen, accessoire].filter(Boolean), stukken = [laagVoor.get(top), ...zichtbaar].filter(Boolean);
         if (vermijd.includes(sleutel(stukken))) continue;
         const oordeel = beoordeel(stukken, weer, gelegenheid);
-        kandidaten.push({ stukken, ...oordeel, rang: oordeel.score - stukken.reduce((som, stuk) => som + (los.get(stuk) - warmteAftrek(stuk, weer, gelegenheid)), 0) });
+        kandidaten.push({ stukken, top, ...oordeel, rang: oordeel.score - zichtbaar.reduce((som, stuk) => som + extra.get(stuk), 0) });
       }
 
     // Kies steeds de beste die ook echt anders is dan wat al gekozen is.
     const outfits = [];
     while (outfits.length < aantal && kandidaten.length) {
       const zelfde = (kandidaat) => outfits.reduce((som, outfit) => som + kandidaat.stukken.reduce((s, stuk) =>
-        s + (outfit.stukken.includes(stuk) ? { top: 14, broek: 8, jas: 2, schoenen: 3, accessoire: 4 }[stuk.categorie] : 0), 0), 0);
+        s + (!outfit.stukken.includes(stuk) ? 0 : laagVoor.get(kandidaat.top) === stuk ? 2 : { top: 14, broek: 8, jas: 2, schoenen: 3, accessoire: 4 }[stuk.categorie]), 0), 0);
       let besteIndex = 0, besteRang = -Infinity;
       kandidaten.forEach((kandidaat, i) => {
         const rang = kandidaat.rang - zelfde(kandidaat);
@@ -1223,7 +1280,7 @@ const Regels = (() => {
     return { outfits, mist: [] };
   }
 
-  return { beoordeel, stelVoor, warmteVerschil, leerAanpassing, sleutel, kleurenPassen, isNat, isWinderig };
+  return { delen, beoordeel, stelVoor, warmteVerschil, leerAanpassing, sleutel, kleurenPassen, isNat, isWinderig };
 })();
 </script>
   <script>
@@ -1264,13 +1321,13 @@ function ruimFotosOp() {
 const plaatje = (stuk, alt = "") => `<img src="${beeldVan(stuk)}" alt="${veilig(alt)}" class="${stuk.foto?.type === "image/jpeg" ? "foto" : ""}">`;
 
 const collage = (stukken) => `<span class="collage ${stukken.some((stuk) => ["jas", "accessoire"].includes(stuk.categorie)) ? "" : "smal"}">${
-  stukken.map((stuk) => `<span class="deel ${stuk.categorie}">${plaatje(stuk, stuk.naam)}</span>`).join("")}</span>`;
+  Object.entries(Regels.delen(stukken)).map(([soort, stuk]) => `<span class="deel ${soort}">${plaatje(stuk, stuk.naam)}</span>`).join("")}</span>`;
 
 const kaartje = (stuk, actie) => `
   <button type="button" class="item ${stuk.inWas ? "in-was" : ""}" data-actie="${actie}" data-id="${stuk.id}">
     <span class="beeld">${plaatje(stuk)}</span>
     <span class="naam">${veilig(stuk.naam)}</span>
-    <span class="details">${[stuk.kleur, stuk.warmte, stuk.waterdicht && "waterdicht", stuk.inWas && `<b>in de was tot ${mooieDatum(dagenLater(stuk.inWas, WASDAGEN), { weekday: "long" })}</b>`].filter(Boolean).join(", ")}</span>
+    <span class="details">${[stuk.kleur, stuk.warmte, laagVan(stuk) === "onder" && "onderlaag", stuk.waterdicht && "waterdicht", stuk.inWas && `<b>in de was tot ${mooieDatum(dagenLater(stuk.inWas, WASDAGEN), { weekday: "long" })}</b>`].filter(Boolean).join(", ")}</span>
   </button>`;
 
 const chips = (actie, waarden, gekozen, label) => `<div class="chips" role="group" aria-label="${label}">${waarden.map(([waarde, tekst]) =>
@@ -1413,7 +1470,7 @@ const Schermen = {
     if (!app.kleding.length) return `<header class="kop"><h1>Outfit</h1></header>${LEGE_KAST()}`;
     const kop = `<header class="kop"><h1>Outfit</h1></header>${kiesGelegenheid()}`;
     if (!app.outfit) return kop + mistTekst();
-    const stukken = app.outfit;
+    const stukken = app.outfit, delen = Regels.delen(stukken);
     const { score, redenen } = Regels.beoordeel(stukken, app.weerVoorRegels(), app.gelegenheid);
     const oordeel = !stukken.length ? "Kies je eerste kledingstuk" : score >= 85 ? "Sterke combinatie" : score >= 65 ? "Prima combinatie" : "Dit kan beter";
     const isFavoriet = app.vindFavoriet(stukken), vandaag = app.gedragenOp(datumSleutel());
@@ -1427,8 +1484,8 @@ const Schermen = {
           ${weerAlarm()}
           <div class="knoppen">${knop(draagtDit ? `${icoon("vink")}Je draagt dit vandaag` : "Dit draag ik vandaag", "draag", "hoofd", `aria-pressed="${draagtDit}" ${stukken.length ? "" : "disabled"}`)}${knop(`${icoon("ververs")}Andere outfit`, "andere")}</div>
           <ul class="redenen">${redenen.map((reden) => `<li class="${reden.goed ? "" : "min"}">${icoon(reden.goed ? "vink" : "let-op")}${veilig(reden.tekst)}</li>`).join("")}</ul>
-          <div class="stukken">${CATEGORIEEN.map((categorie) => {
-            const stuk = stukken.find((s) => s.categorie === categorie);
+          <div class="stukken">${["top", ...(delen.top || delen.onderlaag ? ["onderlaag"] : []), ...CATEGORIEEN.slice(1)].map((categorie) => {
+            const stuk = delen[categorie];
             return `<button type="button" data-actie="wissel" data-id="${categorie}"><span class="beeld">${stuk ? plaatje(stuk) : icoon("plus")}</span><span><b>${stuk ? veilig(stuk.naam) : hoofdletter(categorie) + " kiezen"}</b>${stuk ? hoofdletter(categorie) : "Nog niets gekozen"}</span>${icoon("wissel")}</button>`;
           }).join("")}</div>
         </div>
@@ -1500,6 +1557,7 @@ async function probeer(actie, uitleg, toon = meld) {
 const Formulier = (() => {
   const formulier = vind("formulier");
   let huidig = null;    // het kledingstuk dat je bewerkt, of null bij een nieuw stuk
+  let laagGekozen = false; // koos je zelf hoe je deze top draagt?
   let foto = null;      // de foto die nu in het formulier staat
   let vorige = [];      // eerdere versies van de foto, voor "Ongedaan maken"
   let bezig = new AbortController(); // stopt het werk aan een foto als je het formulier sluit
@@ -1509,9 +1567,9 @@ const Formulier = (() => {
     vind("formulier-fout").hidden = !tekst;
   };
 
-  function maakKeuzes(naam, soort, waarden) {
-    vind("keuze-" + naam).innerHTML = waarden.map((waarde) => `<label><input type="${soort}" name="${naam}" value="${waarde}">${
-      naam === "kleur" ? `<span class="staal" style="background:${KLEUREN[waarde]}"></span>` : ""}${hoofdletter(waarde)}</label>`).join("");
+  function maakKeuzes(naam, soort, waarden, teksten = {}) {
+    vind("keuze-" + naam).innerHTML = waarden.map((waarde) => [waarde, teksten[waarde] ?? hoofdletter(waarde)]).map(([waarde, tekst]) => `<label><input type="${soort}" name="${naam}" value="${waarde}">${
+      naam === "kleur" ? `<span class="staal" style="background:${KLEUREN[waarde]}"></span>` : ""}${tekst}</label>`).join("");
   }
 
   function lees() {
@@ -1524,7 +1582,15 @@ const Formulier = (() => {
       waterdicht: velden.has("waterdicht"),
       gelegenheden: velden.getAll("gelegenheid"),
       foto,
+      ...(velden.get("categorie") === "top" && laagGekozen && { laag: velden.get("laag") }),
     };
+  }
+
+  // De vraag over laagjes geldt alleen voor een top. Tot je zelf kiest, volgt het antwoord de warmte.
+  function toonLaag() {
+    const stuk = lees();
+    vind("vak-laag").hidden = stuk.categorie !== "top";
+    if (!laagGekozen) formulier.elements.laag.value = laagVan(stuk) ?? "los";
   }
 
   function toonFoto(bericht = "") {
@@ -1548,6 +1614,9 @@ const Formulier = (() => {
     for (const naam of ["naam", "categorie", "kleur", "warmte"]) formulier.elements[naam].value = start[naam];
     formulier.elements.waterdicht.checked = start.waterdicht;
     formulier.elements.gelegenheid.forEach((vakje) => { vakje.checked = start.gelegenheden.includes(vakje.value); });
+    laagGekozen = Boolean(stuk?.laag);
+    if (laagGekozen) formulier.elements.laag.value = stuk.laag;
+    toonLaag();
     vind("venster-titel").textContent = stuk ? "Kledingstuk bewerken" : "Kledingstuk toevoegen";
     vind("knop-verwijderen").hidden = !stuk;
     toonFout("");
@@ -1651,6 +1720,8 @@ const Formulier = (() => {
 
   // Zonder foto verandert de tekening mee met je keuzes.
   formulier.addEventListener("input", (gebeurtenis) => {
+    if (gebeurtenis.target.name === "laag") laagGekozen = true;
+    toonLaag();
     if (gebeurtenis.target.type !== "file" && !foto) toonFoto();
   });
 
@@ -1675,6 +1746,7 @@ const Formulier = (() => {
   maakKeuzes("categorie", "radio", CATEGORIEEN);
   maakKeuzes("kleur", "radio", Object.keys(KLEUREN));
   maakKeuzes("warmte", "radio", WARMTES);
+  maakKeuzes("laag", "radio", Object.keys(LAGEN), LAGEN);
   maakKeuzes("gelegenheid", "checkbox", GELEGENHEDEN);
 
   return { open };
@@ -1862,10 +1934,11 @@ async function leesKopie(bestand) {
   const kleding = await Promise.all(inhoud.kleding.map(async (stuk) => {
     eis(isId(stuk.id) && typeof stuk.naam === "string" && stuk.naam && CATEGORIEEN.includes(stuk.categorie) && Object.hasOwn(KLEUREN, stuk.kleur)
       && WARMTES.includes(stuk.warmte) && Array.isArray(stuk.gelegenheden) && stuk.gelegenheden.length && stuk.gelegenheden.every((g) => GELEGENHEDEN.includes(g)));
+    eis(stuk.laag === undefined || Object.hasOwn(LAGEN, stuk.laag));
     eis(!stuk.foto || /^data:image\/(jpeg|png|webp);base64,/.test(stuk.foto));
     return {
       id: stuk.id, naam: stuk.naam.slice(0, 60), categorie: stuk.categorie, kleur: stuk.kleur, warmte: stuk.warmte, waterdicht: stuk.waterdicht === true,
-      gelegenheden: stuk.gelegenheden, foto: stuk.foto ? await (await fetch(stuk.foto)).blob() : null, inWas: isDatum(stuk.inWas ?? "") ? stuk.inWas : null, ...(stuk.voorbeeld === true && { voorbeeld: true }),
+      gelegenheden: stuk.gelegenheden, foto: stuk.foto ? await (await fetch(stuk.foto)).blob() : null, inWas: isDatum(stuk.inWas ?? "") ? stuk.inWas : null, ...(stuk.laag && { laag: stuk.laag }), ...(stuk.voorbeeld === true && { voorbeeld: true }),
     };
   }));
   const favorieten = inhoud.favorieten.map((f) => { eis(isId(f.id) && GELEGENHEDEN.includes(f.gelegenheid) && isDatum(f.datum)); return { id: f.id, stukken: ids(f.stukken), gelegenheid: f.gelegenheid, datum: f.datum }; });
@@ -1945,18 +2018,21 @@ const ACTIES = {
   },
   wissel(categorie) {
     wisselSoort = categorie;
-    const keuze = app.kleding.filter((stuk) => stuk.categorie === categorie)
+    const delen = Regels.delen(app.outfit), gekozen = delen[categorie];
+    const past = {
+      onderlaag: (stuk) => ["onder", "beide"].includes(laagVan(stuk)) && stuk !== delen.top,
+      top: (stuk) => ["los", "beide"].includes(laagVan(stuk)) && stuk !== delen.onderlaag,
+    }[categorie] ?? ((stuk) => stuk.categorie === categorie);
+    const keuze = app.kleding.filter(past)
       .sort((a, b) => Boolean(a.inWas) - Boolean(b.inWas) || b.gelegenheden.includes(app.gelegenheid) - a.gelegenheden.includes(app.gelegenheid));
-    const gekozen = app.outfit.some((stuk) => stuk.categorie === categorie);
     vind("kiezer-titel").textContent = MEERVOUD[categorie];
     vind("kiezer-lijst").innerHTML = (gekozen ? `<button type="button" class="item geen" data-actie="kies" data-id=""><span class="beeld">${icoon("kruis")}</span><span class="naam">Weglaten</span></button>` : "")
-      + (keuze.map((stuk) => kaartje(stuk, "kies")).join("") || `<p class="hulp">Je hebt nog niets in deze categorie.</p>`);
+      + (keuze.map((stuk) => kaartje(stuk, "kies")).join("") || `<p class="hulp">${categorie === "onderlaag" ? "Je hebt nog geen losse onderlaag. Open een top in je kast en kies daar Alleen als onderlaag of Allebei." : "Je hebt nog niets in deze categorie."}</p>`);
     vind("kiezer").showModal();
   },
   kies(id) {
-    const outfit = app.outfit.filter((stuk) => stuk.categorie !== wisselSoort);
-    if (id) outfit.push(vindStuk(id));
-    app.outfit = outfit.sort((a, b) => CATEGORIEEN.indexOf(a.categorie) - CATEGORIEEN.indexOf(b.categorie));
+    const delen = { ...Regels.delen(app.outfit), [wisselSoort]: vindStuk(id) };
+    app.outfit = ["onderlaag", ...CATEGORIEEN].map((soort) => delen[soort]).filter(Boolean); // de onderlaag moet vooraan
     vind("kiezer").close();
     toon();
   },
