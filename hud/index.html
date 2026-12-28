@@ -120,10 +120,52 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 iframe { flex: 1; width: 100%; min-height: calc(100vh - 59px); border: 0; }
 .balk, .kaartje, .vandaag, .terug { display: none; }
 
+/* ---------- Openingsanimatie: de kern start op, daarna klappen de panelen open ---------- */
+.schok { display: none; }
+.start main { overflow-x: clip; }
+.start .kern svg { animation: s-kern 1s 1.7s cubic-bezier(.6, 0, .2, 1) both; }
+.start .kern svg > * { animation: s-aan .5s 1.1s both; }
+.start .kern .gloed { stroke-dasharray: 616; animation: s-teken 1s .15s cubic-bezier(.6, 0, .2, 1) both; }
+.start .kern .gloed + circle { animation: s-aan .5s .8s both; }
+.start .kern .ring { animation: s-zwaai 1.9s .7s cubic-bezier(.1, .7, .2, 1) both; }
+.start .kern .ring.terug { animation-direction: normal; animation-name: s-zwaai-terug; }
+.start .kern .uren { animation: none; }
+.start .uren path { animation: s-blok .5s calc(.8s + var(--i) * 70ms) both; }
+.start .kern text { animation: s-flits .5s 1.7s both; }
+.start .kern .lijnen { stroke-dasharray: 1; animation: s-lijn .6s 2.2s ease-out both; }
+.start .kern .schok { display: inline; transform-origin: 340px 240px; animation: s-schok .9s 1.7s ease-out both; }
+.start header { animation: s-balk .5s 2.3s ease-out both; }
+.start .groet { animation: s-groet .7s 2.2s ease-out both; }
+.start .paneel { animation: s-paneel .6s 2.4s cubic-bezier(.2, .8, .2, 1) both; }
+.start .paneel.groei { animation-delay: 2.65s; }
+.start .onder .paneel { animation-delay: 2.8s; }
+@keyframes s-kern { from { transform: scale(1.3); } }
+@keyframes s-aan { from { opacity: 0; } }
+@keyframes s-teken { from { stroke-dashoffset: 616; } }
+@keyframes s-lijn { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes s-zwaai { from { opacity: 0; transform: rotate(-300deg); } }
+@keyframes s-zwaai-terug { from { opacity: 0; transform: rotate(200deg); } }
+@keyframes s-blok { from { opacity: 0; } 35% { opacity: 1; filter: brightness(2.4); } }
+@keyframes s-flits { 0%, 40% { opacity: 0; } 20%, 60% { opacity: .7; } }
+@keyframes s-schok { from { opacity: 0; transform: scale(.4); } 5% { opacity: .9; } to { opacity: 0; transform: scale(2.6); } }
+@keyframes s-balk { from { opacity: 0; transform: translateY(-100%); } }
+@keyframes s-groet { from { opacity: 0; clip-path: inset(0 50%); } to { clip-path: inset(0); } }
+@keyframes s-paneel { from { opacity: 0; filter: brightness(3); clip-path: polygon(0 0, 0 0, 0 0, 0 2px, 0 2px, 0 2px); }
+  45% { opacity: 1; clip-path: polygon(0 0, calc(100% - var(--hoek)) 0, 100% 2px, 100% 2px, var(--hoek) 2px, 0 2px); } }
+
 @media (max-width: 1099px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } .kern { margin: 0; } header { padding-inline: 16px; } .midden { order: -1; } }
 @media (max-width: 699px) { .kern text:not(#tijd):not(.vast) { display: none; } }
   </style>
   <link rel="stylesheet" href="telefoon.css" media="(max-width: 699px)">
+  <script>
+// De openingsanimatie speelt als je de HUD opent, niet bij verversen, in de kledingkast of als je systeem minder beweging vraagt.
+if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const klaar = () => document.documentElement.classList.remove("start");
+  document.documentElement.classList.add("start");
+  setTimeout(klaar, 3500);
+  for (const soort of ["pointerdown", "keydown"]) addEventListener(soort, klaar, { once: true }); // klik of toets slaat over
+}
+  </script>
 </head>
 <body>
   <header>
@@ -161,17 +203,18 @@ iframe { flex: 1; width: 100%; min-height: calc(100vh - 59px); border: 0; }
       <div class="groet"><p id="groet"></p><p id="groetregel"></p><p id="weer"></p></div>
       <div class="kern">
         <svg viewBox="0 0 680 480" role="img" aria-label="Klok">
-          <g stroke-opacity=".55"><path d="M0 70H130L176 116M680 70H550L504 116M0 330H80L134 276M680 330H600L546 276"/></g>
+          <g stroke-opacity=".55"><path class="lijnen" pathLength="1" d="M0 70H130L176 116M680 70H550L504 116M0 330H80L134 276M680 330H600L546 276"/></g>
           <text x="22" y="62">RAPPORT</text><text x="658" y="62" text-anchor="end">AGENDA</text><text x="22" y="322">NIEUWS</text><text x="658" y="322" text-anchor="end">SPORT</text>
           <circle cx="340" cy="240" r="222" stroke-opacity=".3"/>
           <circle class="ring terug" cx="340" cy="240" r="208" stroke-width="8" stroke-opacity=".5" stroke-dasharray="1.5 9.391"/>
-          <g class="uren"><path d="M300.1 52.2A192 192 0 0 1 379.9 52.2L374.1 79.6A164 164 0 0 0 305.9 79.6Z"/><path d="M399.3 57.4A192 192 0 0 1 468.5 97.3L449.7 118.1A164 164 0 0 0 390.7 84.0Z"/><path d="M482.7 111.5A192 192 0 0 1 522.6 180.7L496.0 189.3A164 164 0 0 0 461.9 130.3Z"/><path d="M527.8 200.1A192 192 0 0 1 527.8 279.9L500.4 274.1A164 164 0 0 0 500.4 205.9Z"/><path d="M522.6 299.3A192 192 0 0 1 482.7 368.5L461.9 349.7A164 164 0 0 0 496.0 290.7Z"/><path d="M468.5 382.7A192 192 0 0 1 399.3 422.6L390.7 396.0A164 164 0 0 0 449.7 361.9Z"/><path d="M379.9 427.8A192 192 0 0 1 300.1 427.8L305.9 400.4A164 164 0 0 0 374.1 400.4Z"/><path d="M280.7 422.6A192 192 0 0 1 211.5 382.7L230.3 361.9A164 164 0 0 0 289.3 396.0Z"/><path d="M197.3 368.5A192 192 0 0 1 157.4 299.3L184.0 290.7A164 164 0 0 0 218.1 349.7Z"/><path d="M152.2 279.9A192 192 0 0 1 152.2 200.1L179.6 205.9A164 164 0 0 0 179.6 274.1Z"/><path d="M157.4 180.7A192 192 0 0 1 197.3 111.5L218.1 130.3A164 164 0 0 0 184.0 189.3Z"/><path d="M211.5 97.3A192 192 0 0 1 280.7 57.4L289.3 84.0A164 164 0 0 0 230.3 118.1Z"/></g>
+          <g class="uren"><path style="--i:0" d="M300.1 52.2A192 192 0 0 1 379.9 52.2L374.1 79.6A164 164 0 0 0 305.9 79.6Z"/><path style="--i:1" d="M399.3 57.4A192 192 0 0 1 468.5 97.3L449.7 118.1A164 164 0 0 0 390.7 84.0Z"/><path style="--i:2" d="M482.7 111.5A192 192 0 0 1 522.6 180.7L496.0 189.3A164 164 0 0 0 461.9 130.3Z"/><path style="--i:3" d="M527.8 200.1A192 192 0 0 1 527.8 279.9L500.4 274.1A164 164 0 0 0 500.4 205.9Z"/><path style="--i:4" d="M522.6 299.3A192 192 0 0 1 482.7 368.5L461.9 349.7A164 164 0 0 0 496.0 290.7Z"/><path style="--i:5" d="M468.5 382.7A192 192 0 0 1 399.3 422.6L390.7 396.0A164 164 0 0 0 449.7 361.9Z"/><path style="--i:6" d="M379.9 427.8A192 192 0 0 1 300.1 427.8L305.9 400.4A164 164 0 0 0 374.1 400.4Z"/><path style="--i:7" d="M280.7 422.6A192 192 0 0 1 211.5 382.7L230.3 361.9A164 164 0 0 0 289.3 396.0Z"/><path style="--i:8" d="M197.3 368.5A192 192 0 0 1 157.4 299.3L184.0 290.7A164 164 0 0 0 218.1 349.7Z"/><path style="--i:9" d="M152.2 279.9A192 192 0 0 1 152.2 200.1L179.6 205.9A164 164 0 0 0 179.6 274.1Z"/><path style="--i:10" d="M157.4 180.7A192 192 0 0 1 197.3 111.5L218.1 130.3A164 164 0 0 0 184.0 189.3Z"/><path style="--i:11" d="M211.5 97.3A192 192 0 0 1 280.7 57.4L289.3 84.0A164 164 0 0 0 230.3 118.1Z"/></g>
           <path class="ring" stroke-width="2" d="M211.8 166.0A148 148 0 0 1 390.6 100.9M468.2 314.0A148 148 0 0 1 289.4 379.1"/>
           <circle cx="340" cy="240" r="134" stroke-opacity=".3"/>
           <circle cx="340" cy="240" r="118" stroke-width="6" stroke-opacity=".2" pathLength="60" stroke-dasharray=".7 .3"/>
           <circle id="tel" cx="340" cy="240" r="118" stroke-width="6" pathLength="60" transform="rotate(-90 340 240)"/>
-          <circle cx="340" cy="240" r="98" stroke-width="3" style="filter:drop-shadow(0 0 12px var(--a))"/>
+          <circle class="gloed" cx="340" cy="240" r="98" stroke-width="3" style="filter:drop-shadow(0 0 12px var(--a))"/>
           <circle cx="340" cy="240" r="90" stroke-width="12" stroke-opacity=".22"/>
+          <circle class="schok" cx="340" cy="240" r="98" stroke-width="2"/>
           <text class="vast" x="340" y="206" text-anchor="middle" id="weekdag"></text>
           <text x="340" y="256" text-anchor="middle" id="tijd"></text>
           <text class="vast" x="340" y="284" text-anchor="middle" id="week"></text>

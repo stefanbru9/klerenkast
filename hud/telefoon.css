@@ -80,3 +80,4 @@ iframe { flex: none; height: calc(100dvh - 45px - env(safe-area-inset-top)); min
 
 /* Doet mee met de openingsanimatie in index.html. */
 .start :is(.balk, .kaartje) { animation: s-aan .5s 2.3s both; }
+.start .paneel { animation-name: s-groet; } /* de pc-versie klapt open langs schuine hoeken, die zijn hier rond */
