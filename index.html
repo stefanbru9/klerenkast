@@ -148,9 +148,9 @@ button.look:hover { border-color: #b9bdc7; box-shadow: 0 6px 20px rgb(18 19 22 /
 .oud { margin-top: 12px; font-size: .875rem; }
 
 .alarm { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 11px 14px; border-radius: 14px; background: #fff1e4; color: #7a3608; font-size: .9375rem; }
-.vraag { margin-bottom: 18px; padding: 16px; border-radius: 18px; background: var(--tegel); }
-.vraag p { margin-bottom: 12px; color: var(--zacht); font-size: .9375rem; }
-.vraag b { display: block; font-size: 1.05rem; color: var(--inkt); }
+.vraag, .herinner { margin-bottom: 18px; padding: 16px; border-radius: 18px; background: var(--tegel); }
+.vraag p, .herinner p { margin-bottom: 12px; color: var(--zacht); font-size: .9375rem; }
+.vraag b, .herinner b { display: block; font-size: 1.05rem; color: var(--inkt); }
 .oordelen { margin: 0; padding: 0; flex-wrap: wrap; overflow: visible; }
 
 /* ---------- Kledingkast ---------- */
@@ -367,6 +367,26 @@ legend { padding: 0; margin-bottom: 8px; }
 .tip > div:last-child { grid-column: 1 / -1; }
 .swipevak .regel .knop { flex: none; white-space: nowrap; }
 .gekozen ~ .hulp { margin-bottom: 12px; }
+
+/* Niet zo leuk, vastzetten, vergeten dag, verlanglijst en bijsnijden */
+.vak > .duim { position: absolute; top: 54px; left: 6px; background: rgb(255 255 255 / .85); }
+.vak > .duim svg { width: 21px; height: 21px; }
+.duim[aria-pressed=true] { background: var(--inkt); color: #fff; }
+.stukken .rij { display: flex; align-items: center; border-bottom: 1px solid var(--lijn); }
+.stukken .rij button { border-bottom: 0; }
+.stukken .rij .slot { display: grid; gap: 0; width: 44px; padding: 0; border-radius: 50%; }
+.stukken .slot[aria-pressed=true], .stukken .slot[aria-pressed=true]:hover { background: var(--inkt); color: #fff; }
+.herinner { max-width: 640px; }
+.week li:has(button) { padding: 0; }
+.week button { display: grid; justify-items: center; gap: 2px; width: 100%; padding: 9px 0 5px; border: 1px dashed #b9bdc7; border-radius: 14px; background: #fff; font-size: inherit; color: inherit; cursor: pointer; }
+.week button svg { width: 15px; height: 15px; }
+.week li { align-content: start; }
+.achteraf { max-width: 420px; margin: 0 0 24px; }
+.wens { grid-template-columns: minmax(0, 1fr); }
+#snij-vlak { position: relative; width: fit-content; margin: 12px auto 16px; touch-action: none; user-select: none; cursor: crosshair; }
+#snij-beeld { display: block; max-width: 100%; max-height: 58dvh; pointer-events: none; }
+#snij-kader { position: absolute; outline: 3px solid var(--blauw); box-shadow: 0 0 0 9999px rgb(18 19 22 / .5); }
+#snij-vlak { overflow: hidden; }
 </style>
 </head>
 <body>
@@ -391,6 +411,9 @@ legend { padding: 0; margin-bottom: 8px; }
     <symbol id="i-duim" viewBox="0 0 24 24"><path d="M7.500 10.500 11.300 3.500a2.200 2.200 0 0 1 2.200 2.200V9.300h4.700a2 2 0 0 1 2 2.300l-1.200 7a2 2 0 0 1-2 1.700H7.500ZM7.500 10.500H4v9.800h3.500"/></symbol>
     <symbol id="i-duim-laag" viewBox="0 0 24 24"><path transform="rotate(180 12 12)" d="M7.500 10.500 11.300 3.500a2.200 2.200 0 0 1 2.200 2.200V9.300h4.700a2 2 0 0 1 2 2.300l-1.200 7a2 2 0 0 1-2 1.700H7.500ZM7.500 10.500H4v9.800h3.500"/></symbol>
     <symbol id="i-terug" viewBox="0 0 24 24"><path d="M9 5 4.500 9.500 9 14M4.500 9.500H15a5 5 0 0 1 0 10h-3.500"/></symbol>
+    <symbol id="i-slot" viewBox="0 0 24 24"><path d="M6.500 10.500h11a1.500 1.500 0 0 1 1.500 1.500v7a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 19v-7a1.500 1.500 0 0 1 1.500-1.500ZM8 10.500V7.500a4 4 0 0 1 8 0v3M12 14.500v2"/></symbol>
+    <symbol id="i-slot-open" viewBox="0 0 24 24"><path d="M6.500 10.500h11a1.500 1.500 0 0 1 1.500 1.500v7a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 19v-7a1.500 1.500 0 0 1 1.500-1.500ZM8 10.500V7a4 4 0 0 1 7.700-1.500"/></symbol>
+    <symbol id="i-ster" viewBox="0 0 24 24"><path d="m12 3.800 2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8Z"/></symbol>
   </svg>
 
   <nav class="menu" aria-label="Hoofdmenu">
@@ -416,12 +439,15 @@ legend { padding: 0; margin-bottom: 8px; }
           <input id="foto-maken" type="file" accept="image/*" capture="environment"></span>
           <label class="knop" for="foto">Foto kiezen</label>
           <input id="foto" type="file" accept="image/*">
+          <label id="knop-meer" class="knop" for="foto-meer">Meer foto's tegelijk</label>
           <button id="knop-foto-weg" class="knop tekst" type="button" hidden>Foto weghalen</button>
           <p class="hulp">Zet het hele kledingstuk op de foto. Daarna kun je de achtergrond weghalen en kreukels gladstrijken.</p>
         </div>
       </div>
       <button id="knop-rond" class="knop" type="button" data-actie="rond">Maak outfits met dit stuk</button>
+      <p id="wens-uitleg" class="hulp" hidden>Kies bij Foto kiezen je screenshot uit de webshop. Daarna trek je een kader om het kledingstuk.</p>
       <div id="foto-knoppen" class="knoppen" hidden>
+        <button id="knop-snijden" class="knop" type="button">Bijsnijden</button>
         <button id="knop-draaien" class="knop" type="button">Draaien</button>
         <button id="knop-achtergrond" class="knop knippen" type="button">Achtergrond weghalen</button>
         <button id="knop-strijken" class="knop knippen" type="button">Gladstrijken</button>
@@ -432,6 +458,7 @@ legend { padding: 0; margin-bottom: 8px; }
       <p class="hulp">Liever de foto van de winkel? Vul hieronder het merk en de naam in en <button id="knop-winkelfoto" class="link" type="button">zoek een winkelfoto</button>. Kopieer de foto en plak hem hier met Ctrl+V, of bewaar hem en klik op Foto kiezen.</p>
       <label class="veld" data-veld="naam"><span>Naam</span> <input name="naam" required maxlength="60" autocomplete="off" placeholder="Bijvoorbeeld: Levi's 501 blauw"></label>
       <fieldset data-veld="categorie"><legend>Categorie</legend><div id="keuze-categorie" class="keuzes"></div></fieldset>
+      <fieldset id="vak-soort"><legend>Wat is het?</legend><div id="keuze-soort" class="keuzes"></div><p class="hulp">Een pet stelt de app maar af en toe voor, en alleen als de kleur terugkomt in je outfit.</p></fieldset>
       <fieldset id="vak-altijd"><legend>Altijd om</legend><label class="vinkje"><input type="checkbox" name="altijd"> Draag ik altijd</label><p class="hulp">Bijvoorbeeld een ketting. Die staat dan vanzelf bij elke outfit, naast een muts of sjaal.</p></fieldset>
       <fieldset id="vak-kraag" data-veld="kraag"><legend>Kraag</legend><label class="vinkje"><input type="checkbox" name="kraag"> Deze top heeft een kraag</label></fieldset>
       <fieldset id="vak-hals" data-veld="hals"><legend>Hals</legend><div id="keuze-hals" class="keuzes"></div></fieldset>
@@ -446,9 +473,21 @@ legend { padding: 0; margin-bottom: 8px; }
       <p id="formulier-fout" class="melding" role="alert" hidden></p>
       <div class="acties">
         <button id="knop-opslaan" class="knop hoofd" type="submit">Opslaan</button>
+        <button id="knop-overslaan" class="knop" type="button">Overslaan</button>
         <button id="knop-verwijderen" class="knop gevaar" type="button">Verwijderen</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- Meer foto's tegelijk. Staat los van het formulier, want ook een lege kast gebruikt hem -->
+  <input id="foto-meer" type="file" accept="image/*" multiple hidden>
+
+  <!-- Een kader om het kledingstuk trekken -->
+  <dialog id="snijder" aria-labelledby="snijder-titel">
+    <header><h2 id="snijder-titel">Trek een kader</h2><button type="button" class="rond" data-sluit aria-label="Sluiten"><svg><use href="#i-kruis"/></svg></button></header>
+    <p class="hulp">Sleep schuin over het kledingstuk. Niet goed? Sleep gewoon opnieuw.</p>
+    <div id="snij-vlak"><img id="snij-beeld" alt="De foto die je bijsnijdt" draggable="false"><span id="snij-kader" hidden></span></div>
+    <div class="knoppen"><button id="snij-klaar" type="button" class="knop hoofd">Bijsnijden</button><button id="snij-heel" type="button" class="knop">Hele foto gebruiken</button></div>
   </dialog>
 
   <!-- Snel pasvorm en print invullen voor je hele kast -->
@@ -478,7 +517,7 @@ legend { padding: 0; margin-bottom: 8px; }
     <header><h2 id="plaats-titel">Waar ben je?</h2><button type="button" class="rond" data-sluit aria-label="Sluiten"><svg><use href="#i-kruis"/></svg></button></header>
     <button id="knop-locatie" class="knop hoofd breed" type="button"><svg><use href="#i-plek"/></svg>Gebruik mijn locatie</button>
     <form id="plaats-formulier" class="zoekrij">
-      <label class="veld">Of zoek een stad <input name="stad" required minlength="2" maxlength="60" autocomplete="off" placeholder="Bijvoorbeeld: Breda"></label>
+      <label class="veld">Of zoek een stad <input name="stad" required minlength="2" maxlength="60" autocomplete="off" placeholder="Bijvoorbeeld: Utrecht"></label>
       <button class="knop" type="submit">Zoek</button>
     </form>
     <p id="plaats-melding" class="hulp" role="status"></p>
@@ -495,11 +534,17 @@ legend { padding: 0; margin-bottom: 8px; }
     <section>
       <h3>Reservekopie</h3>
       <p class="hulp">Je kast staat alleen in deze browser. Bewaar af en toe een kopie. Daarmee zet je je kast ook over naar een ander apparaat.</p>
+      <p id="bewaar-status" class="hulp"></p>
       <div class="knoppen">
         <button class="knop" type="button" data-actie="kopie-maken">Kopie maken</button>
         <label class="knop" for="kopie-bestand">Kopie terugzetten</label>
         <input id="kopie-bestand" type="file" accept=".json,application/json">
       </div>
+    </section>
+    <section>
+      <h3>Delen met vrienden</h3>
+      <p class="hulp">Je vrienden krijgen een eigen, lege kast op hun eigen apparaat. Zij zien jouw kleding niet en jij die van hen niet. Op een iPhone moet de app op het beginscherm staan, anders kan Safari de kast na een week zonder gebruik wissen.</p>
+      <div class="knoppen"><button class="knop" type="button" data-actie="delen">Deel de app</button></div>
     </section>
     <section>
       <h3>Voorbeeldkleding</h3>
@@ -518,6 +563,7 @@ const CATEGORIEEN = ["top", "trui", "broek", "jas", "schoenen", "accessoire"];
 const MEERVOUD = { onderlaag: "Onderlagen", top: "Tops", trui: "Truien", broek: "Broeken", jas: "Jassen", schoenen: "Schoenen", accessoire: "Accessoires" };
 const WARMTES = ["dun", "normaal", "warm"]; // de volgorde telt: van koel naar warm
 const HALZEN = { rond: "Ronde hals", v: "V-hals", col: "Col", capuchon: "Capuchon", open: "Open (vest)" }; // van een trui
+const ACCESSOIRES = { pet: "Pet", muts: "Muts", sjaal: "Sjaal", anders: "Iets anders" };
 const PASVORMEN = ["strak", "normaal", "baggy"]; // van een top, trui of broek
 const PRINTS = ["veel", "weinig", "geen"];
 const GELEGENHEDEN = ["casual", "school", "sport", "netjes"];
@@ -588,6 +634,12 @@ const hoofdletter = (tekst) => tekst[0].toUpperCase() + tekst.slice(1);
 
 // Een accessoire dat je altijd draagt, zoals een ketting. Dat hoort vanzelf bij elke outfit en krijgt geen punten.
 const isVast = (stuk) => stuk.categorie === "accessoire" && stuk.altijd === true;
+
+// Wat voor accessoire is het? Bij oudere kleding staat dat er niet bij, dan kijkt de app naar de naam.
+const soortVan = (stuk) => stuk.categorie !== "accessoire" ? undefined : stuk.soort
+  ?? (/\b(pet|petje|cap|snapback)\b/i.test(stuk.naam) ? "pet" : /muts|beanie/i.test(stuk.naam) ? "muts" : /sjaal/i.test(stuk.naam) ? "sjaal" : undefined);
+// Een pet is een extraatje: de app zet hem er af en toe bij, en hij maakt geen andere outfit.
+const isPet = (stuk) => soortVan(stuk) === "pet";
 
 // Kraag en hals staan niet bij oudere kleding. Dan kijkt de app naar de naam. Undefined betekent: niet bekend.
 const kraagVan = (stuk) => stuk.categorie === "top" && (stuk.kraag ?? /overhemd|blouse|polo/i.test(stuk.naam));
@@ -1203,7 +1255,8 @@ const STANDAARD = {
   accessoire: ["pet", "rugtas", "muts"],
 };
 
-function vormVoor({ naam, categorie, warmte }) {
+function vormVoor({ naam, categorie, warmte, soort }) {
+  if (Object.hasOwn(VORMEN, soort ?? "")) return soort; // een pet, muts of sjaal
   const woord = Object.keys(WOORDEN[categorie]).find((w) => naam.toLowerCase().includes(w));
   return woord ? WOORDEN[categorie][woord] : STANDAARD[categorie][WARMTES.indexOf(warmte)];
 }
@@ -1479,7 +1532,7 @@ const Regels = (() => {
         if (schoenen && !schoenen.waterdicht) min(5, `${schoenen.naam}: niet waterdicht, dus pas op voor plassen.`);
       }
       if (isWinderig(weer) && jas) plus(`Het waait hard (${weer.wind} km/u). De jas houdt de wind tegen.`);
-      if (accessoire?.warmte === "warm") {
+      if (accessoire?.warmte === "warm" && !isPet(accessoire)) {
         if (voorJou(weer) > 12) min(12, `${accessoire.naam} is te warm voor vandaag.`);
         else if (voorJou(weer) < 7) plus(`${accessoire.naam} houdt je extra warm.`);
       } else if (voorJou(weer) < 3) min(4, "Met een muts of sjaal heb je het warmer.");
@@ -1565,21 +1618,32 @@ const Regels = (() => {
   // Welke vaste accessoires horen vanzelf bij een outfit?
   const vasteStukken = (kleding, gelegenheid) => kleding.filter((stuk) => isVast(stuk) && !stuk.inWas && stuk.gelegenheden.includes(gelegenheid));
 
-  // Herkent dezelfde outfit, met of zonder je vaste accessoires.
-  const sleutel = (outfit) => outfit.filter((stuk) => !isVast(stuk)).map((stuk) => stuk.id).sort((a, b) => a - b).join("-");
+  // Herkent dezelfde outfit, met of zonder je vaste accessoires of een pet.
+  const sleutel = (outfit) => outfit.filter((stuk) => !isVast(stuk) && !isPet(stuk)).map((stuk) => stuk.id).sort((a, b) => a - b).join("-");
+
+  // Past deze pet echt bij de outfit? Dan komt de kleur terug in iets anders dat je ziet, en wordt de score niet lager.
+  function petPast(pet, stukken, weer, gelegenheid) {
+    const { zichtbaar } = lagen(delen(stukken));
+    return zichtbaar.some((stuk) => [stuk.kleur, stuk.accent].includes(pet.kleur))
+      && beoordeel([...stukken, pet], weer, gelegenheid).punten >= beoordeel(stukken, weer, gelegenheid).punten;
+  }
+  const PETKANS = 0.1;
+
+  const HEKEL = 10; // zoveel punten kost een stuk dat je niet zo leuk vindt. Minder dan kleding die een stap te dun is
 
   // Geeft { outfits: [{ stukken, score, redenen }], mist: ["schoenen"] }
-  // "rond" is het id van een kledingstuk dat in elke outfit moet zitten.
+  // "rond" zijn de ids van kledingstukken die in elke outfit moeten zitten.
+  // "toeval" geeft een getal van 0 tot 1 en bepaalt of er een pet bij komt.
   // "vermijd" is een lijst sleutels van outfits die al getoond zijn.
-  function stelVoor({ kleding, weer, gelegenheid, gedragen = [], smaak = [], vermijd = [], rond, aantal = 1, vandaag = datumSleutel() }) {
+  function stelVoor({ kleding, weer, gelegenheid, gedragen = [], smaak = [], vermijd = [], rond = [], aantal = 1, vandaag = datumSleutel(), toeval = Math.random }) {
     const smaakpunten = leerSmaak(kleding, smaak);
     const gezien = (stuk) => vermijd.filter((s) => s.split("-").includes(String(stuk.id))).length;
     // Minder voorrang voor wat je pas droeg of net al zag, en voor een jas die niet tegen regen kan.
-    const extra = new Map(kleding.map((stuk) => [stuk, herhaalAftrek(stuk, gedragen, vandaag) + Math.min(3 * gezien(stuk), 12)
+    const extra = new Map(kleding.map((stuk) => [stuk, herhaalAftrek(stuk, gedragen, vandaag) + Math.min(3 * gezien(stuk), 12) + (stuk.nietLeuk ? HEKEL : 0)
       + (weer && isNat(weer) && stuk.categorie === "jas" && !stuk.waterdicht ? 20 : 0)]));
 
     // Zoekt bij elke trui de top die er het best onder past, of niets. Die zie je amper, dus herhalen telt daar minder.
-    const vastStuk = kleding.find((stuk) => stuk.id === rond);
+    const vastgezet = kleding.filter((stuk) => rond.includes(stuk.id)), vast = (categorie) => vastgezet.find((stuk) => stuk.categorie === categorie);
     const tops = kleding.filter((stuk) => stuk.categorie === "top"), bovenstukken = [...tops, ...kleding.filter((stuk) => stuk.categorie === "trui")];
     const gevoel = weer ? gevoelBij(weer, gelegenheid) : Infinity;
     const laagAftrek = (onder, top) => warmteAftrek(top, onder ? [onder] : [], weer, gelegenheid) + (onder
@@ -1587,18 +1651,18 @@ const Regels = (() => {
         + (onder.gelegenheden.includes(gelegenheid) ? 0 : 6) + (isFel(onder) ? 1 : 0) - (gevoel < LAAGJESWEER ? 5 : 0) - (kraagPast(onder, top) ? 3 : 0) - (onder.leuk ? 2 : 0)
       : gevoel < KOUD ? 3 : 0);
     const laagVoor = new Map(bovenstukken.map((top) => [top,
-      vastStuk?.categorie === "top" && top.categorie === "trui" ? vastStuk : [undefined, ...(top.categorie === "trui" ? tops.filter((onder) => onder.warmte !== "warm") : [])].reduce((a, b) => (laagAftrek(b, top) < laagAftrek(a, top) ? b : a))]));
+      top.categorie === "trui" && vast("top") ? vast("top") : [undefined, ...(top.categorie === "trui" ? tops.filter((onder) => onder.warmte !== "warm") : [])].reduce((a, b) => (laagAftrek(b, top) < laagAftrek(a, top) ? b : a))]));
     const los = new Map(kleding.map((stuk) => [stuk, extra.get(stuk) + warmteAftrek(stuk, [laagVoor.get(stuk)].filter(Boolean), weer, gelegenheid)]));
     // Alleen de beste paar per soort, anders worden het bij een volle kast te veel combinaties.
     const beste = (categorie, max, lijst = kleding.filter((stuk) => stuk.categorie === categorie)) => lijst
       .filter((stuk) => !isVast(stuk) && stuk.gelegenheden.includes(gelegenheid))
       .sort((a, b) => los.get(a) - smaakpunten([a]) - los.get(b) + smaakpunten([b])).slice(0, max);
     const keus = { top: beste("top", 8, bovenstukken), broek: beste("broek", 7), schoenen: beste("schoenen", 5), jas: beste("jas", 4), accessoire: beste("accessoire", 4) };
-    if (vastStuk) {
-      const bovenop = vastStuk.categorie === "top" && vastStuk.warmte !== "warm" ? keus.top.filter((stuk) => stuk.categorie === "trui") : []; // een shirt mag ook onder een trui
-      keus[vastStuk.categorie === "trui" ? "top" : vastStuk.categorie] = [vastStuk, ...bovenop];
-    }
-    const zonder = (categorie) => (vastStuk?.categorie === categorie ? [] : [null]);
+    keus.accessoire = keus.accessoire.filter((stuk) => !isPet(stuk)); // een pet komt er pas aan het eind bij
+    for (const categorie of ["broek", "schoenen", "jas", "accessoire"]) if (vast(categorie)) keus[categorie] = [vast(categorie)];
+    if (vast("trui")) keus.top = [vast("trui")];
+    else if (vast("top")) keus.top = [vast("top"), ...(vast("top").warmte === "warm" ? [] : keus.top.filter((stuk) => stuk.categorie === "trui"))]; // een shirt mag ook onder een trui
+    const zonder = (categorie) => (vast(categorie) ? [] : [null]);
     const mist = VERPLICHT.filter((categorie) => !keus[categorie].length);
     if (mist.length) return { outfits: [], mist };
 
@@ -1621,7 +1685,14 @@ const Regels = (() => {
         const rang = kandidaat.rang - zelfde(kandidaat);
         if (rang > besteRang) { besteRang = rang; besteIndex = i; }
       });
-      const [{ stukken, score, redenen }] = kandidaten.splice(besteIndex, 1);
+      let [{ stukken, score, redenen }] = kandidaten.splice(besteIndex, 1);
+      if (!delen(stukken).accessoire && toeval() < PETKANS) {
+        const petten = kleding.filter((stuk) => isPet(stuk) && !isVast(stuk) && !stuk.nietLeuk && stuk.gelegenheden.includes(gelegenheid) && petPast(stuk, stukken, weer, gelegenheid));
+        if (petten.length) {
+          stukken = [...stukken, petten[Math.floor(toeval() * petten.length)]];
+          ({ score, redenen } = beoordeel(stukken, weer, gelegenheid));
+        }
+      }
       outfits.push({ stukken: [...stukken, ...vasteStukken(kleding, gelegenheid)], score, redenen });
     }
     return { outfits, mist: [] };
@@ -1632,22 +1703,36 @@ const Regels = (() => {
   // Welk soort kledingstuk levert de meeste nieuwe outfits op? Hij doet alsof je het koopt en telt wat er dan bij je kast past.
   // Kleuren die je al hebt in dat soort slaat hij over, want dat geeft geen nieuwe look. Jassen staan bij watOntbreekt.
   // shortcut: telt alle combinaties één voor één. Bij honderden stukken per soort wordt dat traag, neem dan een steekproef.
+  const ERBIJ = { top: [["broek"], ["schoenen"]], trui: [["broek"], ["schoenen"]], broek: [["top", "trui"], ["schoenen"]], schoenen: [["top", "trui"], ["broek"]] };
+
+  // Telt welke goede outfits een nieuw kledingstuk geeft met wat je hebt. Wat je niet zo leuk vindt, telt niet mee.
+  function telOutfits(stuk, kleding, gelegenheid, smaakpunten) {
+    const van = (soorten) => kleding.filter((ander) => ander !== stuk && soorten.includes(ander.categorie) && !ander.nietLeuk && ander.gelegenheden.includes(gelegenheid));
+    const [eerste, tweede] = ERBIJ[stuk.categorie].map(van);
+    let aantal = 0, som = 0, beste = null;
+    for (const a of eerste) for (const b of tweede) {
+      const outfit = [stuk, a, b], { score, punten } = beoordeel(outfit, null, gelegenheid), smaakt = smaakpunten(outfit);
+      if (score < 85 || smaakt < -4) continue; // één keer weggeveegd zegt nog te weinig
+      aantal++;
+      som += smaakt;
+      if (!beste || punten + smaakt > beste.punten) beste = { punten: punten + smaakt, outfit };
+    }
+    return { stuk, aantal, som, outfit: beste?.outfit };
+  }
+
+  // Hoeveel nieuwe outfits geeft iets van je verlanglijst, bij de gelegenheid waar het het meest oplevert? Null bij een jas of accessoire: die maken geen nieuwe outfit.
+  function wensTelling(stuk, kleding, smaak = []) {
+    if (!ERBIJ[stuk.categorie]) return null;
+    const smaakpunten = leerSmaak([...kleding, stuk], smaak);
+    return stuk.gelegenheden.map((gelegenheid) => ({ gelegenheid, aantal: telOutfits(stuk, kleding, gelegenheid, smaakpunten).aantal })).reduce((a, b) => (b.aantal > a.aantal ? b : a));
+  }
+
   function koopTips(kleding, gelegenheid, smaak = []) {
-    const passend = kleding.filter((stuk) => !isVast(stuk) && stuk.gelegenheden.includes(gelegenheid)), smaakpunten = leerSmaak(kleding, smaak);
-    const van = (...soorten) => passend.filter((stuk) => soorten.includes(stuk.categorie));
-    const soorten = [["top", van("broek"), van("schoenen")], ["trui", van("broek"), van("schoenen")], ["broek", van("top", "trui"), van("schoenen")], ["schoenen", van("top", "trui"), van("broek")]];
-    return soorten.map(([categorie, eerste, tweede]) => {
-      const kleuren = Object.keys(KLEUREN).filter((kleur) => !van(categorie).some((stuk) => stuk.kleur === kleur)).map((kleur) => {
+    const smaakpunten = leerSmaak(kleding, smaak);
+    return Object.keys(ERBIJ).map((categorie) => {
+      const kleuren = Object.keys(KLEUREN).filter((kleur) => !kleding.some((stuk) => stuk.categorie === categorie && stuk.kleur === kleur && stuk.gelegenheden.includes(gelegenheid))).map((kleur) => {
         const stuk = { id: 0, naam: `${hoofdletter(categorie === "top" ? kleur : VERBOGEN[kleur] ?? kleur)} ${{ top: gelegenheid === "netjes" ? "overhemd" : "shirt" }[categorie] ?? categorie}`, categorie, kleur, warmte: "normaal", waterdicht: false, gelegenheden: [gelegenheid], foto: null };
-        let aantal = 0, som = 0, beste = null;
-        for (const a of eerste) for (const b of tweede) {
-          const outfit = [stuk, a, b], { score, punten } = beoordeel(outfit, null, gelegenheid), smaakt = smaakpunten(outfit);
-          if (score < 85 || smaakt < -4) continue; // één keer weggeveegd zegt nog te weinig
-          aantal++;
-          som += smaakt;
-          if (!beste || punten + smaakt > beste.punten) beste = { punten: punten + smaakt, outfit };
-        }
-        return { stuk, aantal, som, outfit: beste?.outfit };
+        return telOutfits(stuk, kleding, gelegenheid, smaakpunten);
       }).filter((tip) => tip.aantal).sort((a, b) => b.aantal - a.aantal || b.som - a.som);
       const [tip] = kleuren;
       return tip && { ...tip, ookGoed: kleuren.slice(1).filter((ander) => ander.aantal >= tip.aantal * 0.9).slice(0, 2).map((ander) => ander.stuk.kleur) };
@@ -1673,7 +1758,7 @@ const Regels = (() => {
     return [...uit.values()].sort((a, b) => b.voor.length - a.voor.length);
   }
 
-  return { koopTips, watOntbreekt, mist: watMist, delen, vasteStukken, beoordeel, stelVoor, warmteVerschil, leerAanpassing, sleutel, kleurenPassen, isNat, isWinderig };
+  return { petPast, wensTelling, koopTips, watOntbreekt, mist: watMist, delen, vasteStukken, beoordeel, stelVoor, warmteVerschil, leerAanpassing, sleutel, kleurenPassen, isNat, isWinderig };
 })();
 </script>
   <script>
@@ -1731,7 +1816,7 @@ const kaartje = (stuk, actie) => `
   <button type="button" class="item ${stuk.inWas ? "in-was" : ""}" data-actie="${actie}" data-id="${stuk.id}">
     <span class="beeld">${plaatje(stuk)}</span>
     <span class="naam">${veilig(stuk.naam)}</span>
-    <span class="details">${[kleurTekst(stuk), !isVast(stuk) && stuk.categorie !== "schoenen" && stuk.warmte, isVast(stuk) && "draag je altijd", ...pasvormTekst(stuk), stuk.waterdicht && "waterdicht", stuk.inWas && `<b>in de was tot ${mooieDatum(dagenLater(stuk.inWas, WASDAGEN), { weekday: "long" })}</b>`].filter(Boolean).join(", ")}</span>
+    <span class="details">${[kleurTekst(stuk), !isVast(stuk) && !isPet(stuk) && stuk.categorie !== "schoenen" && stuk.warmte, isVast(stuk) && "draag je altijd", stuk.wens && "<b>op je verlanglijst</b>", ...pasvormTekst(stuk), stuk.waterdicht && "waterdicht", stuk.inWas && `<b>in de was tot ${mooieDatum(dagenLater(stuk.inWas, WASDAGEN), { weekday: "long" })}</b>`].filter(Boolean).join(", ")}</span>
   </button>`;
 
 const chips = (actie, waarden, gekozen, label) => `<div class="chips" role="group" aria-label="${label}">${waarden.map(([waarde, tekst]) =>
@@ -1799,8 +1884,8 @@ function weerInWoorden() {
 
 // ---------- Schermen ----------
 
-const LEGE_KAST = () => leeg("Je kast is nog leeg", "Voeg je eerste kledingstuk toe, of begin met voorbeeldkleding om alles uit te proberen.</p><p class=\"hulp\">Had je hier al kleding? Je kast hoort bij één browser op één apparaat. Kijk dan of je de app eerder in een andere browser, op een ander apparaat of als bestand op je computer opende.",
-  `<div class="knoppen">${knop("Voorbeeldkleding toevoegen", "voorbeelden", "hoofd")}${knop("Zelf toevoegen", "nieuw")}</div>`);
+const LEGE_KAST = () => leeg("Je kast is nog leeg", "Voeg je eerste kledingstuk toe, of begin met voorbeeldkleding om alles uit te proberen. Je hebt geen account nodig. Je kleding en foto's blijven op dit apparaat, niemand anders ziet ze.</p><p class=\"hulp\">Had je hier al kleding? Je kast hoort bij één browser op één apparaat. Kijk dan of je de app eerder in een andere browser, op een ander apparaat of als bestand op je computer opende.",
+  `<div class="knoppen">${knop("Voorbeeldkleding toevoegen", "voorbeelden", "hoofd")}${knop("Zelf toevoegen", "nieuw")}<label class="knop" for="foto-meer">Meer foto's tegelijk</label><label class="knop" for="kopie-bestand">Kopie terugzetten</label></div>`);
 
 // Lukt het openen niet, zeg dan nooit dat de kast leeg is.
 const KAST_DICHT = () => leeg("Je kast kan nu niet open", "Dat betekent niet dat je kleding weg is. Sluit alle andere tabbladen en vensters met de app en probeer het opnieuw. Wis geen browsergegevens, want daarmee wis je ook je kast.", knop("Opnieuw proberen", "kast-openen", "hoofd"));
@@ -1837,6 +1922,7 @@ const Schermen = {
     return `
       <header class="kop"><h1>${groet}</h1><button type="button" class="avatar" data-actie="instellingen" aria-label="Instellingen">${app.voornaam ? veilig(app.voornaam[0].toUpperCase()) : icoon("filter")}</button></header>
       ${app.kleding.length ? "" : LEGE_KAST()}
+      ${kopieNodig() ? `<div class="herinner"><p><b>Maak een kopie van je kast</b> ${Instellingen.lees("kopie") ? `Je laatste kopie is van ${mooieDatum(Instellingen.lees("kopie"))}.` : "Je kast staat alleen in deze browser."} Raakt die leeg, dan zet je met een kopie alles zo terug.</p><div class="knoppen">${knop("Kopie maken", "kopie-maken", "hoofd")}${knop("Later", "kopie-later")}</div></div>` : ""}
       <div class="thuis">
         <section class="tegels" aria-label="Wat wil je doen?">
           ${tegel("Outfitsuggestie", "#outfit", `<img src="${tekening({ naam: "blazer", categorie: "jas", kleur: "blauw", warmte: "normaal" })}" alt="">`, "groot")}
@@ -1867,7 +1953,7 @@ const Schermen = {
     const f = app.filters, zonderHals = app.kleding.filter((stuk) => stuk.categorie === "trui" && !halsVan(stuk)), zonderPasvorm = app.kleding.filter(mistPasvorm).length;
     const keuze = (naam, waarden, label = hoofdletter(naam)) => `<label>${label}<select id="filter-${naam}" data-filter="${naam}"><option value="">Alles</option>${waarden.map((w) => `<option value="${w}" ${f[naam] === w ? "selected" : ""}>${hoofdletter(w)}</option>`).join("")}</select></label>`;
     return `
-      <header class="kop"><h1>Kledingkast</h1></header>
+      <header class="kop"><h1>Kledingkast</h1><a class="knop" href="#wensen">${icoon("ster")}Verlanglijst</a></header>
       <label class="zoek">${icoon("zoek")}<input id="zoek" type="search" placeholder="Zoek in je kast" aria-label="Zoek in je kast" value="${veilig(f.zoek)}"></label>
       ${chips("categorie", [["", "Alles"], ...CATEGORIEEN.map((c) => [c, MEERVOUD[c]])], f.categorie, "Categorie")}
       <div class="filters">${keuze("kleur", Object.keys(KLEUREN))}${keuze("warmte", WARMTES)}${keuze("gelegenheid", GELEGENHEDEN)}${keuze("waterdicht", ["ja", "nee"])}${keuze("was", ["ja", "nee"], "In de was")}</div>
@@ -1891,7 +1977,7 @@ const Schermen = {
     const totaal = app.kleding.length;
     return `
       <div class="regel"><p id="aantal" role="status">${!zichtbaar.length ? "Niets gevonden met deze filters." : gefilterd ? `${zichtbaar.length} van ${totaal} kledingstukken` : totaal === 1 ? "1 kledingstuk" : `${totaal} kledingstukken`}</p><span class="knoppen">${app.kleding.some((stuk) => stuk.inWas) ? knop("Alles is weer schoon", "alles-schoon", "tekst") : ""}${gefilterd ? knop("Filters wissen", "filters-wissen", "tekst") : ""}</span></div>
-      <div class="rooster" id="kast">${zichtbaar.map((stuk) => `<div class="vak">${kaartje(stuk, "bewerk")}<button type="button" class="rond was" data-actie="was" data-id="${stuk.id}" aria-pressed="${Boolean(stuk.inWas)}" aria-label="${veilig(stuk.naam)} in de was" title="In de was">${icoon("was")}</button>${isVast(stuk) ? "" : `<button type="button" class="rond hart" data-actie="leuk" data-id="${stuk.id}" aria-pressed="${stuk.leuk === true}" aria-label="${veilig(stuk.naam)} is een lievelingsstuk" title="Vaker voorstellen">${icoon("hart")}</button>`}</div>`).join("")}</div>`;
+      <div class="rooster" id="kast">${zichtbaar.map((stuk) => `<div class="vak">${kaartje(stuk, "bewerk")}<button type="button" class="rond was" data-actie="was" data-id="${stuk.id}" aria-pressed="${Boolean(stuk.inWas)}" aria-label="${veilig(stuk.naam)} in de was" title="In de was">${icoon("was")}</button>${isVast(stuk) ? "" : `<button type="button" class="rond hart" data-actie="leuk" data-id="${stuk.id}" aria-pressed="${stuk.leuk === true}" aria-label="${veilig(stuk.naam)} is een lievelingsstuk" title="Vaker voorstellen">${icoon("hart")}</button><button type="button" class="rond duim" data-actie="niet-leuk" data-id="${stuk.id}" aria-pressed="${stuk.nietLeuk === true}" aria-label="${veilig(stuk.naam)} vind ik niet zo leuk" title="Minder voorstellen">${icoon("duim-laag")}</button>`}</div>`).join("")}</div>`;
   },
 
   outfit() {
@@ -1901,10 +1987,12 @@ const Schermen = {
     const stukken = app.outfit, delen = Regels.delen(stukken);
     const { score, redenen } = Regels.beoordeel(stukken, app.weerVoorRegels(), app.gelegenheid);
     const oordeel = !stukken.length ? "Kies je eerste kledingstuk" : score >= 85 ? "Sterke combinatie" : score >= 65 ? "Prima combinatie" : "Dit kan beter";
-    const isFavoriet = app.vindFavoriet(stukken), vandaag = app.gedragenOp(datumSleutel());
+    const isFavoriet = app.vindFavoriet(stukken), vandaag = app.gedragenOp(app.invulDag ?? datumSleutel());
+    const wensen = stukken.filter((stuk) => stuk.wens), vastgezet = stukken.some((stuk) => app.slot.has(stuk.id));
     const swipen = location.hash !== "#samenstellen" && !Regels.mist(stukken).length;
     const draagtDit = stukken.length > 0 && zelfdeStukken(vandaag, stukken);
     return `${kop}
+      ${app.invulDag ? `<div class="vraag"><p><b>${dagNaam(app.invulDag)} invullen</b> Kies hieronder wat je toen aanhad.</p>${knop("Stoppen", "naar-dagboek")}</div>` : ""}
       <div class="outfit">
         <div class="links"><div class="podium ${swipen ? "swipen" : ""}">${stukken.length ? collage(stukken) : `<p>Kies hiernaast of hieronder wat je aan wilt.</p>`}
           <button type="button" class="rond hart" data-actie="favoriet" aria-pressed="${Boolean(isFavoriet)}" aria-label="Bewaren als favoriet" ${stukken.length ? "" : "disabled"}>${icoon("hart")}</button>${swipen ? STEMPELS : ""}</div>
@@ -1912,11 +2000,14 @@ const Schermen = {
         <div class="uitleg">
           <div class="oordeel"><span class="score" style="--score:${score}"><b>${score}</b></span><div><h2>${oordeel}</h2><p>${weerInWoorden()}</p></div></div>
           ${weerAlarm()}
-          <div class="knoppen">${knop(draagtDit ? `${icoon("vink")}Je draagt dit vandaag` : "Dit draag ik vandaag", "draag", "hoofd", `aria-pressed="${draagtDit}" ${stukken.length ? "" : "disabled"}`)}${knop(`${icoon("ververs")}Andere outfit`, "andere")}</div>
+          <div class="knoppen">${knop(app.invulDag ? `Dit droeg ik op ${mooieDatum(app.invulDag, { weekday: "long" })}` : draagtDit ? `${icoon("vink")}Je draagt dit vandaag` : "Dit draag ik vandaag", "draag", "hoofd", `aria-pressed="${draagtDit}" ${stukken.length && !wensen.length ? "" : "disabled"}`)}${knop(`${icoon("ververs")}${vastgezet ? "Rest wisselen" : "Andere outfit"}`, "andere")}</div>
+          ${wensen.length ? `<p class="hulp">${veilig(opsomming(wensen.map((stuk) => stuk.naam)))} staat nog op je verlanglijst.</p>` : ""}
           <ul class="redenen">${redenen.map((reden) => `<li class="${reden.goed ? "" : "min"}">${icoon(reden.goed ? "vink" : "let-op")}${veilig(reden.tekst)}</li>`).join("")}</ul>
+          ${stukken.length ? `<p class="hulp">Zet met het slotje vast wat je wilt houden. De app wisselt dan alleen de rest.</p>` : ""}
           <div class="stukken">${[...(delen.onderlaag ? ["onderlaag"] : []), ...CATEGORIEEN].map((categorie) => {
             const stuk = delen[categorie];
-            return `<button type="button" data-actie="wissel" data-id="${categorie}"><span class="beeld">${stuk ? plaatje(stuk) : icoon("plus")}</span><span><b>${stuk ? veilig(stuk.naam) : hoofdletter(categorie) + " kiezen"}</b>${stuk ? hoofdletter(categorie) + (categorie === "top" && delen.trui ? ", onder je trui" : "") : categorie === "top" && delen.trui ? "Draag je onder je trui" : "Nog niets gekozen"}</span>${icoon("wissel")}</button>`;
+            const slot = stuk && categorie !== "onderlaag" ? `<button type="button" class="rond slot" data-actie="slot" data-id="${stuk.id}" aria-pressed="${app.slot.has(stuk.id)}" aria-label="${veilig(stuk.naam)} vastzetten" title="Vastzetten">${icoon(app.slot.has(stuk.id) ? "slot" : "slot-open")}</button>` : "";
+            return `<div class="rij"><button type="button" data-actie="wissel" data-id="${categorie}"><span class="beeld">${stuk ? plaatje(stuk) : icoon("plus")}</span><span><b>${stuk ? veilig(stuk.naam) : hoofdletter(categorie) + " kiezen"}</b>${stuk ? hoofdletter(categorie) + (categorie === "top" && delen.trui ? ", onder je trui" : "") : categorie === "top" && delen.trui ? "Draag je onder je trui" : "Nog niets gekozen"}</span>${icoon("wissel")}</button>${slot}</div>`;
           }).join("")}${app.kleding.filter((stuk) => isVast(stuk) && (stukken.includes(stuk) || (!stuk.inWas && stuk.gelegenheden.includes(app.gelegenheid)))).map((stuk) => {
             const aan = stukken.includes(stuk);
             return `<button type="button" class="${aan ? "" : "weggelaten"}" data-actie="vast" data-id="${stuk.id}" aria-pressed="${aan}"><span class="beeld">${plaatje(stuk)}</span><span><b>${veilig(stuk.naam)}</b>${aan ? "Draag je altijd, tik om weg te laten" : "Weggelaten, tik om toe te voegen"}</span>${icoon(aan ? "vink" : "plus")}</button>`;
@@ -1942,12 +2033,12 @@ const Schermen = {
   // Outfits met één kledingstuk dat je zelf kiest
   rond() {
     if (!app.kleding.length) return `<header class="kop"><h1>Rond één stuk</h1></header>${LEGE_KAST()}`;
-    const stuk = app.kleding.find((ander) => ander.id === app.rond.id);
+    const stuk = vindStuk(app.rond.id ?? 0);
     const kies = knop(stuk ? "Ander stuk kiezen" : "Kies een kledingstuk", "rond-kiezen", stuk ? "" : "hoofd");
     if (!stuk) return `<header class="kop"><h1>Rond één stuk</h1></header>${leeg("Waar wil je omheen bouwen?", "Kies een kledingstuk dat je aan wilt. De app maakt er outfits mee.", kies)}`;
     const { outfits, mist } = app.rond;
     return `<header class="kop"><h1>Rond één stuk</h1></header>
-      <div class="gekozen"><span class="beeld">${plaatje(stuk)}</span><div><h2>${veilig(stuk.naam)}</h2>${stuk.inWas ? "<p>Zit nu in de was</p>" : ""}${kies}</div></div>
+      <div class="gekozen"><span class="beeld">${plaatje(stuk)}</span><div><h2>${veilig(stuk.naam)}</h2>${stuk.inWas ? "<p>Zit nu in de was</p>" : stuk.wens ? "<p>Staat op je verlanglijst</p>" : ""}${kies}</div></div>
       ${chips("gelegenheid", GELEGENHEDEN.filter((g) => stuk.gelegenheden.includes(g)).map((g) => [g, hoofdletter(g)]), app.gelegenheid, "Gelegenheid")}
       ${outfits.length ? `<p class="hulp">Gekozen voor het weer van vandaag. Tik op een outfit om hem te openen.</p><div class="rooster breed">${outfits.map(({ stukken, score }, i) => `<button type="button" class="look" data-actie="open-rond" data-id="${i}" aria-label="Bekijk outfit: ${veilig(opsomming(stukken.map((s) => s.naam)))}">${collage(stukken)}<span class="punten">${score} punten</span></button>`).join("")}</div>
         <div class="knoppen meer">${knop(`${icoon("ververs")}Andere outfits`, "rond-meer")}</div>`
@@ -1958,7 +2049,7 @@ const Schermen = {
   kopen() {
     if (!app.kleding.length) return `<header class="kop"><h1>Slim kopen</h1></header>${LEGE_KAST()}`;
     const gaten = Regels.watOntbreekt(app.kleding), tips = koopTips();
-    return `<header class="kop"><h1>Slim kopen</h1></header>
+    return `<header class="kop"><h1>Slim kopen</h1><a class="knop" href="#wensen">${icoon("ster")}Verlanglijst</a></header>
       ${kopje("Dit mist nog in je kast")}
       ${gaten.length ? `<ul class="gaten">${gaten.map(({ wat, waarom, voor, stuk }) => `<li><span class="beeld">${plaatje(stuk)}</span><div><b>${wat}</b><p>${waarom} Je hebt dit nog niet voor ${opsomming(voor)}.</p></div></li>`).join("")}</ul>` : `<p class="hulp gaten">Niets. Je hebt voor elke gelegenheid en elk weer iets om aan te trekken.</p>`}
       ${kopje("Dit geeft de meeste nieuwe outfits")}
@@ -1966,6 +2057,19 @@ const Schermen = {
       ${tips.length ? `<div class="rooster breed">${tips.map(({ stuk, aantal, outfit, ookGoed }, i) => `<article class="kaart tip"><div class="look">${collage(outfit)}</div><div><b>${i + 1}. ${stuk.naam}</b><p>${aantal === 1 ? "1 nieuwe outfit" : `${aantal} nieuwe outfits`} met wat je al hebt.${ookGoed.length ? ` Ook goed: ${opsomming(ookGoed)}.` : ""}</p></div></article>`).join("")}</div>
         <p class="hulp">De app doet alsof je het koopt en telt welke combinaties dan goed samengaan. Kleuren die je al hebt slaat hij over. Het plaatje is een voorbeeld met jouw kleding.</p>`
       : `<p class="hulp">Vul eerst aan wat er mist voor ${app.gelegenheid}. Daarna kan de app combinaties tellen.</p>`}`;
+  },
+
+  // Kleding die je nog niet hebt, maar al wel in je outfits kunt proberen
+  wensen() {
+    const kaart = (stuk) => {
+      const telling = Regels.wensTelling(stuk, app.kleding, app.smaak), dubbel = app.kleding.filter((ander) => ander.categorie === stuk.categorie && ander.kleur === stuk.kleur).length;
+      return `<article class="kaart wens">${kaartje(stuk, "bewerk")}<p>${!telling ? "" : telling.aantal ? `Geeft ${telling.aantal === 1 ? "1 nieuwe outfit" : `${telling.aantal} nieuwe outfits`} voor ${telling.gelegenheid}. ` : "Past nog niet goed bij je kast. "}${dubbel ? `Je hebt al ${dubbel === 1 ? "iets" : `${dubbel} stuks`} in ${stuk.kleur} bij ${MEERVOUD[stuk.categorie].toLowerCase()}.` : ""}</p>
+        <div class="knoppen">${isVast(stuk) ? "" : knop("Outfits bekijken", "rond", "", `data-id="${stuk.id}"`)}${knop("Gekocht", "gekocht", "", `data-id="${stuk.id}"`)}</div></article>`;
+    };
+    const nieuw = knop(`${icoon("plus")}Toevoegen`, "wens-nieuw", "hoofd");
+    return `<header class="kop"><h1>Verlanglijst</h1>${app.wensen.length ? nieuw : ""}</header>
+      ${app.wensen.length ? `<div class="rooster breed">${app.wensen.map(kaart).join("")}</div>`
+      : leeg("Nog niets op je lijst", "Iets leuks gezien in een webshop? Maak een screenshot en zet het hier neer. Je ziet dan eerst welke outfits je ermee kunt maken.", nieuw)}`;
   },
 
   bewaard() {
@@ -1980,10 +2084,15 @@ const Schermen = {
     const dagen = [...app.gedragen].sort((a, b) => b.datum.localeCompare(a.datum)).map((dag) => ({ ...dag, stukken: app.zoekStukken(dag.stukken) })).filter((dag) => dag.stukken.length || dag.foto);
     const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
     return `<header class="kop"><h1>Dagboek</h1><a class="knop" href="#bewaard">${icoon("hart")}Favorieten</a></header>
-      <ol class="week">${week.map((d) => `<li class="${app.gedragenOp(datumSleutel(d)).length ? "vol" : ""}"><span>${mooieDatum(d, { weekday: "short" })}</span><b>${d.getDate()}</b></li>`).join("")}</ol>
+      <ol class="week">${week.map((d) => {
+        const datum = datumSleutel(d), inhoud = `<span>${mooieDatum(d, { weekday: "short" })}</span><b>${d.getDate()}</b>`;
+        return dagen.some((dag) => dag.datum === datum) ? `<li class="vol">${inhoud}</li>` : datum === datumSleutel() ? `<li>${inhoud}</li>`
+          : `<li><button type="button" data-actie="dag-invullen" data-id="${datum}" aria-label="${dagNaam(datum)} invullen">${inhoud}${icoon("plus")}</button></li>`;
+      }).join("")}</ol>
+      ${app.kleding.length ? `<div class="zoekrij achteraf"><label class="veld">Dag vergeten? <input type="date" id="achteraf-dag" min="2020-01-01" max="${dagenLater(datumSleutel(), -1)}" value="${dagenLater(datumSleutel(), -1)}"></label>${knop("Invullen", "dag-invullen")}</div>` : ""}
       ${app.aanpassing() ? `<p class="geleerd">${app.aanpassing() < 0 ? "Je had het eerder koud. De app kiest daarom warmere kleding." : "Je had het eerder warm. De app kiest daarom dunnere kleding."}</p>` : ""}
       ${dagen.length ? `<p class="hulp dagtip">Zet bij elke dag een foto van jezelf in je outfit. Je foto blijft op dit apparaat en gaat mee als je een kopie maakt.</p>` : ""}
-      ${dagen.length ? `<div class="rooster breed">${dagen.map((dag) => `<article class="kaart"><div class="look ${dag.foto ? "met-foto" : ""}">${dag.foto ? `<button type="button" class="dagfoto" data-actie="dagfoto" data-id="${dag.datum}" aria-label="Bekijk je foto van ${dagNaam(dag.datum).toLowerCase()}"><img src="${dagfotoVan(dag.datum)}" alt="Jij in je outfit"></button>` : ""}${dag.stukken.length ? collage(dag.stukken) : ""}</div><div><b>${dagNaam(dag.datum)}</b><p>${dag.stukken.length ? veilig(opsomming(dag.stukken.map((stuk) => stuk.naam))) : "Deze kleding zit niet meer in je kast"}</p></div><button type="button" class="rond" data-actie="dag-weg" data-id="${dag.datum}" aria-label="Deze dag verwijderen">${icoon("kruis")}</button>${dag.foto ? "" : `<div class="knoppen fotoknoppen"><span class="camera">${knop("Spiegelfoto maken", "dagfoto-maken", "", `data-id="${dag.datum}"`)}</span>${knop("Foto kiezen", "dagfoto-kiezen", "", `data-id="${dag.datum}"`)}</div>`}${vraagOordeel(dag)}</article>`).join("")}</div>`
+      ${dagen.length ? `<div class="rooster breed">${dagen.map((dag) => `<article class="kaart"><div class="look ${dag.foto ? "met-foto" : ""}">${dag.foto ? `<button type="button" class="dagfoto" data-actie="dagfoto" data-id="${dag.datum}" aria-label="Bekijk je foto van ${dagNaam(dag.datum).toLowerCase()}"><img src="${dagfotoVan(dag.datum)}" alt="Jij in je outfit"></button>` : ""}${dag.stukken.length ? collage(dag.stukken) : ""}</div><div><b>${dagNaam(dag.datum)}</b><p>${dag.stukken.length ? veilig(opsomming(dag.stukken.map((stuk) => stuk.naam))) : "Deze kleding zit niet meer in je kast"}</p></div><button type="button" class="rond" data-actie="dag-weg" data-id="${dag.datum}" aria-label="Deze dag verwijderen">${icoon("kruis")}</button>${dag.foto ? "" : `<div class="knoppen fotoknoppen"><span class="camera">${knop("Spiegelfoto maken", "dagfoto-maken", "", `data-id="${dag.datum}"`)}</span>${knop("Foto kiezen", "dagfoto-kiezen", "", `data-id="${dag.datum}"`)}</div>`}${dag.achteraf ? "" : vraagOordeel(dag)}</article>`).join("")}</div>`
       : leeg("Je dagboek is nog leeg", "Kies bij een outfit “Dit draag ik vandaag”. De app stelt die kleding de dagen erna minder snel voor.", '<a class="knop hoofd" href="#outfit">Naar je outfit</a>')}`;
   },
 
@@ -2009,6 +2118,7 @@ const Schermen = {
       <div class="cijfers"><p><b>${app.kleding.length}</b>in je kast</p><p><b>${gedragen.length}</b>al gedragen</p><p><b>${app.gedragen.length}</b>${app.gedragen.length === 1 ? "dag" : "dagen"} in je dagboek</p></div>
       <div class="tweeluik"><section>${kopje("Wat hangt er in je kast?")}${balken(CATEGORIEEN.map((c) => [MEERVOUD[c], app.kleding.filter((stuk) => stuk.categorie === c).length]))}</section>
       <section>${kopje("Meest gedragen")}${gedragen.length ? balken(gedragen.slice(0, 5).map((rij) => [rij.stuk.naam, rij.keer])) : "<p class='hulp'>Nog niets gedragen. Kies bij een outfit “Dit draag ik vandaag”.</p>"}</section></div>
+      ${app.kleding.some((stuk) => stuk.nietLeuk) ? kopje("Vind je niet zo leuk") + `<p class="hulp dagtip">Draag je dit nooit meer? Dan kun je het verkopen of weggeven.</p><div class="rooster">${app.kleding.filter((stuk) => stuk.nietLeuk).map((stuk) => kaartje(stuk, "bewerk")).join("")}</div>` : ""}
       ${nooit.length ? kopje("Nog nooit gedragen") + `<div class="rooster">${nooit.map((stuk) => kaartje(stuk, "bewerk")).join("")}</div>` : ""}`;
   },
 };
@@ -2031,6 +2141,62 @@ async function probeer(actie, uitleg, toon = meld) {
   }
 }
 
+// Laat je een kader trekken op een foto of screenshot. Geeft het stuk binnen het kader, de hele foto, of null als je sluit.
+const Snijder = (() => {
+  const venster = vind("snijder"), beeld = vind("snij-beeld"), vlak = vind("snij-vlak"), kader = vind("snij-kader");
+  let hoek = null, deel = null, klaar = null; // deel: { x, y, b, h } van 0 tot 1
+
+  const plek = (gebeurtenis) => {
+    const rand = vlak.getBoundingClientRect(), binnen = (getal) => Math.max(0, Math.min(1, getal));
+    return { x: binnen((gebeurtenis.clientX - rand.left) / rand.width), y: binnen((gebeurtenis.clientY - rand.top) / rand.height) };
+  };
+  function zetDeel(nieuw) {
+    deel = nieuw;
+    kader.hidden = !deel;
+    vind("snij-klaar").disabled = !deel || deel.b < 0.03 || deel.h < 0.03;
+    if (deel) Object.assign(kader.style, { left: `${deel.x * 100}%`, top: `${deel.y * 100}%`, width: `${deel.b * 100}%`, height: `${deel.h * 100}%` });
+  }
+  vlak.addEventListener("pointerdown", (gebeurtenis) => {
+    if (!gebeurtenis.isPrimary) return;
+    vlak.setPointerCapture(gebeurtenis.pointerId);
+    hoek = plek(gebeurtenis);
+    zetDeel(null);
+  });
+  vlak.addEventListener("pointermove", (gebeurtenis) => {
+    if (!hoek || !gebeurtenis.isPrimary) return;
+    const punt = plek(gebeurtenis);
+    zetDeel({ x: Math.min(hoek.x, punt.x), y: Math.min(hoek.y, punt.y), b: Math.abs(hoek.x - punt.x), h: Math.abs(hoek.y - punt.y) });
+  });
+  for (const soort of ["pointerup", "pointercancel"]) vlak.addEventListener(soort, () => { hoek = null; });
+
+  async function snij(foto, { x, y, b, h }) {
+    const bron = await createImageBitmap(foto), soort = foto.type === "image/webp" ? "image/webp" : "image/jpeg"; // webp heeft misschien geen achtergrond meer
+    const doek = maakDoek(Math.max(1, Math.round(b * bron.width)), Math.max(1, Math.round(h * bron.height))), pen = doek.getContext("2d");
+    if (soort === "image/jpeg") { pen.fillStyle = "#fff"; pen.fillRect(0, 0, doek.width, doek.height); }
+    pen.drawImage(bron, -Math.round(x * bron.width), -Math.round(y * bron.height));
+    bron.close();
+    return doekNaarFoto(doek, soort);
+  }
+
+  const sluit = (uitkomst) => { const af = klaar; klaar = null; if (venster.open) venster.close(); af?.(uitkomst); };
+  vind("snij-heel").addEventListener("click", () => sluit("heel"));
+  vind("snij-klaar").addEventListener("click", () => sluit(deel));
+  venster.addEventListener("close", () => sluit(null));
+
+  return {
+    async kies(foto) {
+      const link = URL.createObjectURL(foto);
+      try {
+        beeld.src = link;
+        await beeld.decode();
+        zetDeel(null);
+        const uitkomst = await new Promise((gelukt) => { klaar = gelukt; venster.showModal(); });
+        return uitkomst === "heel" ? foto : uitkomst && await snij(foto, uitkomst);
+      } finally { URL.revokeObjectURL(link); }
+    },
+  };
+})();
+
 const Formulier = (() => {
   const formulier = vind("formulier");
   let huidig = null;    // het kledingstuk dat je bewerkt, of null bij een nieuw stuk
@@ -2038,7 +2204,34 @@ const Formulier = (() => {
   let gokken = new Set();     // velden die de app uit de foto heeft geraden en die jij nog niet nakeek
   let foto = null;      // de foto die nu in het formulier staat
   let vorige = [];      // eerdere versies van de foto, voor "Ongedaan maken"
+  let wens = false;     // komt dit op je verlanglijst?
+  let wachtrij = [], hoeveel = 0, meerFotos = false; // foto's die nog moeten, als je er meer tegelijk koos
   let bezig = new AbortController(); // stopt het werk aan een foto als je het formulier sluit
+
+  // De modellen rekenen één voor één, ook als de volgende foto alvast bekeken wordt.
+  let beurt = Promise.resolve();
+  const opBeurt = (werk) => (beurt = beurt.then(werk, werk));
+  const gezienOp = new WeakMap(); // foto -> wat het model erop ziet
+  function kijkNaar(beeld) {
+    if (!gezienOp.has(beeld)) gezienOp.set(beeld, opBeurt(() => Kijker.kijk(beeld)).catch((fout) => { console.error(fout); gezienOp.delete(beeld); }));
+    return gezienOp.get(beeld);
+  }
+
+  // Verkleint een foto en zoekt uit of hij gedraaid ligt. Lukt dat niet of duurt het te lang, dan blijft hij zoals hij is.
+  const klaargezet = new WeakMap(); // bestand -> werk dat al begonnen is
+  function bereid(bestand, draaien = true) {
+    if (klaargezet.has(bestand)) return klaargezet.get(bestand);
+    const klein = verkleinFoto(bestand);
+    const recht = klein.then(async (foto) => {
+      const teLang = new Promise((verder) => setTimeout(verder, 20000, 0));
+      const slagen = draaien ? await Promise.race([opBeurt(() => Rechtzetter.kwartslagen(foto)).catch(() => 0), teLang]) : 0;
+      return { slagen, foto: slagen ? await draaiFoto(foto, slagen) : foto };
+    });
+    recht.catch(() => {}); // de fout zie je bij "klein"
+    const werk = { klein, recht };
+    klaargezet.set(bestand, werk);
+    return werk;
+  }
 
   const toonFout = (tekst) => {
     vind("formulier-fout").textContent = tekst;
@@ -2056,11 +2249,13 @@ const Formulier = (() => {
       naam: velden.get("naam").trim(),
       categorie: velden.get("categorie"),
       kleur: velden.get("kleur"),
-      warmte: velden.get("warmte"),
+      warmte: isPet({ naam: velden.get("naam"), categorie: velden.get("categorie"), soort: velden.get("soort") ?? undefined }) ? "dun" : velden.get("warmte"),
       waterdicht: velden.has("waterdicht"),
       gelegenheden: velden.getAll("gelegenheid"),
       foto,
       ...(velden.get("accent") && velden.get("accent") !== velden.get("kleur") && { accent: velden.get("accent") }),
+      ...(wens && { wens: true }),
+      ...(velden.get("categorie") === "accessoire" && velden.get("soort") && { soort: velden.get("soort") }),
       ...(velden.get("categorie") === "accessoire" && velden.has("altijd") && { altijd: true }),
       ...(heeftPasvorm({ categorie: velden.get("categorie") }) && (velden.get("pasvorm") ? { pasvorm: velden.get("pasvorm") } : huidig?.baggy !== undefined && { baggy: huidig.baggy })),
       ...(heeftPrint({ categorie: velden.get("categorie") }) && velden.get("print") && { print: velden.get("print") }),
@@ -2072,8 +2267,10 @@ const Formulier = (() => {
   // Een top heeft misschien een kraag, een trui heeft een hals. Tot je zelf kiest, volgt het antwoord de naam.
   function toonKraagEnHals() {
     const { naam, categorie } = lees(), vast = (veld) => aangeraakt.has(veld) || gokken.has(veld);
+    vind("vak-soort").hidden = categorie !== "accessoire";
+    if (categorie === "accessoire" && !vast("soort")) formulier.elements.soort.forEach((vakje) => { vakje.checked = vakje.value === soortVan({ naam, categorie }); });
     vind("vak-altijd").hidden = categorie !== "accessoire";
-    vind("vak-warmte").hidden = categorie === "schoenen" || isVast(lees()); // telt daar niet mee
+    vind("vak-warmte").hidden = categorie === "schoenen" || isVast(lees()) || isPet(lees()); // telt daar niet mee
     vind("vak-pasvorm").hidden = !heeftPasvorm({ categorie });
     vind("vak-print").hidden = !heeftPrint({ categorie });
     vind("vak-kraag").hidden = categorie !== "top";
@@ -2091,7 +2288,7 @@ const Formulier = (() => {
   async function vulIn(alleen = huidig ? ["kraag", "hals", "accent"] : null) {
     const { signal } = bezig;
     const teLang = new Promise((verder) => setTimeout(verder, 30000));
-    const gezien = await Promise.race([Kijker.kijk(foto).catch((fout) => { console.error(fout); }), teLang]);
+    const gezien = await Promise.race([kijkNaar(foto), teLang]);
     if (signal.aborted) return "";
     const velden = Object.entries(gezien?.velden ?? {}).filter(([veld]) => !aangeraakt.has(veld) && (!alleen || alleen.includes(veld)));
     const klopt = ([veld]) => (veld !== "kraag" || lees().categorie === "top") && (veld !== "hals" || lees().categorie === "trui");
@@ -2122,8 +2319,10 @@ const Formulier = (() => {
     vind("knop-ongedaan").hidden = !vorige.length;
   }
 
-  function open(stuk) {
+  function open(stuk, opties = {}) {
+    bezig.abort();
     huidig = stuk;
+    wens = stuk ? stuk.wens === true : opties.wens === true;
     foto = stuk?.foto ?? null;
     vorige = [];
     bezig = new AbortController();
@@ -2135,20 +2334,24 @@ const Formulier = (() => {
     formulier.elements.gelegenheid.forEach((vakje) => { vakje.checked = start.gelegenheden.includes(vakje.value); });
     formulier.elements.accent.value = stuk?.accent ?? "";
     formulier.elements.altijd.checked = stuk?.altijd === true;
+    if (stuk?.soort) formulier.elements.soort.value = stuk.soort;
     if (stuk?.kraag !== undefined) formulier.elements.kraag.checked = stuk.kraag;
     if (stuk && pasvormVan(stuk)) formulier.elements.pasvorm.value = pasvormVan(stuk);
     if (stuk?.print) formulier.elements.print.value = stuk.print;
     if (stuk?.hals) formulier.elements.hals.value = stuk.hals;
-    aangeraakt = new Set(["kraag", "hals", "accent"].filter((veld) => stuk?.[veld] !== undefined));
+    aangeraakt = new Set(["kraag", "hals", "accent", "soort"].filter((veld) => stuk?.[veld] !== undefined));
     toonKraagEnHals();
     toonGokken();
-    vind("venster-titel").textContent = stuk ? "Kledingstuk bewerken" : "Kledingstuk toevoegen";
+    vind("venster-titel").textContent = opties.titel ?? (stuk ? "Kledingstuk bewerken" : wens ? "Op je verlanglijst zetten" : "Kledingstuk toevoegen");
+    vind("knop-meer").hidden = Boolean(stuk) || wens || Boolean(opties.titel);
+    vind("knop-overslaan").hidden = !opties.titel;
+    vind("wens-uitleg").hidden = !wens;
     vind("knop-verwijderen").hidden = !stuk;
     vind("knop-rond").hidden = !stuk || isVast(stuk);
     vind("knop-rond").dataset.id = stuk?.id;
     toonFout("");
     toonFoto();
-    vind("venster").showModal();
+    if (!vind("venster").open) vind("venster").showModal();
     vind("venster").scrollTop = 0;
   }
 
@@ -2160,26 +2363,55 @@ const Formulier = (() => {
   }
 
   async function klaar(tekst) {
+    meerFotos = wachtrij.length > 0;
     vind("venster").close();
     await vernieuw();
     meld(tekst);
+    if (meerFotos) setTimeout(volgende); // eerst het vorige werk helemaal afmaken
   }
 
-  vind("venster").addEventListener("close", () => bezig.abort());
+  // Loopt de gekozen foto's één voor één langs. Elk stuk dat je opslaat, staat meteen in je kast.
+  async function volgende() {
+    const bestand = wachtrij.shift();
+    meerFotos = false;
+    open(null, { titel: `Foto ${hoeveel - wachtrij.length} van ${hoeveel}` });
+    await kiesFoto(bestand);
+    if (wachtrij.length) bereid(wachtrij[0]).recht.then(({ foto: beeld }) => kijkNaar(beeld), () => {}); // de volgende alvast bekijken
+  }
+
+  vind("foto-meer").addEventListener("change", ({ target }) => {
+    wachtrij = [...target.files];
+    hoeveel = wachtrij.length;
+    meerFotos = hoeveel > 0;
+    target.value = "";
+    if (vind("venster").open) vind("venster").close();
+    if (hoeveel) setTimeout(volgende);
+  });
+  vind("knop-overslaan").addEventListener("click", () => {
+    if (wachtrij.length) volgende(); else vind("venster").close();
+  });
+
+  vind("venster").addEventListener("close", () => {
+    if (meerFotos || vind("venster").open) return; // hij gaat zo weer open voor de volgende foto
+    bezig.abort();
+    if (wachtrij.length) {
+      meld(`Gestopt. Nog ${wachtrij.length === 1 ? "1 foto is" : `${wachtrij.length} foto's zijn`} niet toegevoegd.`);
+      wachtrij = [];
+    }
+  });
 
   const kiesFoto = (bestand) => metKnoppenUit(async () => {
     const { signal } = bezig;
     toonFout("");
     await probeer(async () => {
-      const klein = await verkleinFoto(bestand);
+      const deel = wens ? await Snijder.kies(bestand) : bestand; // op een screenshot staat vaak meer dan het kledingstuk
+      if (!deel || signal.aborted) return;
+      const werk = bereid(deel, !wens), klein = await werk.klein;
       if (signal.aborted) return;
       foto = klein;
       vorige = [];
       toonFoto("Even kijken of je foto recht ligt…");
-      // Lukt dit niet of duurt het te lang, dan houd je gewoon de foto zoals hij is.
-      const teLang = new Promise((verder) => setTimeout(verder, 20000, 0));
-      const slagen = await Promise.race([Rechtzetter.kwartslagen(klein).catch(() => 0), teLang]);
-      const recht = slagen ? await draaiFoto(klein, slagen) : klein;
+      const { slagen, foto: recht } = await werk.recht;
       if (signal.aborted) return;
       if (slagen) vorige.push(klein);
       foto = recht;
@@ -2233,6 +2465,7 @@ const Formulier = (() => {
   }));
 
   bewerkFoto("knop-draaien", "Draaien…", (oud) => draaiFoto(oud), "Draaien is niet gelukt.");
+  bewerkFoto("knop-snijden", "Bijsnijden…", async (oud) => (await Snijder.kies(oud)) ?? oud, "Bijsnijden is niet gelukt.");
   bewerkFoto("knop-achtergrond", "Even wachten…",
     (oud, signal, toonTekst) => Knipper.knip(oud, signal, (procent) => toonTekst(procent < 100 ? `Eenmalig downloaden: ${procent}%` : "Achtergrond weghalen…")),
     "De achtergrond weghalen is niet gelukt. De eerste keer heb je internet nodig.");
@@ -2271,7 +2504,7 @@ const Formulier = (() => {
     const stuk = lees();
     if (!stuk.naam) return toonFout("Vul een naam in.");
     if (!stuk.gelegenheden.length) return toonFout("Kies minstens één gelegenheid.");
-    if (huidig) Object.assign(stuk, { id: huidig.id, inWas: huidig.inWas, ...(huidig.leuk && { leuk: true }) });
+    if (huidig) Object.assign(stuk, { id: huidig.id, inWas: huidig.inWas, ...(huidig.leuk && { leuk: true }), ...(huidig.nietLeuk && { nietLeuk: true }) });
     metKnoppenUit(async () => {
       if (await probeer(() => Opslag.bewaar("kleding", stuk), "Opslaan is niet gelukt. Misschien is de opslag van je browser vol.", toonFout)) await klaar("Opgeslagen");
     });
@@ -2288,6 +2521,7 @@ const Formulier = (() => {
   maakKeuzes("kleur", "radio", Object.keys(KLEUREN));
   maakKeuzes("warmte", "radio", WARMTES);
   maakKeuzes("hals", "radio", Object.keys(HALZEN), HALZEN);
+  maakKeuzes("soort", "radio", Object.keys(ACCESSOIRES), ACCESSOIRES);
   maakKeuzes("pasvorm", "radio", PASVORMEN);
   maakKeuzes("print", "radio", PRINTS);
   maakKeuzes("gelegenheid", "checkbox", GELEGENHEDEN);
@@ -2344,6 +2578,9 @@ const MAANDWARMTE = [3, 4, 6, 10, 14, 16, 18, 18, 15, 11, 7, 4];
 
 const app = {
   kleding: [], favorieten: [], gedragen: [],
+  wensen: [],       // je verlanglijst: kleding die je nog niet hebt. Telt nergens mee, behalve als je er zelf een outfit mee maakt
+  slot: new Set(),  // ids van de kledingstukken die je hebt vastgezet
+  invulDag: null,   // de vergeten dag die je nu invult
   kastOpen: null,   // null: nog bezig, false: openen mislukt. Alleen bij true weten we wat er in je kast zit
   looks: [],        // de voorstellen op het homescherm
   mist: [],         // soorten kleding die je nog mist voor een outfit
@@ -2361,7 +2598,7 @@ const app = {
   rond: { id: null, outfits: [], mist: [], getoond: [] }, // outfits rond één kledingstuk
   geswipet: [],     // je laatste swipes, zodat je ze ongedaan kunt maken
 
-  zoekStukken: (ids) => ids.map((id) => app.kleding.find((stuk) => stuk.id === id)).filter(Boolean),
+  zoekStukken: (ids) => ids.map(vindStuk).filter(Boolean),
   gedragenOp: (datum) => app.zoekStukken(app.gedragen.find((dag) => dag.datum === datum)?.stukken ?? []),
   vindFavoriet: (stukken) => app.favorieten.find((f) => Regels.sleutel(app.zoekStukken(f.stukken)) === Regels.sleutel(stukken)),
   aanpassing: () => Regels.leerAanpassing(app.gedragen),
@@ -2373,7 +2610,7 @@ const app = {
   teBeoordelen() {
     const vandaag = datumSleutel(), week = new Date();
     week.setDate(week.getDate() - 7);
-    return app.gedragen.filter((dag) => !dag.oordeel && dag.datum >= datumSleutel(week) && app.zoekStukken(dag.stukken).length
+    return app.gedragen.filter((dag) => !dag.oordeel && !dag.achteraf && dag.datum >= datumSleutel(week) && app.zoekStukken(dag.stukken).length
       && (dag.datum < vandaag || (dag.datum === vandaag && new Date().getHours() >= 17))).at(-1);
   },
 };
@@ -2397,7 +2634,7 @@ function toon() {
   if (app.kastOpen === null) return; // eerst weten wat er in je kast zit
   const actief = document.activeElement?.dataset ?? {};
   vind("scherm").innerHTML = app.kastOpen ? Schermen[huidigScherm()]() : KAST_DICHT();
-  const menu = { dagboek: "bewaard", kleuren: "home", inzicht: "home", kopen: "home", rond: "outfit", swipen: "outfit" }[huidigScherm()] ?? huidigScherm();
+  const menu = { dagboek: "bewaard", kleuren: "home", inzicht: "home", kopen: "home", wensen: "kast", rond: "outfit", swipen: "outfit" }[huidigScherm()] ?? huidigScherm();
   document.querySelectorAll(".menu a").forEach((link) => {
     if (link.hash === "#" + menu) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
   });
@@ -2410,6 +2647,7 @@ function naarScherm(naam) {
 }
 
 window.addEventListener("hashchange", () => {
+  if (huidigScherm() !== "outfit") app.invulDag = null;
   if (location.hash === "#samenstellen") app.outfit = [];
   else if (huidigScherm() === "outfit" && !app.outfit?.length) app.outfit = app.looks[0]?.stukken ?? null;
   app.geswipet = [];
@@ -2421,16 +2659,17 @@ window.addEventListener("hashchange", () => {
 
 // ---------- Outfits ----------
 
-const vraagStylist = (aantal, vermijd) => Stylist.stelVoor({
-  kleding: app.kleding.filter((stuk) => !stuk.inWas), weer: app.weerVoorRegels(), gelegenheid: app.gelegenheid, gedragen: app.gedragen, smaak: app.smaak, vermijd, aantal,
+// "rond" zijn de ids van stukken die erin moeten. Die mogen ook in de was zitten of op je verlanglijst staan.
+const vraagStylist = (aantal, vermijd, rond = []) => Stylist.stelVoor({
+  rond, kleding: [...app.kleding.filter((stuk) => !stuk.inWas || rond.includes(stuk.id)), ...app.wensen.filter((stuk) => rond.includes(stuk.id))], weer: app.weerVoorRegels(), gelegenheid: app.gelegenheid, gedragen: app.gedragen, smaak: app.smaak, vermijd, aantal,
 });
 
 // Zoekt nieuwe outfits die nog niet voorbij kwamen. Zijn ze op, dan begint hij opnieuw.
-async function zoekOutfits(aantal) {
-  let uit = await vraagStylist(aantal, app.getoond);
+async function zoekOutfits(aantal, rond) {
+  let uit = await vraagStylist(aantal, app.getoond, rond);
   if (!uit.outfits.length && app.getoond.length) {
     app.getoond = [];
-    uit = await vraagStylist(aantal, []);
+    uit = await vraagStylist(aantal, [], rond);
   }
   app.mist = uit.mist;
   app.getoond.push(...uit.outfits.map((outfit) => Regels.sleutel(outfit.stukken)));
@@ -2453,11 +2692,11 @@ async function volgendeLos() {
 }
 
 async function zoekRond(meer = false) {
-  const { rond } = app, stuk = app.kleding.find((ander) => ander.id === rond.id);
+  const { rond } = app, stuk = vindStuk(rond.id);
   if (!stuk) return void Object.assign(rond, { id: null, outfits: [], mist: [], getoond: [] });
   if (!stuk.gelegenheden.includes(app.gelegenheid)) [app.gelegenheid] = stuk.gelegenheden;
   if (!meer) rond.getoond = [];
-  const vraag = (vermijd) => Stylist.stelVoor({ kleding: app.kleding.filter((ander) => !ander.inWas || ander === stuk), weer: app.weerVoorRegels(), gelegenheid: app.gelegenheid, gedragen: app.gedragen, smaak: app.smaak, vermijd, rond: stuk.id, aantal: 6 });
+  const vraag = (vermijd) => vraagStylist(6, vermijd, [stuk.id]);
   let uit = await vraag(rond.getoond);
   if (!uit.outfits.length && rond.getoond.length) { rond.getoond = []; uit = await vraag([]); } // alles gehad, dus opnieuw
   Object.assign(rond, uit);
@@ -2477,6 +2716,7 @@ async function nieuweLooks() {
 
 async function beginOpnieuw() {
   app.geswipet = [];
+  app.slot.clear();
   app.getoond = [];
   await nieuweLooks();
   app.outfit = app.looks[0]?.stukken ?? null;
@@ -2490,7 +2730,8 @@ async function vernieuw() {
     ruimFotosOp();
     // "inWas" is de dag waarop het kledingstuk de was in ging.
     kleding.forEach((stuk) => { if (stuk.inWas && dagenLater(stuk.inWas, WASDAGEN) <= datumSleutel()) stuk.inWas = null; });
-    Object.assign(app, { kleding: kleding.reverse(), favorieten: favorieten.reverse(), gedragen });
+    kleding.reverse();
+    Object.assign(app, { kleding: kleding.filter((stuk) => !stuk.wens), wensen: kleding.filter((stuk) => stuk.wens), favorieten: favorieten.reverse(), gedragen });
     app.getoond = [];
     await nieuweLooks();
     // Houd de open outfit vast, maar met de nieuwste gegevens van elk kledingstuk.
@@ -2555,7 +2796,7 @@ app.smaak = leesSmaak();
 
 // Per outfit telt alleen je laatste oordeel. Zonder "leuk" haalt hij het oordeel weg.
 function bewaarSmaak(stukken, leuk) {
-  const dit = ids(stukken.filter((stuk) => !isVast(stuk)));
+  const dit = ids(stukken.filter((stuk) => !isVast(stuk) && !isPet(stuk)));
   const rest = leesSmaak().filter((oordeel) => idSleutel(oordeel.stukken) !== idSleutel(dit)); // opnieuw lezen: een ander tabblad kan ook geswipet hebben
   app.smaak = [...rest, ...(leuk === undefined ? [] : [{ stukken: dit, leuk, datum: datumSleutel() }])].slice(-MAX_OORDELEN);
   Instellingen.bewaar("smaak", app.smaak);
@@ -2564,7 +2805,7 @@ function bewaarSmaak(stukken, leuk) {
 // ---------- Reservekopie ----------
 
 async function maakKopie() {
-  const kleding = await Promise.all(app.kleding.map(async (stuk) => ({ ...stuk, foto: stuk.foto && await fotoNaarTekst(stuk.foto) })));
+  const kleding = await Promise.all([...app.kleding, ...app.wensen].reverse().map(async (stuk) => ({ ...stuk, foto: stuk.foto && await fotoNaarTekst(stuk.foto) })));
   const gedragen = await Promise.all(app.gedragen.map(async (dag) => (dag.foto ? { ...dag, foto: await fotoNaarTekst(dag.foto) } : dag)));
   const inhoud = JSON.stringify({ app: "klerenkast", versie: 2, kleding, favorieten: app.favorieten, gedragen, smaak: app.smaak });
   const link = document.createElement("a");
@@ -2572,6 +2813,15 @@ async function maakKopie() {
   link.download = `klerenkast-${datumSleutel()}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  Instellingen.bewaar("kopie", datumSleutel());
+  toon();
+}
+
+// Is het tijd voor een nieuwe kopie? Pas als er genoeg eigen kleding in zit om te missen.
+const KOPIE_DAGEN = 14;
+function kopieNodig() {
+  const laatste = Instellingen.lees("kopie"), later = Instellingen.lees("kopie-later"), vandaag = datumSleutel();
+  return app.kleding.filter((stuk) => !stuk.voorbeeld).length >= 5 && !(later > vandaag) && (!laatste || dagenLater(laatste, KOPIE_DAGEN) <= vandaag);
 }
 
 // Controleert elk stuk, want een bestand kan kapot zijn of door iemand anders zijn gemaakt.
@@ -2586,17 +2836,17 @@ async function leesKopie(bestand) {
     eis(isId(stuk.id) && typeof stuk.naam === "string" && stuk.naam && CATEGORIEEN.includes(stuk.categorie) && Object.hasOwn(KLEUREN, stuk.kleur)
       && WARMTES.includes(stuk.warmte) && Array.isArray(stuk.gelegenheden) && stuk.gelegenheden.length && stuk.gelegenheden.every((g) => GELEGENHEDEN.includes(g)));
     eis((stuk.accent === undefined || Object.hasOwn(KLEUREN, stuk.accent)) && (stuk.hals === undefined || Object.hasOwn(HALZEN, stuk.hals)) && [undefined, true, false].includes(stuk.kraag));
-    eis([undefined, true, false].includes(stuk.baggy) && (stuk.pasvorm === undefined || PASVORMEN.includes(stuk.pasvorm)) && (stuk.print === undefined || PRINTS.includes(stuk.print)));
+    eis([undefined, true, false].includes(stuk.baggy) && (stuk.soort === undefined || Object.hasOwn(ACCESSOIRES, stuk.soort)) && (stuk.pasvorm === undefined || PASVORMEN.includes(stuk.pasvorm)) && (stuk.print === undefined || PRINTS.includes(stuk.print)));
     eis(isFoto(stuk.foto));
     return {
       id: stuk.id, naam: stuk.naam.slice(0, 60), categorie: inhoud.versie === 1 && isOudeTrui(stuk) ? "trui" : stuk.categorie, kleur: stuk.kleur, warmte: stuk.warmte, waterdicht: stuk.waterdicht === true,
-      gelegenheden: stuk.gelegenheden, foto: stuk.foto ? await leesFoto(stuk.foto) : null, inWas: isDatum(stuk.inWas ?? "") ? stuk.inWas : null, ...(stuk.altijd === true && { altijd: true }), ...(stuk.leuk === true && { leuk: true }), ...(stuk.baggy !== undefined && { baggy: stuk.baggy }), ...(stuk.pasvorm && { pasvorm: stuk.pasvorm }), ...(stuk.print && { print: stuk.print }), ...(stuk.accent && { accent: stuk.accent }), ...(stuk.hals && { hals: stuk.hals }), ...(stuk.kraag !== undefined && { kraag: stuk.kraag }), ...(stuk.voorbeeld === true && { voorbeeld: true }),
+      gelegenheden: stuk.gelegenheden, foto: stuk.foto ? await leesFoto(stuk.foto) : null, inWas: isDatum(stuk.inWas ?? "") ? stuk.inWas : null, ...(stuk.altijd === true && { altijd: true }), ...(stuk.leuk === true && { leuk: true }), ...(stuk.nietLeuk === true && { nietLeuk: true }), ...(stuk.wens === true && { wens: true }), ...(stuk.soort && { soort: stuk.soort }), ...(stuk.baggy !== undefined && { baggy: stuk.baggy }), ...(stuk.pasvorm && { pasvorm: stuk.pasvorm }), ...(stuk.print && { print: stuk.print }), ...(stuk.accent && { accent: stuk.accent }), ...(stuk.hals && { hals: stuk.hals }), ...(stuk.kraag !== undefined && { kraag: stuk.kraag }), ...(stuk.voorbeeld === true && { voorbeeld: true }),
     };
   }));
   const favorieten = inhoud.favorieten.map((f) => { eis(isId(f.id) && GELEGENHEDEN.includes(f.gelegenheid) && isDatum(f.datum)); return { id: f.id, stukken: ids(f.stukken), gelegenheid: f.gelegenheid, datum: f.datum }; });
   const gedragen = await Promise.all(inhoud.gedragen.map(async (dag) => {
     eis(isFoto(dag.foto) && isDatum(dag.datum) && (dag.oordeel === undefined || OORDELEN.some(([waarde]) => waarde === dag.oordeel)) && (dag.verschil === undefined || Number.isFinite(dag.verschil)));
-    return { datum: dag.datum, stukken: ids(dag.stukken), verschil: dag.verschil, oordeel: dag.oordeel, ...(dag.foto && { foto: await leesFoto(dag.foto) }) };
+    return { datum: dag.datum, stukken: ids(dag.stukken), verschil: dag.verschil, oordeel: dag.oordeel, ...(dag.achteraf === true && { achteraf: true }), ...(dag.foto && { foto: await leesFoto(dag.foto) }) };
   }));
   const smaak = inhoud.smaak ?? []; // oudere kopieën hebben dit niet
   eis(Array.isArray(smaak) && smaak.every((oordeel) => isSmaak(oordeel) && isDatum(oordeel.datum)));
@@ -2615,6 +2865,7 @@ vind("kopie-bestand").addEventListener("change", async (gebeurtenis) => {
   app.smaak = smaak;
   app.geswipet = [];
   Instellingen.bewaar("smaak", smaak);
+  Instellingen.bewaar("kopie", datumSleutel()); // het bestand dat je net gebruikte is je kopie
   app.outfit = null;
   vind("instellingen").close();
   await vernieuw();
@@ -2624,7 +2875,7 @@ vind("kopie-bestand").addEventListener("change", async (gebeurtenis) => {
 // ---------- Wat elke knop doet ----------
 
 const ids = (stukken) => stukken.map((stuk) => stuk.id);
-const vindStuk = (id) => app.kleding.find((stuk) => stuk.id === Number(id));
+const vindStuk = (id) => [...app.kleding, ...app.wensen].find((stuk) => stuk.id === Number(id));
 let wisselSoort = "";
 
 // Past favorieten of het dagboek aan en laadt die lijst opnieuw.
@@ -2671,6 +2922,7 @@ const ACTIES = {
   hals(id) { Formulier.open(vindStuk(id)); vind("vak-hals").scrollIntoView({ block: "center" }); },
   instellingen() {
     vind("naam-formulier").elements.voornaam.value = app.voornaam;
+    toonBewaarStatus();
     vind("instellingen").showModal();
   },
   "plaats-kiezen"() {
@@ -2689,10 +2941,13 @@ const ACTIES = {
     toon();
   },
   async "nieuwe-looks"() { await nieuweLooks(); toon(); },
-  "open-look"(id) { app.outfit = app.looks[id].stukken; naarScherm("outfit"); },
+  "open-look"(id) { app.slot.clear(); app.outfit = app.looks[id].stukken; naarScherm("outfit"); },
   async andere() {
-    const [outfit] = await zoekOutfits(1);
-    if (outfit) app.outfit = outfit.stukken;
+    const vastgezet = app.outfit?.filter((stuk) => app.slot.has(stuk.id)) ?? [], nu = Regels.sleutel(app.outfit ?? []);
+    if (vastgezet.length && nu) app.getoond.push(nu);
+    const [outfit] = await zoekOutfits(1, ids(vastgezet));
+    if (outfit && vastgezet.length && Regels.sleutel(outfit.stukken) === nu) meld("Hiermee is geen andere outfit mogelijk. Zet iets los.");
+    else if (outfit) app.outfit = outfit.stukken;
     else meld(app.mist.length ? `Je hebt geen schone ${opsomming(app.mist)} voor ${app.gelegenheid}.` : "Er is geen andere outfit mogelijk.");
     if (location.hash === "#samenstellen" && outfit) naarScherm("outfit"); else toon();
   },
@@ -2700,8 +2955,8 @@ const ACTIES = {
     wisselSoort = categorie;
     const delen = Regels.delen(app.outfit), gekozen = delen[categorie];
     // Een onderlaag staat alleen nog in oude outfits met twee tops.
-    const keuze = app.kleding.filter((stuk) => !isVast(stuk) && stuk.categorie === (categorie === "onderlaag" ? "top" : categorie) && stuk !== delen[{ top: "onderlaag", onderlaag: "top" }[categorie]])
-      .sort((a, b) => Boolean(a.inWas) - Boolean(b.inWas) || b.gelegenheden.includes(app.gelegenheid) - a.gelegenheden.includes(app.gelegenheid));
+    const keuze = [...app.kleding, ...app.wensen].filter((stuk) => !isVast(stuk) && stuk.categorie === (categorie === "onderlaag" ? "top" : categorie) && stuk !== delen[{ top: "onderlaag", onderlaag: "top" }[categorie]])
+      .sort((a, b) => Boolean(a.wens) - Boolean(b.wens) || Boolean(a.inWas) - Boolean(b.inWas) || b.gelegenheden.includes(app.gelegenheid) - a.gelegenheden.includes(app.gelegenheid));
     vind("kiezer-titel").textContent = MEERVOUD[categorie];
     vind("kiezer-lijst").innerHTML = (gekozen ? `<button type="button" class="item geen" data-actie="kies" data-id=""><span class="beeld">${icoon("kruis")}</span><span class="naam">Weglaten</span></button>` : "")
       + (keuze.map((stuk) => kaartje(stuk, "kies")).join("") || "<p class=\"hulp\">Je hebt nog niets in deze categorie.</p>");
@@ -2720,6 +2975,12 @@ const ACTIES = {
     toon();
   },
   async draag() {
+    if (app.outfit.some((stuk) => stuk.wens)) return;
+    if (app.invulDag) { // het weer van toen is niet bekend, dus de app leert hier niets van over warmte
+      const vergeten = app.invulDag;
+      await wijzig("gedragen", () => Opslag.bewaar("gedragen", { datum: vergeten, stukken: ids(app.outfit), achteraf: true }), `${dagNaam(vergeten)} staat in je dagboek`);
+      return naarScherm("dagboek");
+    }
     const datum = datumSleutel();
     const alAan = zelfdeStukken(app.gedragenOp(datum), app.outfit);
     if (alAan && !magDagWeg(datum)) return;
@@ -2736,6 +2997,14 @@ const ACTIES = {
     bestaand ? "Uit je favorieten gehaald" : "Bewaard bij je favorieten");
   },
   "favoriet-weg": (id) => wijzig("favorieten", () => Opslag.verwijder("favorieten", Number(id)), "Uit je favorieten gehaald"),
+  "dag-invullen"(id) {
+    const datum = id ?? vind("achteraf-dag").value;
+    if (!datum || datum >= datumSleutel()) return meld("Kies een dag die voorbij is.");
+    if (dagVan(datum)) return meld("Voor die dag staat er al iets in je dagboek.");
+    app.invulDag = datum;
+    app.slot.clear();
+    naarScherm("samenstellen");
+  },
   "dag-weg": (id) => magDagWeg(id) && wijzig("gedragen", () => Opslag.verwijder("gedragen", id), "Uit je dagboek gehaald"),
   "dagfoto-maken": (id) => kiesDagfoto("dagfoto-maken", id),
   "dagfoto-kiezen": (id) => kiesDagfoto("dagfoto-kiezen", id),
@@ -2752,6 +3021,7 @@ const ACTIES = {
     await wijzig("gedragen", () => Opslag.bewaar("gedragen", dag), "Foto verwijderd");
   },
   "open-favoriet"(id) {
+    app.slot.clear();
     const favoriet = app.favorieten.find((f) => f.id === Number(id));
     app.outfit = app.zoekStukken(favoriet.stukken);
     app.gelegenheid = favoriet.gelegenheid;
@@ -2766,10 +3036,43 @@ const ACTIES = {
   },
   async leuk(id) {
     const stuk = vindStuk(id), leuk = !stuk.leuk;
-    if (!await probeer(() => Opslag.bewaar("kleding", { ...stuk, leuk }), "Opslaan is niet gelukt.")) return;
-    stuk.leuk = leuk;
+    if (!await probeer(() => Opslag.bewaar("kleding", { ...stuk, leuk, nietLeuk: false }), "Opslaan is niet gelukt.")) return;
+    Object.assign(stuk, { leuk, nietLeuk: false });
     await verversVoorstellen();
     meld(leuk ? `${stuk.naam} zie je voortaan vaker` : `${stuk.naam} komt weer net zo vaak als de rest`);
+  },
+  async "niet-leuk"(id) {
+    const stuk = vindStuk(id), nietLeuk = !stuk.nietLeuk;
+    if (!await probeer(() => Opslag.bewaar("kleding", { ...stuk, nietLeuk, leuk: false }), "Opslaan is niet gelukt.")) return;
+    Object.assign(stuk, { nietLeuk, leuk: false });
+    await verversVoorstellen();
+    meld(nietLeuk ? `${stuk.naam} zie je voortaan veel minder` : `${stuk.naam} komt weer net zo vaak als de rest`);
+  },
+  slot(id) {
+    const nummer = Number(id);
+    if (!app.slot.delete(nummer)) app.slot.add(nummer);
+    toon();
+  },
+  "kopie-later"() {
+    Instellingen.bewaar("kopie-later", dagenLater(datumSleutel(), 3));
+    toon();
+  },
+  async delen() {
+    const url = "https://stefanbru9.github.io/klerenkast/";
+    try {
+      if (navigator.share) return await navigator.share({ title: "Mijn klerenkast", text: "Zet je kleding in deze app en krijg outfits die bij het weer passen.", url });
+      await navigator.clipboard.writeText(url);
+      meld("De link is gekopieerd");
+    } catch (fout) {
+      if (fout.name !== "AbortError") meld(`Delen lukt niet. Stuur deze link: ${url}`);
+    }
+  },
+  "wens-nieuw": () => Formulier.open(null, { wens: true }),
+  async gekocht(id) {
+    const { wens, ...stuk } = vindStuk(id);
+    if (!await probeer(() => Opslag.bewaar("kleding", stuk), "Opslaan is niet gelukt.")) return;
+    await vernieuw();
+    meld(`${stuk.naam} zit nu in je kast`);
   },
   async swipe(id) {
     const los = huidigScherm() === "swipen" && app.los, leuk = id === "ja", outfit = los ? los.stukken : app.outfit, sleutel = Regels.sleutel(outfit);
@@ -2794,9 +3097,10 @@ const ACTIES = {
     if (!app.los && losGezien.length) { losGezien = []; await volgendeLos(); } // laat zien wat je oversloeg
     toon();
   },
+  "naar-dagboek": () => naarScherm("dagboek"),
   "rond-kiezen"() {
     vind("kiezer-titel").textContent = "Kies een kledingstuk";
-    vind("kiezer-lijst").innerHTML = app.kleding.filter((stuk) => !isVast(stuk)).map((stuk) => kaartje(stuk, "rond")).join("");
+    vind("kiezer-lijst").innerHTML = [...app.kleding, ...app.wensen].filter((stuk) => !isVast(stuk)).map((stuk) => kaartje(stuk, "rond")).join("");
     vind("kiezer").showModal();
   },
   async rond(id) {
@@ -2807,7 +3111,7 @@ const ACTIES = {
     toon();
   },
   async "rond-meer"() { await zoekRond(true); toon(); },
-  "open-rond"(id) { app.outfit = app.rond.outfits[id].stukken; naarScherm("outfit"); },
+  "open-rond"(id) { app.slot.clear(); app.outfit = app.rond.outfits[id].stukken; naarScherm("outfit"); },
   pasvorm() { Pasvorm.open(); },
   was: (id) => zetInWas([vindStuk(id)], !vindStuk(id).inWas),
   "alles-schoon": () => zetInWas(app.kleding.filter((stuk) => stuk.inWas), false),
@@ -2839,7 +3143,7 @@ document.addEventListener("click", (gebeurtenis) => {
   const { target } = gebeurtenis;
   const element = target.closest("[data-actie]");
   if (element) ACTIES[element.dataset.actie](element.dataset.id);
-  else if (target.closest("[data-sluit]") || target.matches("dialog:not(#venster)")) target.closest("dialog").close();
+  else if (target.closest("[data-sluit]") || target.matches("dialog:not(#venster, #snijder)")) target.closest("dialog").close();
 });
 
 vind("scherm").addEventListener("input", ({ target }) => {
@@ -2873,6 +3177,13 @@ for (const soort of ["pointerup", "pointercancel"]) document.addEventListener(so
   if (soort === "pointerup" && podium.isConnected && Math.abs(dx) > Math.min(110, podium.clientWidth / 4)) ACTIES.swipe(dx > 0 ? "ja" : "nee");
 });
 vind("scherm").addEventListener("dragstart", (gebeurtenis) => { if (gebeurtenis.target.closest(".podium")) gebeurtenis.preventDefault(); });
+
+// Mag de browser je kast zelf opruimen als het apparaat vol raakt?
+async function toonBewaarStatus() {
+  const vast = await navigator.storage?.persist?.().catch(() => false);
+  vind("bewaar-status").textContent = vast ? "Je browser heeft beloofd deze kast niet zelf op te ruimen. Wis je zelf je browsergegevens, dan is hij wel weg."
+    : "Let op: je browser mag deze kast wissen als je apparaat vol raakt. Zet de app op je beginscherm, dan is die kans kleiner, en maak elke twee weken een kopie.";
+}
 
 vind("naam-formulier").addEventListener("submit", (gebeurtenis) => {
   gebeurtenis.preventDefault();
