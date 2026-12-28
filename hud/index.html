@@ -66,10 +66,24 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 .groot { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
 .groot b { font: 500 32px/1 var(--mono); }
 #fases, #waarden { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+#nachtvak h3 { margin: 14px 0 8px; padding-top: 10px; border-top: 1px solid var(--lijn); font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--a); }
+#nachtvak h3:first-child { margin-top: 0; padding-top: 0; border: 0; }
 #fases dt, #waarden dt { font: 500 12px var(--kop); letter-spacing: .06em; text-transform: uppercase; color: var(--zacht); }
 #fases dd, #waarden dd { font: 500 15px var(--mono); }
 #fases i { display: block; height: 8px; margin-top: 5px; background: linear-gradient(90deg, var(--a) var(--deel), var(--dof) var(--deel)); -webkit-mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); }
-#waarden { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--lijn); }
+.meter { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; align-items: baseline; }
+.meter + .meter { margin-top: 10px; }
+.meter b { font: 500 19px var(--mono); }
+.meter i { grid-column: 1 / -1; height: 10px; background: linear-gradient(90deg, var(--a) var(--deel), var(--dof) var(--deel)); -webkit-mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); }
+.meter span { font: 500 14px var(--kop); }
+.meter .mono { display: block; }
+#gedaan li { padding: 8px 10px; margin-bottom: 6px; background: var(--dof); }
+#gedaan p { display: flex; justify-content: space-between; gap: 10px; font: 500 15px var(--kop); }
+#uren { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 12px; text-align: center; }
+#uren li { padding: 6px 0; background: var(--dof); font: 500 15px/1.4 var(--mono); }
+#uren small { display: block; font-size: 12px; color: var(--zacht); }
+#uren .nat { color: var(--a); }
+#weer a { color: var(--a); text-decoration: underline; }
 #waarden dd { font-size: 19px; line-height: 1.25; }
 #waarden dd + dd { font: 12px/1.3 var(--mono); color: var(--zacht); }
 .voet { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
@@ -86,7 +100,7 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 .groet p:first-child { font: 500 34px/1.15 var(--kop); }
 .groet em { font-style: normal; color: var(--a); }
 .groet b { font-weight: 500; color: var(--let); }
-#groetregel, #weer { font-size: 17px; color: color-mix(in srgb, var(--tekst) 80%, var(--a)); }
+#groetregel { font-size: 17px; color: color-mix(in srgb, var(--tekst) 80%, var(--a)); }
 .kern { flex: 1; display: grid; place-items: center; margin: 0 -20px; }
 .kern svg { width: 100%; max-height: 520px; overflow: visible; fill: none; stroke: var(--a); }
 .kern text { fill: var(--zacht); stroke: none; font: 12px var(--mono); letter-spacing: .1em; }
@@ -153,6 +167,8 @@ iframe { flex: 1; width: 100%; min-height: calc(100vh - 59px); border: 0; }
 @keyframes s-paneel { from { opacity: 0; filter: brightness(3); clip-path: polygon(0 0, 0 0, 0 0, 0 2px, 0 2px, 0 2px); }
   45% { opacity: 1; clip-path: polygon(0 0, calc(100% - var(--hoek)) 0, 100% 2px, 100% 2px, var(--hoek) 2px, 0 2px); } }
 
+/* Op de pc schuift een lange lijst in zijn eigen paneel, zodat de pagina niet te lang wordt. */
+@media (min-width: 1100px) { .groei { display: flex; flex-direction: column; } .groei > ul { flex: 1 1 0; min-height: 230px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--lijn) transparent; } }
 @media (max-width: 1099px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } .kern { margin: 0; } header { padding-inline: 16px; } .midden { order: -1; } }
 @media (max-width: 699px) { .kern text:not(#tijd):not(.vast) { display: none; } }
   </style>
@@ -185,10 +201,15 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
       <section class="paneel" id="gezondheid" aria-labelledby="t-gezondheid">
         <div class="titel"><h2 id="t-gezondheid">Ochtendrapport</h2><span class="stand" id="score" role="status"></span></div>
         <div id="nachtvak" hidden>
+          <h3>Slaap, <span id="nacht"></span></h3>
           <p class="groot"><b id="geslapen"></b><span class="mono" id="gemiddeld"></span></p>
           <dl id="fases"></dl>
+          <h3>Energie en herstel</h3>
+          <div id="herstel"></div>
+          <h3>Wat je gisteren deed</h3>
+          <ul id="gedaan"></ul>
           <dl id="waarden"></dl>
-          <div class="voet"><span class="mono" id="nacht"></span><button class="tekst" id="ontkoppel" type="button">ontkoppel</button></div>
+          <div class="voet"><span class="mono">uit je Garmin</span><button class="tekst" id="ontkoppel" type="button">ontkoppel</button></div>
         </div>
         <form id="koppel" hidden>
           <p>Maak een <a href="https://github.com/settings/personal-access-tokens/new?name=HUD+slaap&target_name=stefanbru9&expires_in=365&contents=read" target="_blank" rel="noopener">leessleutel bij GitHub</a>. Kies bij Repository access alleen hud-prive, en controleer dat bij Permissions “Contents: Read-only” staat. De sleutel blijft in deze browser.</p>
@@ -200,7 +221,7 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
       <section class="paneel groei" id="nieuws" aria-labelledby="t-nieuws"><div class="titel"><h2 id="t-nieuws">Nieuws</h2><span class="stand">NOS</span></div><div class="filters"></div><ul></ul></section>
     </div>
     <div class="midden">
-      <div class="groet"><p id="groet"></p><p id="groetregel"></p><p id="weer"></p></div>
+      <div class="groet"><p id="groet"></p><p id="groetregel"></p></div>
       <div class="kern">
         <svg viewBox="0 0 680 480" role="img" aria-label="Klok">
           <g stroke-opacity=".55"><path class="lijnen" pathLength="1" d="M0 70H130L176 116M680 70H550L504 116M0 330H80L134 276M680 330H600L546 276"/></g>
@@ -253,6 +274,12 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
         <p class="mono" id="agendahulp" hidden></p>
       </section>
       <section class="paneel groei" id="sport" aria-labelledby="t-sport"><div class="titel"><h2 id="t-sport">Sport</h2><span class="stand">NOS / CBS</span></div><div class="filters"></div><ul></ul></section>
+      <section class="paneel" id="weervak" aria-labelledby="t-weer">
+        <div class="titel"><h2 id="t-weer">Weer</h2><span class="stand" id="weerplaats"></span></div>
+        <p class="groot"><b id="graden"></b><span id="lucht"></span></p>
+        <p class="mono" id="weer"></p>
+        <ul id="uren"></ul>
+      </section>
     </div>
   </main>
   <nav class="balk" aria-label="Menu onderaan">
@@ -346,16 +373,35 @@ function standSlaap(vak, tekst, waarschuw = false) {
   if (waarschuw) { vind("k-score").textContent = "–"; vind("k-slaap").textContent = tekst; }
 }
 
-// De vakjes uit het ochtendrapport van Garmin. Wat je horloge niet meet, laat de HUD weg.
+// De rest van het ochtendrapport, op volgorde: eerst je energie van nu, dan wat je gisteren deed. Wat je horloge niet meet, laat de HUD weg.
 const HRV = { BALANCED: "in balans", UNBALANCED: "uit balans", LOW: "laag", POOR: "zwak" };
-function toonWaarden({ hrv, batterij, gisteren }) {
-  const getal = (waarde) => waarde.toLocaleString("nl-NL"), dagen = (datum) => datumDeel(new Date(datum + "T12:00"), { day: "numeric", month: "short" });
+const SPORTEN = { running: "Hardlopen", street_running: "Hardlopen", track_running: "Hardlopen", trail_running: "Trailrun", treadmill_running: "Loopband", cycling: "Fietsen", road_biking: "Wielrennen", mountain_biking: "Mountainbiken", indoor_cycling: "Spinning", walking: "Wandelen", hiking: "Hiken", tennis: "Tennis", padel: "Padel", soccer: "Voetbal", basketball: "Basketbal", strength_training: "Krachttraining", indoor_cardio: "Cardio", hiit: "HIIT", lap_swimming: "Zwemmen", open_water_swimming: "Buiten zwemmen", yoga: "Yoga" };
+function toonRapport({ hrv, batterij, gisteren, activiteiten }) {
+  const getal = (waarde) => Math.round(waarde).toLocaleString("nl-NL"), datum = (dag) => datumDeel(new Date(dag + "T12:00"), { day: "numeric", month: "short" });
+  const meter = (naam, uitleg, waarde, deel) => {
+    const vak = maak("div", { className: "meter" }, maak("span", { textContent: naam }, maak("small", { className: "mono", textContent: uitleg })), maak("b", { textContent: waarde }));
+    if (deel !== undefined) { const balk = maak("i", {}); balk.style.setProperty("--deel", deel + "%"); vak.append(balk); }
+    return vak;
+  };
+  const herstel = [
+    batterij && meter("Body Battery", `${batterij.geladen ? `+${batterij.geladen} opgeladen, ` : ""}gemeten om ${klokTijd(batterij.tijd)}`, `${batterij.nu}/100`, batterij.nu),
+    hrv && meter("HRV (hartslagvariatie)", [HRV[hrv.stand], hrv.week && `weekgemiddelde ${hrv.week} ms`].filter(Boolean).join(", ") || datum(hrv.datum), `${hrv.nacht} ms`),
+  ].filter(Boolean);
+  vind("herstel").replaceChildren(...herstel.length ? herstel : ["Nog geen meting."]);
+
+  const minuten = (seconden) => seconden < 3600 ? `${Math.round(seconden / 60)} min` : duur(seconden);
+  // Het bestand kan van een eerdere dag zijn, als je horloge nog niet heeft gesynchroniseerd.
+  vind("gedaan").previousElementSibling.textContent = gisteren && gisteren.datum !== dagSleutel(new Date(Date.now() - 86400000)) ? `Wat je op ${datum(gisteren.datum)} deed` : "Wat je gisteren deed";
+  vind("gedaan").replaceChildren(...activiteiten?.length ? activiteiten.map(({ soort, naam, start, duur: tijd, afstand, calorieen, hartslag }) => maak("li", {},
+    maak("p", { title: naam ?? "" }, maak("b", { textContent: SPORTEN[soort?.replace(/_v2$/, "")] ?? naam ?? "Activiteit" }), maak("span", { className: "mono", textContent: start })),
+    maak("small", { className: "mono", textContent: [tijd && minuten(tijd), afstand && `${(afstand / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 1 })} km`, calorieen && `${getal(calorieen)} kcal`, hartslag && `${getal(hartslag)} bpm`].filter(Boolean).join(", ") })))
+    : [maak("li", { textContent: activiteiten ? "Geen activiteit opgenomen." : "Activiteiten laden lukt niet." })]);
   vind("waarden").replaceChildren(...[
-    hrv && ["HRV", `${hrv.nacht} ms`, HRV[hrv.stand] ?? (hrv.week ? `week ${hrv.week} ms` : dagen(hrv.datum))],
-    batterij && ["Body Battery", batterij.nu, `om ${klokTijd(batterij.tijd)}`],
-    gisteren?.rustpols != null && ["Rustpols", gisteren.rustpols, dagen(gisteren.datum)],
-    gisteren?.stress != null && ["Stress", gisteren.stress, dagen(gisteren.datum)],
-    gisteren?.stappen != null && ["Stappen", getal(gisteren.stappen), gisteren.doel ? `doel ${getal(gisteren.doel)}` : dagen(gisteren.datum)],
+    gisteren?.stappen != null && ["Stappen", getal(gisteren.stappen), gisteren.doel ? `doel ${getal(gisteren.doel)}` : ""],
+    gisteren?.calorieen != null && ["Verbrand", getal(gisteren.calorieen), "actieve kcal"],
+    gisteren?.minuten != null && ["Intensief", getal(gisteren.minuten), "minuten"],
+    gisteren?.rustpols != null && ["Rustpols", gisteren.rustpols, "slagen/min"],
+    gisteren?.stress != null && ["Stress", gisteren.stress, "van 100"],
   ].filter(Boolean).map(([naam, waarde, uitleg]) => maak("div", {}, maak("dt", { textContent: naam }), maak("dd", { textContent: waarde }), maak("dd", { textContent: uitleg }))));
 }
 
@@ -390,7 +436,7 @@ async function laadSlaap() {
     const gezondheid = await haalPrive("gezondheid.json");
     if (!gezondheid) return standSlaap("koppel", "sleutel werkt niet", true);
     toonSlaap(gezondheid.slaap);
-    toonWaarden(gezondheid);
+    toonRapport(gezondheid);
     regel();
   } catch (fout) {
     console.error(fout);
@@ -490,16 +536,25 @@ async function laadWeer() {
     const plaats = JSON.parse(lees("klerenkast-plaats"));
     if (!plaats) vind("k-weer").textContent = "kies je plaats";
     if (!plaats) return vind("weer").replaceChildren(maak("a", { href: "#kledingkast/home", textContent: "Kies je plaats in de kledingkast voor het weer" }));
-    const antwoord = await fetch("https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({ latitude: plaats.lat, longitude: plaats.lon, timezone: "auto", forecast_days: 1, current: "temperature_2m,weather_code", daily: "temperature_2m_max,precipitation_probability_max" }), { signal: AbortSignal.timeout(12000) });
+    const antwoord = await fetch("https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({ latitude: plaats.lat, longitude: plaats.lon, timezone: "auto", forecast_days: 2, current: "temperature_2m,apparent_temperature,weather_code", hourly: "temperature_2m,precipitation_probability", daily: "temperature_2m_max,temperature_2m_min,precipitation_probability_max" }), { signal: AbortSignal.timeout(12000) });
     if (!antwoord.ok) throw new Error("status " + antwoord.status);
-    const { current, daily } = await antwoord.json();
+    const { current, hourly, daily } = await antwoord.json();
     const graden = `${Math.round(current.temperature_2m)}°`, lucht = WEER.find(([code]) => current.weather_code <= code)?.[1] ?? "onbekend", kans = `${daily.precipitation_probability_max[0] ?? 0}%`;
-    vind("weer").textContent = `${plaats.naam}: ${graden}, ${lucht}. Maximaal ${Math.round(daily.temperature_2m_max[0])}°, ${kans} kans op neerslag.`;
+    vind("weerplaats").textContent = plaats.naam;
+    vind("graden").textContent = graden;
+    vind("lucht").textContent = lucht;
+    vind("weer").textContent = `Voelt als ${Math.round(current.apparent_temperature)}°. Vandaag ${Math.round(daily.temperature_2m_min[0])}° tot ${Math.round(daily.temperature_2m_max[0])}°, ${kans} kans op neerslag.`;
+    const straks = hourly.time.findIndex((tijd) => tijd > current.time);
+    vind("uren").replaceChildren(...[0, 3, 6, 9, 12].map((stap) => straks + stap).filter((i) => hourly.time[i]).map((i) => maak("li", {},
+      maak("small", { textContent: hourly.time[i].slice(11, 16) }), `${Math.round(hourly.temperature_2m[i])}°`,
+      maak("small", { className: hourly.precipitation_probability[i] >= 50 ? "nat" : "", textContent: `${hourly.precipitation_probability[i] ?? 0}%`, title: "kans op neerslag" }))));
     vind("k-graden").textContent = graden;
     vind("k-weer").textContent = `${lucht}, ${kans} kans op neerslag`;
   } catch (fout) {
     console.error(fout);
     vind("weer").textContent = "Het weer laden lukt niet";
+    vind("graden").textContent = vind("lucht").textContent = "";
+    vind("uren").replaceChildren();
     vind("k-graden").textContent = "–";
     vind("k-weer").textContent = "laden lukt niet";
   }
