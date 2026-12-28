@@ -4,154 +4,245 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HUD</title>
-  <meta name="theme-color" content="#060d15">
+  <meta name="theme-color" content="#04090e">
   <link rel="icon" href="../icoon.png">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Chakra+Petch:wght@500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Saira+Semi+Condensed:wght@400;500&display=swap">
   <style>
-:root { color-scheme: dark; --grond: #060d15; --vlak: #0a1621; --lijn: #1d3a4a; --tekst: #e6f3f8; --zacht: #b9d0da; --blauw: #6fd8f5; --oranje: #ffb95e; }
+:root { color-scheme: dark; --a: #3fd9f2; --grond: #04090e; --vlak: #08121a; --tekst: #e4f2f7; --zacht: #8fabb8; --let: #ffb347;
+  --lijn: color-mix(in srgb, var(--a) 28%, #0b1820); --dof: color-mix(in srgb, var(--a) 12%, #0a151d); --hoek: 16px;
+  --kop: "Chakra Petch", "Segoe UI", sans-serif; --mono: "JetBrains Mono", Consolas, monospace; }
+:root[data-palet="blauw"] { --a: #5aa9ff; }
+:root[data-palet="amber"] { --a: #ff9f5a; --let: #ffe08a; }
+:root[data-palet="ijs"] { --a: #d5e8f2; }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
-body { margin: 0; min-height: 100vh; padding: 20px 28px 28px; display: flex; flex-direction: column; gap: 20px; background: var(--grond); color: var(--tekst); font: 16px/1.4 Barlow, system-ui, sans-serif; }
-h1, h2, h3, p, ul { margin: 0; padding: 0; }
+h1, h2, p, ul, dl, dd { margin: 0; padding: 0; }
 ul { list-style: none; }
-h1, h2, .tijd, .kast b { font-family: "Chakra Petch", Barlow, sans-serif; font-weight: 600; }
 a { color: inherit; text-decoration: none; }
-button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 2px solid var(--oranje); outline-offset: 3px; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--let); outline-offset: -2px; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--tekst); font: 15px/1.35 "Saira Semi Condensed", "Segoe UI", sans-serif;
+  background: linear-gradient(var(--dof) 1px, transparent 1px) 0 -1px / 55px 55px, linear-gradient(90deg, var(--dof) 1px, transparent 1px) -1px 0 / 55px 55px, radial-gradient(circle at 50% 42%, #0a1b25, var(--grond) 55%) var(--grond); }
 
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; padding-bottom: 12px; border-bottom: 1px solid var(--lijn); }
-h1 { font-size: 24px; color: var(--blauw); }
-nav { display: flex; flex-wrap: wrap; gap: 4px 28px; font-size: 17px; font-weight: 500; }
-nav a { display: flex; align-items: center; min-height: 44px; }
-nav a:hover, nav a[aria-current] { color: var(--blauw); }
-header p { color: var(--zacht); }
+/* ---------- Balk bovenaan ---------- */
+header { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 28px; padding: 0 32px; background: #050c12; border-bottom: 1px solid var(--lijn); }
+.merk { align-self: center; padding: 8px 0; }
+.merk h1 { font: 600 17px var(--kop); letter-spacing: .14em; }
+.mono, .merk p, time { font-family: var(--mono); font-size: 12px; color: var(--zacht); }
+nav { display: flex; flex-wrap: wrap; flex: 1; }
+nav a { position: relative; display: flex; align-items: center; min-height: 58px; padding: 0 16px; font: 500 14px var(--kop); letter-spacing: .1em; text-transform: uppercase; color: var(--zacht); }
+nav a:hover { color: var(--tekst); }
+nav a[aria-current] { color: var(--a); background: var(--dof); }
+nav a[aria-current]::after { content: ""; position: absolute; inset: auto 10px 0; height: 2px; background: var(--a); }
+.palet { display: flex; align-items: center; gap: 4px; }
+.palet button { display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 10px; border: 0; background: var(--dof); color: var(--zacht); font: 500 12px var(--kop); letter-spacing: .06em; text-transform: uppercase; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%); }
+.palet button::before { content: ""; width: 8px; height: 8px; background: var(--stip); }
+.palet button[aria-pressed="true"] { background: var(--a); color: #04121a; }
+.palet button[aria-pressed="true"]::before { background: #04121a; }
+.dag { align-self: center; text-align: right; }
+.dag b { display: block; font: 500 17px var(--mono); }
 
-main { flex: 1; display: flex; flex-wrap: wrap; gap: 20px; }
-.paneel { flex: 1 1 340px; padding: 20px; display: flex; flex-direction: column; gap: 14px; background: var(--vlak); border: 1px solid var(--lijn); }
-.paneel h2 { font-size: 22px; }
-#nieuws { --kleur: var(--blauw); }
-#sport { --kleur: var(--oranje); }
-.filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.filters button { min-height: 44px; padding: 0 14px; border: 1px solid #2b5063; background: none; font-weight: 500; }
-.filters button:hover { border-color: var(--kleur); }
-.filters button[aria-pressed="true"] { background: var(--kleur); border-color: var(--kleur); color: #04121a; }
-li { border-top: 1px solid var(--lijn); }
-li a { display: block; padding: 12px 0; }
-li a:hover h3 { color: var(--kleur); }
-li p { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--zacht); }
-li p span:first-child { font-weight: 500; color: var(--kleur); }
-h3 { font-size: 18px; line-height: 1.3; font-weight: 500; }
-.leeg { color: var(--zacht); }
+/* ---------- Panelen ---------- */
+main { flex: 1; display: grid; grid-template-columns: minmax(300px, 340px) minmax(0, 1fr) minmax(300px, 340px); gap: 20px; padding: 22px 32px 28px; }
+.kolom { display: flex; flex-direction: column; gap: 16px; }
+.paneel { position: relative; padding: 0 16px 16px; background: var(--lijn); clip-path: polygon(0 0, calc(100% - var(--hoek)) 0, 100% var(--hoek), 100% 100%, var(--hoek) 100%, 0 calc(100% - var(--hoek))); }
+.paneel::before { content: ""; position: absolute; inset: 1px; background: var(--vlak); clip-path: inherit; }
+.paneel > * { position: relative; }
+.paneel:target { background: var(--a); }
+.groei { flex: 1; }
+.titel { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; margin: 0 -15px 12px; padding: 0 15px; border-bottom: 1px solid var(--lijn); }
+h2 { font: 500 14px var(--kop); letter-spacing: .1em; text-transform: uppercase; }
+.stand { padding: 2px 7px; border: 1px solid var(--lijn); font: 500 12px var(--mono); text-transform: uppercase; color: var(--a); }
+.stand.let { border-color: var(--let); color: var(--let); }
 
-#kern { flex: 1.15 1 380px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 20px; }
-.klok { position: relative; width: 100%; max-width: 430px; aspect-ratio: 1; margin: auto 0; }
-.klok svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
-.klok div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 18px; color: var(--zacht); }
-.tijd { font-size: clamp(52px, 17vw, 76px); line-height: 1; font-weight: 500; color: var(--tekst); font-variant-numeric: tabular-nums; }
+.filters { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.filters button { min-height: 28px; padding: 0 8px; border: 0; background: var(--dof); color: var(--zacht); font: 500 12px var(--mono); }
+.filters button:hover { color: var(--tekst); }
+.filters button[aria-pressed="true"] { background: var(--a); color: #04121a; }
+li a { display: grid; grid-template-columns: 88px 1fr; gap: 10px; padding: 8px 4px; border-top: 1px solid var(--dof); }
+li:first-child a { border-top: 0; }
+li a:hover { background: var(--dof); }
+li span { font: 500 12px/20px var(--mono); color: var(--a); }
+li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+#binnen li a { grid-template-columns: 46px 1fr; padding: 6px 4px; }
+#binnen li span { color: var(--zacht); }
+#binnen li p { -webkit-line-clamp: 1; }
+
+/* ---------- Slaap ---------- */
+.groot { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.groot b { font: 500 32px/1 var(--mono); }
+#fases div { display: grid; grid-template-columns: 1fr auto 44px; gap: 3px 10px; margin-top: 9px; font: 500 13px var(--kop); }
+#fases dt { letter-spacing: .06em; text-transform: uppercase; }
+#fases dd { font: 13px var(--mono); color: var(--zacht); text-align: right; }
+#fases dd + dd { color: var(--a); }
+#fases i { grid-column: 1 / -1; height: 8px; background: linear-gradient(90deg, var(--a) var(--deel), var(--dof) var(--deel)); -webkit-mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); }
+.voet { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+.tekst { min-height: 28px; padding: 0; border: 0; background: none; font: 12px var(--mono); color: var(--zacht); text-decoration: underline; }
+#koppel { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+#koppel p, #koppel label { grid-column: 1 / -1; }
+#koppel p a { color: var(--a); text-decoration: underline; }
+#koppel input { min-height: 36px; padding: 0 10px; border: 1px solid var(--zacht); background: var(--grond); }
+.knop { display: flex; align-items: center; min-height: 36px; padding: 0 14px; border: 0; background: var(--a); color: #04121a; font: 600 13px var(--kop); letter-spacing: .08em; text-transform: uppercase; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
+
+/* ---------- Midden ---------- */
+.midden { display: flex; flex-direction: column; gap: 6px; }
+.groet { text-align: center; }
+.groet p:first-child { font: 500 34px/1.15 var(--kop); }
+.groet em { font-style: normal; color: var(--a); }
+.groet b { font-weight: 500; color: var(--let); }
+#groetregel { font-size: 17px; color: color-mix(in srgb, var(--tekst) 80%, var(--a)); }
+.kern { flex: 1; display: grid; place-items: center; margin: 0 -20px; }
+.kern svg { width: 100%; max-height: 520px; overflow: visible; fill: none; stroke: var(--a); }
+.kern text { fill: var(--zacht); stroke: none; font: 12px var(--mono); letter-spacing: .1em; }
+.kern #tijd { fill: var(--tekst); font: 500 46px var(--mono); letter-spacing: 0; }
+.uren path { fill: color-mix(in srgb, var(--a) 45%, #0b1820); stroke: none; }
+.uren path.nu { fill: color-mix(in srgb, var(--a) 60%, #fff); filter: drop-shadow(0 0 8px var(--a)); }
 @keyframes draai { to { transform: rotate(360deg); } }
-.ring { transform-origin: 200px 200px; animation: draai 90s linear infinite; }
-.ring.terug { animation-duration: 60s; animation-direction: reverse; }
+.ring { transform-origin: 340px 240px; animation: draai 80s linear infinite; }
+.ring.terug { animation-duration: 140s; animation-direction: reverse; }
 @media (prefers-reduced-motion: reduce) { .ring { animation: none; } }
-.kast { width: 100%; min-height: 104px; padding: 18px 24px; display: flex; align-items: center; gap: 20px; background: var(--blauw); color: #04121a; font-weight: 500; }
-.kast:hover { background: #9be5f9; }
-.kast span { flex: 1; }
-.kast b { display: block; font-size: 26px; line-height: 1.2; }
-.kast svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-#slaap { flex: none; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 14px 40px; }
-#slaap h2 { margin-right: auto; }
-#slaap h2 span { display: block; font: 500 14px Barlow, system-ui, sans-serif; color: var(--zacht); }
-dl { margin: 0; display: flex; flex-wrap: wrap; gap: 14px 36px; }
-dl div { display: flex; flex-direction: column-reverse; }
-dt { font-size: 14px; color: var(--zacht); }
-dd { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; }
-#koppel { flex: 1 1 560px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-#koppel p { flex: 1 1 100%; color: var(--zacht); }
-#koppel a { color: var(--blauw); text-decoration: underline; }
-#koppel input { flex: 1 1 220px; min-height: 44px; padding: 0 12px; border: 1px solid #4a7f96; background: var(--grond); color: inherit; font: inherit; }
-.knop { min-height: 44px; padding: 0 16px; border: 1px solid #2b5063; background: none; font-weight: 500; }
-.knop:hover { border-color: var(--blauw); }
+.rij { display: grid; grid-template-columns: 84px 1fr auto; align-items: center; gap: 12px; margin-top: 6px; padding: 8px 10px; background: var(--dof); }
+.rij:hover { background: var(--lijn); }
+.rij > span:first-child { font: 500 13px var(--mono); }
+.rij small { display: block; font: 12px var(--mono); color: var(--zacht); }
+
+@media (max-width: 1099px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } .kern { margin: 0; } header { padding-inline: 16px; } .midden { order: -1; } }
+@media (max-width: 599px) { .kern text:not(#tijd):not(.vast) { display: none; } }
   </style>
 </head>
 <body>
   <header>
-    <h1>HUD</h1>
+    <div class="merk"><h1>HUD</h1><p id="stand" role="status">nieuws laden…</p></div>
     <nav aria-label="Hoofdmenu">
-      <a href="./" aria-current="page">Home</a>
+      <a href="./" aria-current="page">Overzicht</a>
       <a href="#nieuws">Nieuws</a>
       <a href="#sport">Sport</a>
+      <a href="#slaap">Slaap</a>
       <a href="../">Kledingkast</a>
     </nav>
-    <p id="stand" role="status">Nieuws laden…</p>
+    <div class="palet" role="group" aria-label="Kleur">
+      <button type="button" data-palet="cyaan" style="--stip:#3fd9f2">Cyaan</button>
+      <button type="button" data-palet="blauw" style="--stip:#5aa9ff">Blauw</button>
+      <button type="button" data-palet="amber" style="--stip:#ff9f5a">Amber</button>
+      <button type="button" data-palet="ijs" style="--stip:#d5e8f2">IJs</button>
+    </div>
+    <div class="dag"><b id="seconden"></b><time id="datum"></time></div>
   </header>
   <main>
-    <section class="paneel" id="nieuws" aria-labelledby="t-nieuws"><h2 id="t-nieuws">Nieuws</h2><div class="filters"></div><ul></ul></section>
-    <section id="kern" aria-label="Klok en kledingkast">
-      <div class="klok">
-        <svg viewBox="0 0 400 400" aria-hidden="true">
-          <circle cx="200" cy="200" r="192" stroke="#1d3a4a"/>
-          <circle class="ring" cx="200" cy="200" r="182" stroke="#3b8aa5" stroke-width="10" stroke-dasharray="2 9.436"/>
-          <circle class="ring terug" cx="200" cy="200" r="164" stroke="#6fd8f5" stroke-width="3" stroke-dasharray="190 60 40 53.5"/>
-          <circle cx="200" cy="200" r="146" stroke="#1d3a4a" stroke-width="6"/>
-          <circle id="seconden" cx="200" cy="200" r="146" stroke="#ffb95e" stroke-width="6" pathLength="60" stroke-dasharray="0 60" transform="rotate(-90 200 200)"/>
+    <div class="kolom">
+      <section class="paneel" id="slaap" aria-labelledby="t-slaap">
+        <div class="titel"><h2 id="t-slaap">Slaap</h2><span class="stand" id="score" role="status"></span></div>
+        <div id="nachtvak" hidden>
+          <p class="groot"><b id="geslapen"></b><span class="mono" id="gemiddeld"></span></p>
+          <dl id="fases"></dl>
+          <div class="voet"><span class="mono" id="nacht"></span><button class="tekst" id="ontkoppel" type="button">ontkoppel</button></div>
+        </div>
+        <form id="koppel" hidden>
+          <p>Maak een <a href="https://github.com/settings/personal-access-tokens/new?name=HUD+slaap&target_name=stefanbru9&expires_in=365&contents=read" target="_blank" rel="noopener">leessleutel bij GitHub</a>. Kies bij Repository access alleen hud-prive, en controleer dat bij Permissions “Contents: Read-only” staat. De sleutel blijft in deze browser.</p>
+          <label for="sleutel">Leessleutel</label>
+          <input id="sleutel" type="password" autocomplete="off" required>
+          <button class="knop">Koppel</button>
+        </form>
+      </section>
+      <section class="paneel groei" id="nieuws" aria-labelledby="t-nieuws"><div class="titel"><h2 id="t-nieuws">Nieuws</h2><span class="stand">NOS</span></div><div class="filters"></div><ul></ul></section>
+    </div>
+    <div class="midden">
+      <div class="groet"><p id="groet"></p><p id="groetregel"></p></div>
+      <div class="kern">
+        <svg viewBox="0 0 680 480" role="img" aria-label="Klok">
+          <g stroke-opacity=".55"><path d="M0 70H130L176 116M680 70H550L504 116M0 330H80L134 276M680 330H600L546 276"/></g>
+          <text x="22" y="62">SLAAP</text><text x="658" y="62" text-anchor="end">SPORT</text><text x="22" y="322">NIEUWS</text><text x="658" y="322" text-anchor="end">BINNEN</text>
+          <circle cx="340" cy="240" r="222" stroke-opacity=".3"/>
+          <circle class="ring terug" cx="340" cy="240" r="208" stroke-width="8" stroke-opacity=".5" stroke-dasharray="1.5 9.391"/>
+          <g class="uren"><path d="M300.1 52.2A192 192 0 0 1 379.9 52.2L374.1 79.6A164 164 0 0 0 305.9 79.6Z"/><path d="M399.3 57.4A192 192 0 0 1 468.5 97.3L449.7 118.1A164 164 0 0 0 390.7 84.0Z"/><path d="M482.7 111.5A192 192 0 0 1 522.6 180.7L496.0 189.3A164 164 0 0 0 461.9 130.3Z"/><path d="M527.8 200.1A192 192 0 0 1 527.8 279.9L500.4 274.1A164 164 0 0 0 500.4 205.9Z"/><path d="M522.6 299.3A192 192 0 0 1 482.7 368.5L461.9 349.7A164 164 0 0 0 496.0 290.7Z"/><path d="M468.5 382.7A192 192 0 0 1 399.3 422.6L390.7 396.0A164 164 0 0 0 449.7 361.9Z"/><path d="M379.9 427.8A192 192 0 0 1 300.1 427.8L305.9 400.4A164 164 0 0 0 374.1 400.4Z"/><path d="M280.7 422.6A192 192 0 0 1 211.5 382.7L230.3 361.9A164 164 0 0 0 289.3 396.0Z"/><path d="M197.3 368.5A192 192 0 0 1 157.4 299.3L184.0 290.7A164 164 0 0 0 218.1 349.7Z"/><path d="M152.2 279.9A192 192 0 0 1 152.2 200.1L179.6 205.9A164 164 0 0 0 179.6 274.1Z"/><path d="M157.4 180.7A192 192 0 0 1 197.3 111.5L218.1 130.3A164 164 0 0 0 184.0 189.3Z"/><path d="M211.5 97.3A192 192 0 0 1 280.7 57.4L289.3 84.0A164 164 0 0 0 230.3 118.1Z"/></g>
+          <path class="ring" stroke-width="2" d="M211.8 166.0A148 148 0 0 1 390.6 100.9M468.2 314.0A148 148 0 0 1 289.4 379.1"/>
+          <circle cx="340" cy="240" r="134" stroke-opacity=".3"/>
+          <circle cx="340" cy="240" r="118" stroke-width="6" stroke-opacity=".2" pathLength="60" stroke-dasharray=".7 .3"/>
+          <circle id="tel" cx="340" cy="240" r="118" stroke-width="6" pathLength="60" transform="rotate(-90 340 240)"/>
+          <circle cx="340" cy="240" r="98" stroke-width="3" style="filter:drop-shadow(0 0 12px var(--a))"/>
+          <circle cx="340" cy="240" r="90" stroke-width="12" stroke-opacity=".22"/>
+          <text class="vast" x="340" y="206" text-anchor="middle" id="weekdag"></text>
+          <text x="340" y="256" text-anchor="middle" id="tijd"></text>
+          <text class="vast" x="340" y="284" text-anchor="middle" id="week"></text>
         </svg>
-        <div><span id="groet"></span><span class="tijd" id="tijd"></span><span id="datum"></span></div>
       </div>
-      <a class="kast" href="../">
-        <svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><path d="M24 18v-3a5 5 0 1 0-5-5M24 18 5 32c-2 1.6-1 5 2 5h34c3 0 4-3.4 2-5L24 18Z"/></svg>
-        <span><b>Open mijn kledingkast</b>Outfit kiezen, kleding toevoegen, dagboek</span>
-        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </a>
-    </section>
-    <section class="paneel" id="sport" aria-labelledby="t-sport"><h2 id="t-sport">Sport</h2><div class="filters"></div><ul></ul></section>
+      <section class="paneel" id="kast" aria-labelledby="t-kast">
+        <div class="titel"><h2 id="t-kast">Kledingkast</h2><a class="knop" href="../">Open mijn kast</a></div>
+        <a class="rij" href="../#outfit"><span>OUTFIT</span><span>Outfit voor vandaag<small>past bij het weer</small></span><span class="stand">Open</span></a>
+        <a class="rij" href="../#kast"><span>KLEDING</span><span>Alles wat je hebt<small>bekijken en toevoegen</small></span><span class="stand">Open</span></a>
+        <a class="rij" href="../#dagboek"><span>DAGBOEK</span><span>Wat je eerder droeg<small>met foto per dag</small></span><span class="stand">Open</span></a>
+      </section>
+    </div>
+    <div class="kolom">
+      <section class="paneel groei" id="sport" aria-labelledby="t-sport"><div class="titel"><h2 id="t-sport">Sport</h2><span class="stand">NOS / CBS</span></div><div class="filters"></div><ul></ul></section>
+      <section class="paneel" id="binnen" aria-labelledby="t-binnen"><div class="titel"><h2 id="t-binnen">Net binnen</h2><span class="stand">Nieuwste 6</span></div><ul></ul></section>
+    </div>
   </main>
-  <section class="paneel" id="slaap" aria-labelledby="t-slaap">
-    <h2 id="t-slaap">Slaap<span id="nacht" role="status"></span></h2>
-    <dl hidden></dl>
-    <button class="knop" id="ontkoppel" type="button" hidden>Ontkoppel</button>
-    <form id="koppel" hidden>
-      <p>Maak een <a href="https://github.com/settings/personal-access-tokens/new?name=HUD+slaap&target_name=stefanbru9&expires_in=365&contents=read" target="_blank" rel="noopener">leessleutel bij GitHub</a>. Kies bij Repository access alleen hud-prive, en controleer dat bij Permissions “Contents: Read-only” staat. De sleutel blijft in deze browser.</p>
-      <label for="sleutel">Leessleutel</label>
-      <input id="sleutel" type="password" autocomplete="off" required>
-      <button class="knop">Koppel</button>
-    </form>
-  </section>
   <script>
 // Een GitHub Action zet hier elk half uur de nieuwste koppen klaar (.github/workflows/nieuws.yml).
 const KOPPEN = "https://raw.githubusercontent.com/stefanbru9/klerenkast/nieuws/nieuws.json", AANTAL = 6;
 const vind = (id) => document.getElementById(id);
+const maak = (soort, eigen, ...kinderen) => { const el = Object.assign(document.createElement(soort), eigen); el.append(...kinderen); return el; };
+const lees = (naam) => { try { return localStorage.getItem(naam); } catch { return null; } };
 const keuze = { nieuws: "Alles", sport: "Alles" };
-let koppen = null;
+let koppen = null, geslapen = "";
+
+function kleur(palet) {
+  document.documentElement.dataset.palet = palet;
+  for (const knop of document.querySelectorAll(".palet button")) knop.setAttribute("aria-pressed", knop.dataset.palet === palet);
+}
+for (const knop of document.querySelectorAll(".palet button")) knop.onclick = () => { kleur(knop.dataset.palet); localStorage.setItem("hud-palet", knop.dataset.palet); };
+kleur(lees("hud-palet") ?? "cyaan");
+
+const datumDeel = (nu, opties) => nu.toLocaleDateString("nl-NL", opties);
+function weeknummer(nu) {
+  const donderdag = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() + 3 - (nu.getDay() + 6) % 7);
+  return 1 + Math.floor((donderdag - new Date(donderdag.getFullYear(), 0, 1)) / 604800000);
+}
 
 function klok() {
   const nu = new Date(), uur = nu.getHours();
-  vind("groet").textContent = uur < 6 ? "Goedenacht" : uur < 12 ? "Goedemorgen" : uur < 18 ? "Goedemiddag" : "Goedenavond";
+  let naam = ""; // de naam die je in de kledingkast hebt ingevuld
+  try { naam = JSON.parse(lees("klerenkast-voornaam")) ?? ""; } catch {}
+  const groet = uur < 6 ? "Goedenacht" : uur < 12 ? "Goedemorgen" : uur < 18 ? "Goedemiddag" : "Goedenavond";
+  vind("groet").replaceChildren(...(naam ? [groet + ", ", maak("em", { textContent: naam })] : [groet]));
   vind("tijd").textContent = nu.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
-  vind("datum").textContent = nu.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
-  vind("seconden").setAttribute("stroke-dasharray", `${nu.getSeconds()} 60`);
+  vind("seconden").textContent = nu.toLocaleTimeString("nl-NL");
+  vind("datum").textContent = datumDeel(nu, { day: "numeric", month: "long", year: "numeric" });
+  vind("weekdag").textContent = datumDeel(nu, { weekday: "long" }).toUpperCase();
+  vind("week").textContent = "WEEK " + weeknummer(nu);
+  vind("tel").setAttribute("stroke-dasharray", ".7 .3 ".repeat(nu.getSeconds()) + "0 60");
+  document.querySelectorAll(".uren path").forEach((vak, i) => vak.classList.toggle("nu", i === uur % 12));
 }
 
-function geleden(tijd) {
-  const uren = Math.floor((Date.now() - tijd) / 3600000);
-  return uren < 1 ? "net" : uren < 24 ? `${uren} uur geleden` : uren < 48 ? "gisteren" : `${Math.floor(uren / 24)} dagen geleden`;
+function regel() {
+  const vandaag = koppen && [...koppen.nieuws, ...koppen.sport].filter(({ tijd }) => new Date(tijd).toDateString() === new Date().toDateString()).length;
+  vind("groetregel").replaceChildren(...(geslapen ? [`Je sliep ${geslapen}. `] : []), ...(koppen ? [maak("b", { textContent: `${vandaag} koppen` }), " van vandaag."] : []));
 }
+
+const bericht = (links, { kop, link }) => maak("li", {}, maak("a", { href: link.startsWith("https://") ? link : "#", target: "_blank", rel: "noopener", title: kop }, maak("span", { textContent: links }), maak("p", { textContent: kop })));
+// Eén bericht kan in twee soorten staan; dan telt het één keer.
+const uniek = (items, gezien = new Set()) => items.filter(({ link }) => !gezien.has(link) && gezien.add(link));
 
 function toon(naam) {
   const soorten = [...new Set(koppen[naam].map((item) => item.soort))];
   if (!soorten.includes(keuze[naam])) keuze[naam] = "Alles";
-  // Bij Alles van elke soort het nieuwste bericht, zodat één onderwerp de lijst niet vult.
-  // Eén bericht kan in twee soorten staan; dan telt het hier één keer.
-  const gezien = new Set(), nieuwste = (soort) => koppen[naam].find((item) => item.soort === soort && !gezien.has(item.link) && gezien.add(item.link));
-  const items = keuze[naam] === "Alles" ? soorten.map(nieuwste).filter(Boolean)
+  // Bij Alles eerst van elke soort het nieuwste, dan van elke soort het tweede: zo vult één onderwerp de lijst niet.
+  const teller = {}, items = keuze[naam] === "Alles"
+    ? uniek(koppen[naam]).map((item) => ({ ...item, rang: teller[item.soort] = (teller[item.soort] ?? 0) + 1 })).sort((a, b) => a.rang - b.rang)
     : koppen[naam].filter((item) => item.soort === keuze[naam]);
-  const maak = (soort, eigen, ...kinderen) => { const el = Object.assign(document.createElement(soort), eigen); el.append(...kinderen); return el; };
-  const [filters, lijst] = [vind(naam).querySelector(".filters"), vind(naam).querySelector("ul")];
+  const filters = vind(naam).querySelector(".filters");
   if (filters.childElementCount !== soorten.length + 1) filters.replaceChildren(...["Alles", ...soorten].map((soort) =>
     maak("button", { type: "button", textContent: soort, onclick: () => { keuze[naam] = soort; toon(naam); } })));
   for (const knop of filters.children) knop.setAttribute("aria-pressed", knop.textContent === keuze[naam]);
-  lijst.replaceChildren(...items.slice(0, AANTAL).map(({ soort, kop, link, tijd }) => maak("li", {},
-    maak("a", { href: link.startsWith("https://") ? link : "#", target: "_blank", rel: "noopener" },
-      maak("p", {}, maak("span", { textContent: soort }), maak("span", { textContent: geleden(tijd) })),
-      maak("h3", { textContent: kop })))));
+  vind(naam).querySelector("ul").replaceChildren(...items.slice(0, AANTAL).map((item) => bericht(item.soort, item)));
+}
+
+const klokTijd = (tijd) => new Date(tijd).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+function toonBinnen() {
+  const nieuwste = uniek([...koppen.nieuws, ...koppen.sport]).sort((a, b) => b.tijd - a.tijd).slice(0, 6);
+  vind("binnen").querySelector("ul").replaceChildren(...nieuwste.map((item) => bericht(Date.now() - item.tijd < 86400000 ? klokTijd(item.tijd) : datumDeel(new Date(item.tijd), { day: "numeric", month: "numeric" }), item)));
 }
 
 async function laad() {
@@ -159,11 +250,12 @@ async function laad() {
     const antwoord = await fetch(KOPPEN, { signal: AbortSignal.timeout(12000) });
     if (!antwoord.ok) throw new Error("status " + antwoord.status);
     koppen = await antwoord.json();
-    toon("nieuws"); toon("sport");
-    vind("stand").textContent = "Bijgewerkt om " + new Date(koppen.opgehaald).toLocaleString("nl-NL", { ...(Date.now() - koppen.opgehaald > 43200000 && { day: "numeric", month: "long" }), hour: "2-digit", minute: "2-digit" });
+    toon("nieuws"); toon("sport"); toonBinnen(); regel();
+    const oud = Date.now() - koppen.opgehaald > 43200000;
+    vind("stand").textContent = "nieuws van " + (oud ? datumDeel(new Date(koppen.opgehaald), { day: "numeric", month: "long" }) + " " : "") + klokTijd(koppen.opgehaald);
   } catch (fout) {
     console.error(fout);
-    vind("stand").textContent = koppen ? "Verversen lukt niet, dit zijn oudere koppen" : "Nieuws laden lukt niet, ik probeer het over 10 minuten opnieuw";
+    vind("stand").textContent = koppen ? "verversen lukt niet" : "nieuws laden lukt niet";
   }
 }
 
@@ -171,34 +263,39 @@ async function laad() {
 const SLAAP = "https://api.github.com/repos/stefanbru9/hud-prive/contents/slaap.json", SLEUTEL = "hud-leessleutel";
 const duur = (seconden) => { const minuten = Math.round(seconden / 60); return `${Math.floor(minuten / 60)}u ${String(minuten % 60).padStart(2, "0")}m`; };
 
-function toonSlaap(nachten) {
-  const [laatste] = nachten, week = nachten.slice(0, 7), vandaag = new Date().toLocaleDateString("sv-SE");
-  vind("nacht").textContent = laatste.datum === vandaag ? "Afgelopen nacht" : "Laatste meting: " + new Date(laatste.datum + "T12:00").toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
-  const tijd = (seconden) => seconden === null ? "–" : duur(seconden);
-  document.querySelector("dl").replaceChildren(...[
-    ["Geslapen", duur(laatste.slaap)], ["Score van Garmin", laatste.score ?? "–"], ["Diep", tijd(laatste.diep)], ["Licht", tijd(laatste.licht)], ["Rem", tijd(laatste.rem)], ["Wakker", tijd(laatste.wakker)],
-    [`Gemiddeld, ${week.length} nachten`, duur(week.reduce((som, nacht) => som + nacht.slaap, 0) / week.length)],
-  ].map(([naam, waarde]) => { const div = document.createElement("div"); for (const [soort, tekst] of [["dt", naam], ["dd", waarde]]) div.append(Object.assign(document.createElement(soort), { textContent: tekst })); return div; }));
+function standSlaap(vak, tekst, waarschuw = false) {
+  vind("nachtvak").hidden = vak !== "nacht";
+  vind("koppel").hidden = vak !== "koppel";
+  vind("score").textContent = tekst;
+  vind("score").classList.toggle("let", waarschuw);
 }
 
-function standSlaap(gekoppeld, tekst) {
-  document.querySelector("dl").hidden = vind("ontkoppel").hidden = !gekoppeld;
-  vind("koppel").hidden = gekoppeld;
-  if (tekst !== undefined) vind("nacht").textContent = tekst;
+function toonSlaap(nachten) {
+  const [laatste] = nachten, week = nachten.slice(0, 7), vannacht = laatste.datum === new Date().toLocaleDateString("sv-SE");
+  vind("geslapen").textContent = duur(laatste.slaap);
+  vind("gemiddeld").textContent = `gem. ${duur(week.reduce((som, nacht) => som + nacht.slaap, 0) / week.length)} (${week.length} nachten)`;
+  vind("nacht").textContent = vannacht ? "afgelopen nacht" : datumDeel(new Date(laatste.datum + "T12:00"), { weekday: "short", day: "numeric", month: "short" });
+  vind("fases").replaceChildren(...[["Diep", laatste.diep], ["Licht", laatste.licht], ["Rem", laatste.rem]].filter(([, tijd]) => tijd !== null).map(([naam, tijd]) => {
+    const deel = Math.round(tijd / laatste.slaap * 100) + "%", balk = maak("i", {});
+    balk.style.setProperty("--deel", deel);
+    return maak("div", {}, maak("dt", { textContent: naam }), maak("dd", { textContent: duur(tijd) }), maak("dd", { textContent: deel }), balk);
+  }));
+  geslapen = vannacht ? duur(laatste.slaap) : "";
+  standSlaap("nacht", laatste.score === null ? "geen score" : `score ${laatste.score}`);
 }
 
 async function laadSlaap() {
-  const sleutel = localStorage.getItem(SLEUTEL);
-  if (!sleutel) return standSlaap(false, "Nog niet gekoppeld");
+  const sleutel = lees(SLEUTEL);
+  if (!sleutel) { geslapen = ""; regel(); return standSlaap("koppel", "niet gekoppeld", true); }
   try {
     const antwoord = await fetch(SLAAP, { cache: "no-store", headers: { Authorization: "Bearer " + sleutel, Accept: "application/vnd.github.raw+json" }, signal: AbortSignal.timeout(12000) });
-    if ([401, 403, 404].includes(antwoord.status)) return standSlaap(false, "Deze leessleutel werkt niet (meer)");
+    if ([401, 403, 404].includes(antwoord.status)) return standSlaap("koppel", "sleutel werkt niet", true);
     if (!antwoord.ok) throw new Error("status " + antwoord.status);
     toonSlaap(await antwoord.json());
-    standSlaap(true);
+    regel();
   } catch (fout) {
     console.error(fout);
-    standSlaap(true, "Slaap laden lukt niet, ik probeer het over 10 minuten opnieuw");
+    standSlaap("nacht", "laden lukt niet", true);
   }
 }
 vind("koppel").onsubmit = (gebeurtenis) => { gebeurtenis.preventDefault(); localStorage.setItem(SLEUTEL, vind("sleutel").value.trim()); vind("sleutel").value = ""; laadSlaap(); };

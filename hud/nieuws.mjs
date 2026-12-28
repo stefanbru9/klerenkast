@@ -5,8 +5,8 @@ import { pathToFileURL } from "node:url";
 
 const NOS = "https://feeds.nos.nl/", CBS = "https://www.cbssports.com/rss/headlines/";
 const FEEDS = {
-  nieuws: [["Nederland", NOS + "nosnieuwsbinnenland"], ["Economie", NOS + "nosnieuwseconomie"], ["Tech", NOS + "nosnieuwstech"], ["Wereld", NOS + "nosnieuwsbuitenland"], ["Cultuur en media", NOS + "nosnieuwscultuurenmedia"], ["Opmerkelijk", NOS + "nosnieuwsopmerkelijk"]],
-  sport: [["Voetbal", NOS + "nosvoetbal"], ["Tennis", NOS + "nossporttennis"], ["Basketbal", CBS + "nba/", "/nba/"], ["American football", CBS + "nfl/", "/nfl/"], ["IJshockey", CBS + "nhl/", "/nhl/"], ["Honkbal", CBS + "mlb/", "/mlb/"]],
+  nieuws: [["Nederland", NOS + "nosnieuwsbinnenland"], ["Economie", NOS + "nosnieuwseconomie"], ["Tech", NOS + "nosnieuwstech"], ["Wereld", NOS + "nosnieuwsbuitenland"], ["Cultuur", NOS + "nosnieuwscultuurenmedia"], ["Opmerkelijk", NOS + "nosnieuwsopmerkelijk"]],
+  sport: [["Voetbal", NOS + "nosvoetbal"], ["Tennis", NOS + "nossporttennis"], ["NBA", CBS + "nba/", "/nba/"], ["NFL", CBS + "nfl/", "/nfl/"], ["NHL", CBS + "nhl/", "/nhl/"], ["MLB", CBS + "mlb/", "/mlb/"]],
 };
 const TEKENS = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
