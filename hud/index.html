@@ -133,6 +133,39 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #agenda li p { -webkit-line-clamp: 1; }
 #agenda small { display: block; color: var(--zacht); font-size: 13px; }
 #agendahulp a { color: var(--a); text-decoration: underline; }
+
+/* ---------- MIMIR ---------- */
+#health { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-content: start; width: 100%; max-width: 1280px; margin: 0 auto; }
+#m-oordeel { font: 500 24px/1.25 var(--kop); color: var(--a); }
+#m-oordeel:empty { display: none; }
+#m-oordeel.let { color: var(--let); }
+#m-oordeel.rust { color: #ff8080; }
+#m-ringen { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; text-align: center; }
+#m-ringen li > * { display: block; }
+#m-ringen span { font: 500 15px var(--kop); color: var(--tekst); }
+#m-ringen .meting { position: relative; display: grid; place-items: center; width: min(100%, 124px); aspect-ratio: 1; margin: 0 auto 8px; --kleur: var(--a); }
+#m-ringen .meting.let { --kleur: var(--let); }
+.meting::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--kleur) var(--deel), var(--dof) 0); -webkit-mask: radial-gradient(closest-side, transparent 85%, #000 86%); mask: radial-gradient(closest-side, transparent 85%, #000 86%); }
+.meting b { font: 500 22px var(--mono); }
+.briefing { font-size: 17px; }
+.briefing p { margin: 10px 0; padding-left: 12px; border-left: 2px solid var(--a); }
+.briefing p.let { border-color: var(--let); }
+.briefing p.rust { border-color: #ff6b6b; }
+.briefing a { color: var(--a); text-decoration: underline; }
+#mimirkort { display: block; margin-bottom: 10px; }
+#mimirkort .briefing p { margin: 0; }
+#m-staven { display: flex; gap: 8px; margin-top: 14px; }
+#m-staven li { flex: 1; text-align: center; }
+#m-staven div { display: flex; align-items: end; height: 150px; margin: 4px 0; border-bottom: 1px solid var(--lijn); }
+#m-staven i { width: 100%; max-width: 48px; margin: 0 auto; background: var(--a); border-radius: 4px 4px 0 0; }
+#m-staven b { font: 500 13px var(--mono); }
+#m-staven small { font: 12px var(--mono); color: var(--zacht); }
+#m-log li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 10px; min-height: 38px; padding: 4px; border-top: 1px solid var(--dof); }
+#m-log li:only-child:not(:has(p)) { display: block; }
+#m-log li:first-child { border-top: 0; }
+#m-log span { font-size: 13px; }
+#oefening { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 10px; }
+#oefening input { min-height: 36px; padding: 0 10px; border: 1px solid var(--lijn); background: var(--grond); }
 iframe { flex: 1; width: 100%; min-height: calc(100vh - 59px); border: 0; }
 .balk, .kaartje, .vandaag, .terug { display: none; }
 
@@ -171,7 +204,7 @@ iframe { flex: 1; width: 100%; min-height: calc(100vh - 59px); border: 0; }
 
 /* Op de pc schuift een lange lijst in zijn eigen paneel, zodat de pagina niet te lang wordt. */
 @media (min-width: 1100px) { .groei { display: flex; flex-direction: column; } .groei > ul { flex: 1 1 0; min-height: 230px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--lijn) transparent; } }
-@media (max-width: 1099px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } .kern { margin: 0; } header { padding-inline: 16px; } .midden { order: -1; } }
+@media (max-width: 1099px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } .kern { margin: 0; } header { padding-inline: 16px; } .midden { order: -1; } #health { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 699px) { .kern text:not(#tijd):not(.vast) { display: none; } }
   </style>
   <link rel="stylesheet" href="telefoon.css" media="(max-width: 699px)">
@@ -193,7 +226,7 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
       <a href="#overzicht">Overzicht</a>
       <a href="#nieuws">Nieuws</a>
       <a href="#sport">Sport</a>
-      <a href="#gezondheid">Gezondheid</a>
+      <a href="#health">Health</a>
       <a href="#kledingkast">Kledingkast</a>
     </nav>
     <div class="dag"><b id="seconden"></b><time id="datum"></time></div>
@@ -251,6 +284,10 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
         <a href="#nieuws" style="--kleur:#a77bff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7 9h10M7 12h5M7 15h5M15 12h2v3h-2z"/></svg><b id="n-nieuws">–</b><span>Nieuws</span><small>vandaag</small></a>
         <a href="#sport" style="--kleur:#ffb347"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.600 5.600c4 3.500 4 9.300 0 12.800M18.400 5.600c-4 3.500-4 9.300 0 12.800"/></svg><b id="n-sport">–</b><span>Sport</span><small>vandaag</small></a>
       </section>
+      <a class="paneel" id="mimirkort" href="#health">
+        <div class="titel"><h2>MIMIR</h2><span class="stand">Open</span></div>
+        <div class="briefing" id="m-kort">Cijfers laden…</div>
+      </a>
       <div class="onder">
         <section class="paneel" id="taken" aria-labelledby="t-taken">
           <div class="titel"><h2 id="t-taken">Taken en deadlines</h2><span class="stand" id="takenstand" role="status"></span></div>
@@ -283,6 +320,20 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
         <ul id="uren"></ul>
       </section>
     </div>
+  </main>
+  <main id="health" hidden>
+    <section class="paneel" aria-labelledby="t-advies"><div class="titel"><h2 id="t-advies">MIMIR, je advies voor vandaag</h2></div><p id="m-oordeel"></p><div class="briefing" id="m-briefing">Cijfers laden…</div><p class="mono">Vaste regels op je Garmin-cijfers, geen medisch advies. Bij pijn, een blessure of klachten: ga naar je huisarts of fysio.</p></section>
+    <section class="paneel" aria-labelledby="t-ringen"><div class="titel"><h2 id="t-ringen">Je cijfers</h2><span class="stand">Garmin</span></div><ul id="m-ringen"></ul></section>
+    <section class="paneel" aria-labelledby="t-log">
+      <div class="titel"><h2 id="t-log">Trainingslog</h2></div>
+      <ul id="m-log"></ul>
+      <form id="oefening">
+        <input id="o-naam" aria-label="Oefening" placeholder="Oefening" maxlength="60" autocomplete="off" required>
+        <input id="o-sets" aria-label="Sets, herhalingen × kg" placeholder="10×60, 8×70" maxlength="120" autocomplete="off" required>
+        <button class="knop">Bewaar</button>
+      </form>
+    </section>
+    <section class="paneel" id="m-week" aria-labelledby="t-week" hidden><div class="titel"><h2 id="t-week">Laatste 7 metingen</h2></div><div class="filters" id="m-reeksen"></div><ul id="m-staven"></ul><p class="mono" id="m-uitleg"></p></section>
   </main>
   <nav class="balk" aria-label="Menu onderaan">
     <a href="#nieuws"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7 9h10M7 12h5M7 15h5M15 12h2v3h-2z"/></svg>Nieuws</a>
@@ -374,6 +425,7 @@ function standSlaap(vak, tekst, waarschuw = false) {
   vind("koppel").hidden = vak !== "koppel";
   vind("score").textContent = tekst;
   vind("score").classList.toggle("let", waarschuw);
+  if (waarschuw) mimirZonderData(vak === "nacht");
   if (waarschuw) { vind("k-score").textContent = "–"; vind("k-slaap").textContent = tekst; }
 }
 
@@ -441,14 +493,24 @@ async function laadSlaap() {
     if (!gezondheid) return standSlaap("koppel", "sleutel werkt niet", true);
     toonSlaap(gezondheid.slaap);
     toonRapport(gezondheid);
+    toonMimir(gezondheid);
     regel();
   } catch (fout) {
     console.error(fout);
     standSlaap("nacht", "laden lukt niet", true);
   }
 }
-vind("koppel").onsubmit = (gebeurtenis) => { gebeurtenis.preventDefault(); localStorage.setItem(SLEUTEL, vind("sleutel").value.trim()); vind("sleutel").value = ""; laadSlaap(); laadAgenda(); };
-vind("ontkoppel").onclick = () => { localStorage.removeItem(SLEUTEL); laadSlaap(); laadAgenda(); };
+vind("oefening").onsubmit = (gebeurtenis) => {
+  gebeurtenis.preventDefault();
+  const naam = vind("o-naam").value.trim(), sets = vind("o-sets").value.trim();
+  if (!naam || !sets) return;
+  // Dezelfde oefening nog eens invullen werkt je sets bij.
+  bewaarOefening(oefeningen().find(([oud]) => oud.toLowerCase() === naam.toLowerCase())?.[0] ?? naam, sets);
+  vind("oefening").reset();
+  vind("o-naam").focus();
+};
+vind("koppel").onsubmit = (gebeurtenis) => { gebeurtenis.preventDefault(); localStorage.setItem(SLEUTEL, vind("sleutel").value.trim()); vind("sleutel").value = ""; laadSlaap(); laadAgenda(); laadLog(); };
+vind("ontkoppel").onclick = () => { localStorage.removeItem(SLEUTEL); laadSlaap(); laadAgenda(); laadLog(); };
 
 const dagNaam = (dag, nu = new Date()) => {
   const verschil = Math.round((new Date(dag).setHours(12, 0, 0, 0) - new Date(nu).setHours(12, 0, 0, 0)) / 86400000);
@@ -522,14 +584,17 @@ function wissel() {
   }
   const terug = !open && !venster.hidden;
   venster.hidden = !open;
-  document.querySelector("main").hidden = open;
+  const health = vak === "health";
+  document.querySelector("main").hidden = open || health;
+  vind("health").hidden = !health;
+  if (health) scrollTo(0, 0);
   if (terug) laadWeer(); // je plaats kan in de kledingkast veranderd zijn
   // De telefoon toont één scherm tegelijk, de pc alles naast elkaar.
-  const scherm = open ? vak : { nieuws: "nieuws", sport: "sport", agenda: "agenda", taken: "agenda" }[vak] ?? "overzicht";
+  const scherm = open || health ? vak : { nieuws: "nieuws", sport: "sport", agenda: "agenda", taken: "agenda" }[vak] ?? "overzicht";
   document.body.dataset.scherm = scherm;
   if (telefoon.matches && !open) { if (["gezondheid", "taken"].includes(vak)) vind(vak).scrollIntoView(); else scrollTo(0, 0); }
   for (const link of document.querySelectorAll("nav a")) {
-    if (link.hash === "#" + (open || link.closest(".balk") ? scherm : "overzicht")) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+    if (link.hash === "#" + (open || health || link.closest(".balk") ? scherm : "overzicht")) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
   }
 }
 
@@ -564,9 +629,13 @@ async function laadWeer() {
   }
 }
 
+  </script>
+  <script src="mimir.js"></script>
+  <script>
 klok(); setInterval(klok, 1000);
 laad(); setInterval(laad, 600000);
 laadSlaap(); setInterval(laadSlaap, 600000);
+laadLog();
 laadAgenda(); setInterval(laadAgenda, 600000);
 toonTaken(); setInterval(toonTaken, 600000);
 wissel(); addEventListener("hashchange", wissel);
