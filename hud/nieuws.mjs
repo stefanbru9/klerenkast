@@ -1,12 +1,12 @@
-// Haalt koppen op bij NOS en ESPN en schrijft ze als JSON. Nodig omdat een browser die feeds niet zelf mag lezen.
+// Haalt koppen op bij NOS en CBS Sports en schrijft ze als JSON. Nodig omdat een browser die feeds niet zelf mag lezen.
 // Gebruik: node hud/nieuws.mjs nieuws.json
 import { writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
-const NOS = "https://feeds.nos.nl/", ESPN = "https://www.espn.com/espn/rss/";
+const NOS = "https://feeds.nos.nl/", CBS = "https://www.cbssports.com/rss/headlines/";
 const FEEDS = {
   nieuws: [["Nederland", NOS + "nosnieuwsbinnenland"], ["Economie", NOS + "nosnieuwseconomie"], ["Tech", NOS + "nosnieuwstech"], ["Wereld", NOS + "nosnieuwsbuitenland"], ["Cultuur en media", NOS + "nosnieuwscultuurenmedia"], ["Opmerkelijk", NOS + "nosnieuwsopmerkelijk"]],
-  sport: [["Voetbal", NOS + "nosvoetbal"], ["Tennis", NOS + "nossporttennis"], ["Basketbal", ESPN + "nba/news"], ["American football", ESPN + "nfl/news"], ["IJshockey", ESPN + "nhl/news"], ["Honkbal", ESPN + "mlb/news"]],
+  sport: [["Voetbal", NOS + "nosvoetbal"], ["Tennis", NOS + "nossporttennis"], ["Basketbal", CBS + "nba/", "/nba/"], ["American football", CBS + "nfl/", "/nfl/"], ["IJshockey", CBS + "nhl/", "/nhl/"], ["Honkbal", CBS + "mlb/", "/mlb/"]],
 };
 const TEKENS = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
@@ -26,11 +26,14 @@ export function leesFeed(xml, soort) {
     .filter(({ kop, link, tijd }) => kop && link.startsWith("https://") && tijd && !/^(Wekdienst )?\d+\/\d+\b/.test(kop));
 }
 
-async function haal([soort, adres]) {
+// CBS zet soms een bericht over een andere sport in een feed; met `pad` valt dat weg.
+async function haal([soort, adres, pad = ""]) {
   try {
     const antwoord = await fetch(adres, { signal: AbortSignal.timeout(20000) });
     if (!antwoord.ok) throw new Error("status " + antwoord.status);
-    return leesFeed(await antwoord.text(), soort).slice(0, 12);
+    const items = leesFeed(await antwoord.text(), soort).filter(({ link }) => link.includes(pad));
+    if (!items.length) throw new Error(`geen koppen, status ${antwoord.status}`);
+    return items.slice(0, 12);
   } catch (fout) {
     console.error(soort, String(fout));
     return [];
