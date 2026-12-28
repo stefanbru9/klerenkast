@@ -72,11 +72,13 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 /* ---------- Slaap ---------- */
 .groot { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
 .groot b { font: 500 32px/1 var(--mono); }
-#fases div { display: grid; grid-template-columns: 1fr auto 44px; gap: 3px 10px; margin-top: 9px; font: 500 13px var(--kop); }
-#fases dt { letter-spacing: .06em; text-transform: uppercase; }
-#fases dd { font: 13px var(--mono); color: var(--zacht); text-align: right; }
-#fases dd + dd { color: var(--a); }
-#fases i { grid-column: 1 / -1; height: 8px; background: linear-gradient(90deg, var(--a) var(--deel), var(--dof) var(--deel)); -webkit-mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); }
+#fases, #waarden { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+#fases dt, #waarden dt { font: 500 12px var(--kop); letter-spacing: .06em; text-transform: uppercase; color: var(--zacht); }
+#fases dd, #waarden dd { font: 500 15px var(--mono); }
+#fases i { display: block; height: 8px; margin-top: 5px; background: linear-gradient(90deg, var(--a) var(--deel), var(--dof) var(--deel)); -webkit-mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); }
+#waarden { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--lijn); }
+#waarden dd { font-size: 19px; line-height: 1.25; }
+#waarden dd + dd { font: 12px/1.3 var(--mono); color: var(--zacht); }
 .voet { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
 .tekst { min-height: 28px; padding: 0; border: 0; background: none; font: 12px var(--mono); color: var(--zacht); text-decoration: underline; }
 #koppel { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
@@ -91,7 +93,7 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 .groet p:first-child { font: 500 34px/1.15 var(--kop); }
 .groet em { font-style: normal; color: var(--a); }
 .groet b { font-weight: 500; color: var(--let); }
-#groetregel { font-size: 17px; color: color-mix(in srgb, var(--tekst) 80%, var(--a)); }
+#groetregel, #weer { font-size: 17px; color: color-mix(in srgb, var(--tekst) 80%, var(--a)); }
 .kern { flex: 1; display: grid; place-items: center; margin: 0 -20px; }
 .kern svg { width: 100%; max-height: 520px; overflow: visible; fill: none; stroke: var(--a); }
 .kern text { fill: var(--zacht); stroke: none; font: 12px var(--mono); letter-spacing: .1em; }
@@ -118,7 +120,7 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
       <a href="./" aria-current="page">Overzicht</a>
       <a href="#nieuws">Nieuws</a>
       <a href="#sport">Sport</a>
-      <a href="#slaap">Slaap</a>
+      <a href="#gezondheid">Gezondheid</a>
       <a href="../">Kledingkast</a>
     </nav>
     <div class="palet" role="group" aria-label="Kleur">
@@ -131,11 +133,12 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
   </header>
   <main>
     <div class="kolom">
-      <section class="paneel" id="slaap" aria-labelledby="t-slaap">
-        <div class="titel"><h2 id="t-slaap">Slaap</h2><span class="stand" id="score" role="status"></span></div>
+      <section class="paneel" id="gezondheid" aria-labelledby="t-gezondheid">
+        <div class="titel"><h2 id="t-gezondheid">Ochtendrapport</h2><span class="stand" id="score" role="status"></span></div>
         <div id="nachtvak" hidden>
           <p class="groot"><b id="geslapen"></b><span class="mono" id="gemiddeld"></span></p>
           <dl id="fases"></dl>
+          <dl id="waarden"></dl>
           <div class="voet"><span class="mono" id="nacht"></span><button class="tekst" id="ontkoppel" type="button">ontkoppel</button></div>
         </div>
         <form id="koppel" hidden>
@@ -148,11 +151,11 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
       <section class="paneel groei" id="nieuws" aria-labelledby="t-nieuws"><div class="titel"><h2 id="t-nieuws">Nieuws</h2><span class="stand">NOS</span></div><div class="filters"></div><ul></ul></section>
     </div>
     <div class="midden">
-      <div class="groet"><p id="groet"></p><p id="groetregel"></p></div>
+      <div class="groet"><p id="groet"></p><p id="groetregel"></p><p id="weer"></p></div>
       <div class="kern">
         <svg viewBox="0 0 680 480" role="img" aria-label="Klok">
           <g stroke-opacity=".55"><path d="M0 70H130L176 116M680 70H550L504 116M0 330H80L134 276M680 330H600L546 276"/></g>
-          <text x="22" y="62">SLAAP</text><text x="658" y="62" text-anchor="end">SPORT</text><text x="22" y="322">NIEUWS</text><text x="658" y="322" text-anchor="end">BINNEN</text>
+          <text x="22" y="62">RAPPORT</text><text x="658" y="62" text-anchor="end">SPORT</text><text x="22" y="322">NIEUWS</text><text x="658" y="322" text-anchor="end">BINNEN</text>
           <circle cx="340" cy="240" r="222" stroke-opacity=".3"/>
           <circle class="ring terug" cx="340" cy="240" r="208" stroke-width="8" stroke-opacity=".5" stroke-dasharray="1.5 9.391"/>
           <g class="uren"><path d="M300.1 52.2A192 192 0 0 1 379.9 52.2L374.1 79.6A164 164 0 0 0 305.9 79.6Z"/><path d="M399.3 57.4A192 192 0 0 1 468.5 97.3L449.7 118.1A164 164 0 0 0 390.7 84.0Z"/><path d="M482.7 111.5A192 192 0 0 1 522.6 180.7L496.0 189.3A164 164 0 0 0 461.9 130.3Z"/><path d="M527.8 200.1A192 192 0 0 1 527.8 279.9L500.4 274.1A164 164 0 0 0 500.4 205.9Z"/><path d="M522.6 299.3A192 192 0 0 1 482.7 368.5L461.9 349.7A164 164 0 0 0 496.0 290.7Z"/><path d="M468.5 382.7A192 192 0 0 1 399.3 422.6L390.7 396.0A164 164 0 0 0 449.7 361.9Z"/><path d="M379.9 427.8A192 192 0 0 1 300.1 427.8L305.9 400.4A164 164 0 0 0 374.1 400.4Z"/><path d="M280.7 422.6A192 192 0 0 1 211.5 382.7L230.3 361.9A164 164 0 0 0 289.3 396.0Z"/><path d="M197.3 368.5A192 192 0 0 1 157.4 299.3L184.0 290.7A164 164 0 0 0 218.1 349.7Z"/><path d="M152.2 279.9A192 192 0 0 1 152.2 200.1L179.6 205.9A164 164 0 0 0 179.6 274.1Z"/><path d="M157.4 180.7A192 192 0 0 1 197.3 111.5L218.1 130.3A164 164 0 0 0 184.0 189.3Z"/><path d="M211.5 97.3A192 192 0 0 1 280.7 57.4L289.3 84.0A164 164 0 0 0 230.3 118.1Z"/></g>
@@ -259,8 +262,8 @@ async function laad() {
   }
 }
 
-// Je slaap staat in een privé-repository. De leessleutel staat alleen in deze browser, nooit in de code.
-const SLAAP = "https://api.github.com/repos/stefanbru9/hud-prive/contents/slaap.json", SLEUTEL = "hud-leessleutel";
+// Je gezondheidsgegevens staan in een privé-repository. De leessleutel staat alleen in deze browser, nooit in de code.
+const SLAAP = "https://api.github.com/repos/stefanbru9/hud-prive/contents/gezondheid.json", SLEUTEL = "hud-leessleutel";
 const duur = (seconden) => { const minuten = Math.round(seconden / 60); return `${Math.floor(minuten / 60)}u ${String(minuten % 60).padStart(2, "0")}m`; };
 
 function standSlaap(vak, tekst, waarschuw = false) {
@@ -268,6 +271,19 @@ function standSlaap(vak, tekst, waarschuw = false) {
   vind("koppel").hidden = vak !== "koppel";
   vind("score").textContent = tekst;
   vind("score").classList.toggle("let", waarschuw);
+}
+
+// De vakjes uit het ochtendrapport van Garmin. Wat je horloge niet meet, laat de HUD weg.
+const HRV = { BALANCED: "in balans", UNBALANCED: "uit balans", LOW: "laag", POOR: "zwak" };
+function toonWaarden({ hrv, batterij, gisteren }) {
+  const getal = (waarde) => waarde.toLocaleString("nl-NL"), dagen = (datum) => datumDeel(new Date(datum + "T12:00"), { day: "numeric", month: "short" });
+  vind("waarden").replaceChildren(...[
+    hrv && ["HRV", `${hrv.nacht} ms`, HRV[hrv.stand] ?? (hrv.week ? `week ${hrv.week} ms` : dagen(hrv.datum))],
+    batterij && ["Body Battery", batterij.nu, `om ${klokTijd(batterij.tijd)}`],
+    gisteren?.rustpols != null && ["Rustpols", gisteren.rustpols, dagen(gisteren.datum)],
+    gisteren?.stress != null && ["Stress", gisteren.stress, dagen(gisteren.datum)],
+    gisteren?.stappen != null && ["Stappen", getal(gisteren.stappen), gisteren.doel ? `doel ${getal(gisteren.doel)}` : dagen(gisteren.datum)],
+  ].filter(Boolean).map(([naam, waarde, uitleg]) => maak("div", {}, maak("dt", { textContent: naam }), maak("dd", { textContent: waarde }), maak("dd", { textContent: uitleg }))));
 }
 
 function toonSlaap(nachten) {
@@ -278,7 +294,7 @@ function toonSlaap(nachten) {
   vind("fases").replaceChildren(...[["Diep", laatste.diep], ["Licht", laatste.licht], ["Rem", laatste.rem]].filter(([, tijd]) => tijd !== null).map(([naam, tijd]) => {
     const deel = Math.round(tijd / laatste.slaap * 100) + "%", balk = maak("i", {});
     balk.style.setProperty("--deel", deel);
-    return maak("div", {}, maak("dt", { textContent: naam }), maak("dd", { textContent: duur(tijd) }), maak("dd", { textContent: deel }), balk);
+    return maak("div", {}, maak("dt", { textContent: naam }), maak("dd", { textContent: duur(tijd), title: deel + " van je slaap" }), balk);
   }));
   geslapen = vannacht ? duur(laatste.slaap) : "";
   standSlaap("nacht", laatste.score === null ? "geen score" : `score ${laatste.score}`);
@@ -291,7 +307,9 @@ async function laadSlaap() {
     const antwoord = await fetch(SLAAP, { cache: "no-store", headers: { Authorization: "Bearer " + sleutel, Accept: "application/vnd.github.raw+json" }, signal: AbortSignal.timeout(12000) });
     if ([401, 403, 404].includes(antwoord.status)) return standSlaap("koppel", "sleutel werkt niet", true);
     if (!antwoord.ok) throw new Error("status " + antwoord.status);
-    toonSlaap(await antwoord.json());
+    const gezondheid = await antwoord.json();
+    toonSlaap(gezondheid.slaap);
+    toonWaarden(gezondheid);
     regel();
   } catch (fout) {
     console.error(fout);
@@ -301,9 +319,26 @@ async function laadSlaap() {
 vind("koppel").onsubmit = (gebeurtenis) => { gebeurtenis.preventDefault(); localStorage.setItem(SLEUTEL, vind("sleutel").value.trim()); vind("sleutel").value = ""; laadSlaap(); };
 vind("ontkoppel").onclick = () => { localStorage.removeItem(SLEUTEL); laadSlaap(); };
 
+// Het weer op de plaats die je in de kledingkast hebt gekozen.
+const WEER = [[0, "helder"], [2, "half bewolkt"], [3, "bewolkt"], [48, "mist"], [57, "motregen"], [67, "regen"], [77, "sneeuw"], [82, "buien"], [86, "sneeuwbuien"], [99, "onweer"]];
+async function laadWeer() {
+  try {
+    const plaats = JSON.parse(lees("klerenkast-plaats"));
+    if (!plaats) return vind("weer").replaceChildren(maak("a", { href: "../", textContent: "Kies je plaats in de kledingkast voor het weer" }));
+    const antwoord = await fetch("https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({ latitude: plaats.lat, longitude: plaats.lon, timezone: "auto", forecast_days: 1, current: "temperature_2m,weather_code", daily: "temperature_2m_max,precipitation_probability_max" }), { signal: AbortSignal.timeout(12000) });
+    if (!antwoord.ok) throw new Error("status " + antwoord.status);
+    const { current, daily } = await antwoord.json();
+    vind("weer").textContent = `${plaats.naam}: ${Math.round(current.temperature_2m)}°, ${WEER.find(([code]) => current.weather_code <= code)?.[1] ?? "onbekend"}. Maximaal ${Math.round(daily.temperature_2m_max[0])}°, ${daily.precipitation_probability_max[0] ?? 0}% kans op neerslag.`;
+  } catch (fout) {
+    console.error(fout);
+    vind("weer").textContent = "Het weer laden lukt niet";
+  }
+}
+
 klok(); setInterval(klok, 1000);
 laad(); setInterval(laad, 600000);
 laadSlaap(); setInterval(laadSlaap, 600000);
+laadWeer(); setInterval(laadWeer, 1800000);
   </script>
 </body>
 </html>
