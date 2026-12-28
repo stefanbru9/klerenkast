@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HUD</title>
+  <meta name="theme-color" content="#060d15">
+  <link rel="icon" href="../icoon.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Chakra+Petch:wght@500;600&display=swap">
+  <style>
+:root { color-scheme: dark; --grond: #060d15; --vlak: #0a1621; --lijn: #1d3a4a; --tekst: #e6f3f8; --zacht: #b9d0da; --blauw: #6fd8f5; --oranje: #ffb95e; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; padding: 20px 28px 28px; display: flex; flex-direction: column; gap: 20px; background: var(--grond); color: var(--tekst); font: 16px/1.4 Barlow, system-ui, sans-serif; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+h1, h2, .tijd, .kast b { font-family: "Chakra Petch", Barlow, sans-serif; font-weight: 600; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--oranje); outline-offset: 3px; }
+
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; padding-bottom: 12px; border-bottom: 1px solid var(--lijn); }
+h1 { font-size: 24px; color: var(--blauw); }
+nav { display: flex; flex-wrap: wrap; gap: 4px 28px; font-size: 17px; font-weight: 500; }
+nav a { display: flex; align-items: center; min-height: 44px; }
+nav a:hover, nav a[aria-current] { color: var(--blauw); }
+header p { color: var(--zacht); }
+
+main { flex: 1; display: flex; flex-wrap: wrap; gap: 20px; }
+.paneel { flex: 1 1 340px; padding: 20px; display: flex; flex-direction: column; gap: 14px; background: var(--vlak); border: 1px solid var(--lijn); }
+.paneel h2 { font-size: 22px; }
+#nieuws { --kleur: var(--blauw); }
+#sport { --kleur: var(--oranje); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters button { min-height: 44px; padding: 0 14px; border: 1px solid #2b5063; background: none; font-weight: 500; }
+.filters button:hover { border-color: var(--kleur); }
+.filters button[aria-pressed="true"] { background: var(--kleur); border-color: var(--kleur); color: #04121a; }
+li { border-top: 1px solid var(--lijn); }
+li a { display: block; padding: 12px 0; }
+li a:hover h3 { color: var(--kleur); }
+li p { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--zacht); }
+li p span:first-child { font-weight: 500; color: var(--kleur); }
+h3 { font-size: 18px; line-height: 1.3; font-weight: 500; }
+.leeg { color: var(--zacht); }
+
+#kern { flex: 1.15 1 380px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 20px; }
+.klok { position: relative; width: 100%; max-width: 430px; aspect-ratio: 1; margin: auto 0; }
+.klok svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
+.klok div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 18px; color: var(--zacht); }
+.tijd { font-size: clamp(52px, 17vw, 76px); line-height: 1; font-weight: 500; color: var(--tekst); font-variant-numeric: tabular-nums; }
+@keyframes draai { to { transform: rotate(360deg); } }
+.ring { transform-origin: 200px 200px; animation: draai 90s linear infinite; }
+.ring.terug { animation-duration: 60s; animation-direction: reverse; }
+@media (prefers-reduced-motion: reduce) { .ring { animation: none; } }
+.kast { width: 100%; min-height: 104px; padding: 18px 24px; display: flex; align-items: center; gap: 20px; background: var(--blauw); color: #04121a; font-weight: 500; }
+.kast:hover { background: #9be5f9; }
+.kast span { flex: 1; }
+.kast b { display: block; font-size: 26px; line-height: 1.2; }
+.kast svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>HUD</h1>
+    <nav aria-label="Hoofdmenu">
+      <a href="./" aria-current="page">Home</a>
+      <a href="#nieuws">Nieuws</a>
+      <a href="#sport">Sport</a>
+      <a href="../">Kledingkast</a>
+    </nav>
+    <p id="stand" role="status">Nieuws laden…</p>
+  </header>
+  <main>
+    <section class="paneel" id="nieuws" aria-labelledby="t-nieuws"><h2 id="t-nieuws">Nieuws</h2><div class="filters"></div><ul></ul></section>
+    <section id="kern" aria-label="Klok en kledingkast">
+      <div class="klok">
+        <svg viewBox="0 0 400 400" aria-hidden="true">
+          <circle cx="200" cy="200" r="192" stroke="#1d3a4a"/>
+          <circle class="ring" cx="200" cy="200" r="182" stroke="#3b8aa5" stroke-width="10" stroke-dasharray="2 9.436"/>
+          <circle class="ring terug" cx="200" cy="200" r="164" stroke="#6fd8f5" stroke-width="3" stroke-dasharray="190 60 40 53.5"/>
+          <circle cx="200" cy="200" r="146" stroke="#1d3a4a" stroke-width="6"/>
+          <circle id="seconden" cx="200" cy="200" r="146" stroke="#ffb95e" stroke-width="6" pathLength="60" stroke-dasharray="0 60" transform="rotate(-90 200 200)"/>
+        </svg>
+        <div><span id="groet"></span><span class="tijd" id="tijd"></span><span id="datum"></span></div>
+      </div>
+      <a class="kast" href="../">
+        <svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true"><path d="M24 18v-3a5 5 0 1 0-5-5M24 18 5 32c-2 1.6-1 5 2 5h34c3 0 4-3.4 2-5L24 18Z"/></svg>
+        <span><b>Open mijn kledingkast</b>Outfit kiezen, kleding toevoegen, dagboek</span>
+        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </section>
+    <section class="paneel" id="sport" aria-labelledby="t-sport"><h2 id="t-sport">Sport</h2><div class="filters"></div><ul></ul></section>
+  </main>
+  <script>
+// Een GitHub Action zet hier elk half uur de nieuwste koppen klaar (.github/workflows/nieuws.yml).
+const KOPPEN = "https://raw.githubusercontent.com/stefanbru9/klerenkast/nieuws/nieuws.json", AANTAL = 6;
+const vind = (id) => document.getElementById(id);
+const keuze = { nieuws: "Alles", sport: "Alles" };
+let koppen = null;
+
+function klok() {
+  const nu = new Date(), uur = nu.getHours();
+  vind("groet").textContent = uur < 6 ? "Goedenacht" : uur < 12 ? "Goedemorgen" : uur < 18 ? "Goedemiddag" : "Goedenavond";
+  vind("tijd").textContent = nu.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+  vind("datum").textContent = nu.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
+  vind("seconden").setAttribute("stroke-dasharray", `${nu.getSeconds()} 60`);
+}
+
+function geleden(tijd) {
+  const uren = Math.floor((Date.now() - tijd) / 3600000);
+  return uren < 1 ? "net" : uren < 24 ? `${uren} uur geleden` : uren < 48 ? "gisteren" : `${Math.floor(uren / 24)} dagen geleden`;
+}
+
+function toon(naam) {
+  const soorten = [...new Set(koppen[naam].map((item) => item.soort))];
+  if (!soorten.includes(keuze[naam])) keuze[naam] = "Alles";
+  // Bij Alles van elke soort het nieuwste bericht, zodat één onderwerp de lijst niet vult.
+  // Eén bericht kan in twee soorten staan; dan telt het hier één keer.
+  const gezien = new Set(), nieuwste = (soort) => koppen[naam].find((item) => item.soort === soort && !gezien.has(item.link) && gezien.add(item.link));
+  const items = keuze[naam] === "Alles" ? soorten.map(nieuwste).filter(Boolean)
+    : koppen[naam].filter((item) => item.soort === keuze[naam]);
+  const maak = (soort, eigen, ...kinderen) => { const el = Object.assign(document.createElement(soort), eigen); el.append(...kinderen); return el; };
+  const [filters, lijst] = [vind(naam).querySelector(".filters"), vind(naam).querySelector("ul")];
+  if (filters.childElementCount !== soorten.length + 1) filters.replaceChildren(...["Alles", ...soorten].map((soort) =>
+    maak("button", { type: "button", textContent: soort, onclick: () => { keuze[naam] = soort; toon(naam); } })));
+  for (const knop of filters.children) knop.setAttribute("aria-pressed", knop.textContent === keuze[naam]);
+  lijst.replaceChildren(...items.slice(0, AANTAL).map(({ soort, kop, link, tijd }) => maak("li", {},
+    maak("a", { href: link.startsWith("https://") ? link : "#", target: "_blank", rel: "noopener" },
+      maak("p", {}, maak("span", { textContent: soort }), maak("span", { textContent: geleden(tijd) })),
+      maak("h3", { textContent: kop })))));
+}
+
+async function laad() {
+  try {
+    const antwoord = await fetch(KOPPEN, { signal: AbortSignal.timeout(12000) });
+    if (!antwoord.ok) throw new Error("status " + antwoord.status);
+    koppen = await antwoord.json();
+    toon("nieuws"); toon("sport");
+    vind("stand").textContent = "Bijgewerkt om " + new Date(koppen.opgehaald).toLocaleString("nl-NL", { ...(Date.now() - koppen.opgehaald > 43200000 && { day: "numeric", month: "long" }), hour: "2-digit", minute: "2-digit" });
+  } catch (fout) {
+    console.error(fout);
+    vind("stand").textContent = koppen ? "Verversen lukt niet, dit zijn oudere koppen" : "Nieuws laden lukt niet, ik probeer het over 10 minuten opnieuw";
+  }
+}
+
+klok(); setInterval(klok, 1000);
+laad(); setInterval(laad, 600000);
+  </script>
+</body>
+</html>
