@@ -8,7 +8,10 @@ body:not([data-scherm="overzicht"]) { background: var(--grond); }
 
 header { justify-content: space-between; min-height: 44px; padding: env(safe-area-inset-top) 16px 0; background: none; border: 0; }
 .merk { display: flex; flex: 1; align-items: baseline; justify-content: space-between; }
-header nav, .dag { display: none; }
+.dag, header nav a:not([href="#health"]), [data-scherm="kledingkast"] header nav { display: none; }
+header nav { flex: none; margin-right: -12px; }
+header nav a { min-height: 44px; padding: 0 12px; color: var(--a); }
+header { gap: 0 8px; }
 [data-scherm="kledingkast"] header { background: #050c12; border-bottom: 1px solid var(--lijn); }
 [data-scherm="kledingkast"] .merk { display: none; }
 .terug { display: none; align-items: center; min-height: 44px; padding-right: 20px; font: 500 15px var(--kop); letter-spacing: .06em; color: var(--a); }
@@ -55,9 +58,8 @@ h2 { font-size: 16px; color: color-mix(in srgb, var(--a) 65%, var(--tekst)); }
 :is(.vandaag, .balk) svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- MIMIR ---------- */
-#mimir { max-width: none; }
+#health { max-width: none; }
 #mimirkort { margin: 0; }
-#m-ringen { grid-template-columns: repeat(2, 1fr); }
 #m-ringen .meting { width: 116px; }
 #m-staven { gap: 4px; }
 #m-staven b { font-size: 12px; letter-spacing: -.04em; }

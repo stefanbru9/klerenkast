@@ -25,3 +25,12 @@ test("oude nacht wordt gemeld, ontbrekende metingen vallen weg", () => {
   assert.deepEqual(ernst({ slaap: nacht(6.5, "2026-12-27"), batterij: null, gisteren: null, dagen: dagen(50) }), [1, 1]);
   assert.deepEqual(ernst({ slaap: [], batterij: null, gisteren: null }), []);
 });
+test("oordeel: zwaar, normaal, rustig, of eerst synchroniseren", () => {
+  const ernst = (gezondheid) => pagina.oordeel(gezondheid, "2026-12-28").ernst, accu = (nu) => ({ nu });
+  assert.equal(ernst({ slaap: nacht(8), batterij: accu(80), dagen: dagen(50, 50) }), 0);
+  assert.equal(ernst({ slaap: nacht(8), batterij: accu(80), dagen: dagen(58, 50) }), 1);
+  assert.equal(ernst({ slaap: nacht(8), batterij: accu(60) }), 1);
+  assert.equal(ernst({ slaap: nacht(8), batterij: null }), 1);
+  assert.equal(ernst({ slaap: nacht(5), batterij: accu(80) }), 2);
+  assert.match(pagina.oordeel({ slaap: nacht(8, "2026-12-27"), batterij: accu(80) }, "2026-12-28").tekst, /Synchroniseer/);
+});

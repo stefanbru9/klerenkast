@@ -36,6 +36,16 @@ function advies({ slaap, batterij, gisteren, dagen = [] }, vandaag) {
   return regels;
 }
 
+// Wat vandaag verstandig is, in één zin. Alleen slaap, Body Battery en rusthartslag van vandaag tellen mee.
+function oordeel({ slaap, batterij, dagen = [] }, vandaag) {
+  const nacht = slaap?.[0];
+  if (nacht?.datum !== vandaag) return { ernst: 1, tekst: "Synchroniseer je horloge voor het advies van vandaag" };
+  const regels = advies({ slaap, batterij, dagen }, vandaag);
+  if (regels.some(({ ernst }) => ernst === 2)) return { ernst: 2, tekst: "Doe vandaag rustig aan: herstel of licht bewegen" };
+  if (regels.some(({ ernst }) => ernst === 1) || !(batterij?.nu >= 70)) return { ernst: 1, tekst: "Een normale training kan, maar ga niet voor records" };
+  return { ernst: 0, tekst: "Je bent hersteld: een zware training kan" };
+}
+
 const REEKSEN = { Slaap: ["slaap", duur], "Body Battery": ["batterij", heel], Rusthartslag: ["rustpols", heel], Stappen: ["stappen", heel] };
 let reeks = "Slaap", metingen = null;
 
@@ -74,8 +84,9 @@ function toonMimir(gezondheid) {
   const regels = advies(metingen, vandaag);
   const regel = ({ ernst, tekst }) => maak("p", { className: ["", "let", "rust"][ernst], textContent: tekst });
   vind("m-briefing").replaceChildren(...regels.map(regel));
-  // Op het overzicht staat alleen de belangrijkste regel.
-  vind("m-kort").replaceChildren(...regels.length ? [regel(regels.reduce((top, een) => een.ernst > top.ernst ? een : top))] : ["Nog geen meting."]);
+  const uitkomst = oordeel(metingen, vandaag);
+  Object.assign(vind("m-oordeel"), { className: ["", "let", "rust"][uitkomst.ernst], textContent: uitkomst.tekst });
+  vind("m-kort").replaceChildren(regel(uitkomst));
   vind("m-week").hidden = false;
   toonReeks();
 }
@@ -85,6 +96,7 @@ function mimirZonderData(gekoppeld) {
   metingen = null;
   vind("m-week").hidden = true;
   vind("m-ringen").replaceChildren();
+  vind("m-oordeel").textContent = "";
   const uitleg = gekoppeld ? "Je cijfers laden lukt niet. MIMIR probeert het over 10 minuten opnieuw." : "Koppel eerst je Garmin in het ochtendrapport";
   vind("m-kort").textContent = uitleg; // dit vak is zelf al een link
   vind("m-briefing").replaceChildren(gekoppeld ? uitleg : maak("a", { href: "#gezondheid", textContent: uitleg }));
