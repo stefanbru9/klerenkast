@@ -57,6 +57,19 @@ h3 { font-size: 18px; line-height: 1.3; font-weight: 500; }
 .kast span { flex: 1; }
 .kast b { display: block; font-size: 26px; line-height: 1.2; }
 .kast svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#slaap { flex: none; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 14px 40px; }
+#slaap h2 { margin-right: auto; }
+#slaap h2 span { display: block; font: 500 14px Barlow, system-ui, sans-serif; color: var(--zacht); }
+dl { margin: 0; display: flex; flex-wrap: wrap; gap: 14px 36px; }
+dl div { display: flex; flex-direction: column-reverse; }
+dt { font-size: 14px; color: var(--zacht); }
+dd { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; }
+#koppel { flex: 1 1 560px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#koppel p { flex: 1 1 100%; color: var(--zacht); }
+#koppel a { color: var(--blauw); text-decoration: underline; }
+#koppel input { flex: 1 1 220px; min-height: 44px; padding: 0 12px; border: 1px solid #4a7f96; background: var(--grond); color: inherit; font: inherit; }
+.knop { min-height: 44px; padding: 0 16px; border: 1px solid #2b5063; background: none; font-weight: 500; }
+.knop:hover { border-color: var(--blauw); }
   </style>
 </head>
 <body>
@@ -91,6 +104,17 @@ h3 { font-size: 18px; line-height: 1.3; font-weight: 500; }
     </section>
     <section class="paneel" id="sport" aria-labelledby="t-sport"><h2 id="t-sport">Sport</h2><div class="filters"></div><ul></ul></section>
   </main>
+  <section class="paneel" id="slaap" aria-labelledby="t-slaap">
+    <h2 id="t-slaap">Slaap<span id="nacht" role="status"></span></h2>
+    <dl hidden></dl>
+    <button class="knop" id="ontkoppel" type="button" hidden>Ontkoppel</button>
+    <form id="koppel" hidden>
+      <p>Maak een <a href="https://github.com/settings/personal-access-tokens/new?name=HUD+slaap&target_name=stefanbru9&expires_in=365&contents=read" target="_blank" rel="noopener">leessleutel bij GitHub</a>. Kies bij Repository access alleen hud-prive, en controleer dat bij Permissions “Contents: Read-only” staat. De sleutel blijft in deze browser.</p>
+      <label for="sleutel">Leessleutel</label>
+      <input id="sleutel" type="password" autocomplete="off" required>
+      <button class="knop">Koppel</button>
+    </form>
+  </section>
   <script>
 // Een GitHub Action zet hier elk half uur de nieuwste koppen klaar (.github/workflows/nieuws.yml).
 const KOPPEN = "https://raw.githubusercontent.com/stefanbru9/klerenkast/nieuws/nieuws.json", AANTAL = 6;
@@ -143,8 +167,46 @@ async function laad() {
   }
 }
 
+// Je slaap staat in een privé-repository. De leessleutel staat alleen in deze browser, nooit in de code.
+const SLAAP = "https://api.github.com/repos/stefanbru9/hud-prive/contents/slaap.json", SLEUTEL = "hud-leessleutel";
+const duur = (seconden) => { const minuten = Math.round(seconden / 60); return `${Math.floor(minuten / 60)}u ${String(minuten % 60).padStart(2, "0")}m`; };
+
+function toonSlaap(nachten) {
+  const [laatste] = nachten, week = nachten.slice(0, 7), vandaag = new Date().toLocaleDateString("sv-SE");
+  vind("nacht").textContent = laatste.datum === vandaag ? "Afgelopen nacht" : "Laatste meting: " + new Date(laatste.datum + "T12:00").toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
+  const tijd = (seconden) => seconden === null ? "–" : duur(seconden);
+  document.querySelector("dl").replaceChildren(...[
+    ["Geslapen", duur(laatste.slaap)], ["Score van Garmin", laatste.score ?? "–"], ["Diep", tijd(laatste.diep)], ["Licht", tijd(laatste.licht)], ["Rem", tijd(laatste.rem)], ["Wakker", tijd(laatste.wakker)],
+    [`Gemiddeld, ${week.length} nachten`, duur(week.reduce((som, nacht) => som + nacht.slaap, 0) / week.length)],
+  ].map(([naam, waarde]) => { const div = document.createElement("div"); for (const [soort, tekst] of [["dt", naam], ["dd", waarde]]) div.append(Object.assign(document.createElement(soort), { textContent: tekst })); return div; }));
+}
+
+function standSlaap(gekoppeld, tekst) {
+  document.querySelector("dl").hidden = vind("ontkoppel").hidden = !gekoppeld;
+  vind("koppel").hidden = gekoppeld;
+  if (tekst !== undefined) vind("nacht").textContent = tekst;
+}
+
+async function laadSlaap() {
+  const sleutel = localStorage.getItem(SLEUTEL);
+  if (!sleutel) return standSlaap(false, "Nog niet gekoppeld");
+  try {
+    const antwoord = await fetch(SLAAP, { cache: "no-store", headers: { Authorization: "Bearer " + sleutel, Accept: "application/vnd.github.raw+json" }, signal: AbortSignal.timeout(12000) });
+    if ([401, 403, 404].includes(antwoord.status)) return standSlaap(false, "Deze leessleutel werkt niet (meer)");
+    if (!antwoord.ok) throw new Error("status " + antwoord.status);
+    toonSlaap(await antwoord.json());
+    standSlaap(true);
+  } catch (fout) {
+    console.error(fout);
+    standSlaap(true, "Slaap laden lukt niet, ik probeer het over 10 minuten opnieuw");
+  }
+}
+vind("koppel").onsubmit = (gebeurtenis) => { gebeurtenis.preventDefault(); localStorage.setItem(SLEUTEL, vind("sleutel").value.trim()); vind("sleutel").value = ""; laadSlaap(); };
+vind("ontkoppel").onclick = () => { localStorage.removeItem(SLEUTEL); laadSlaap(); };
+
 klok(); setInterval(klok, 1000);
 laad(); setInterval(laad, 600000);
+laadSlaap(); setInterval(laadSlaap, 600000);
   </script>
 </body>
 </html>
