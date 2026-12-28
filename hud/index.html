@@ -50,6 +50,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(300px, 340px) minma
 .titel { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; margin: 0 -15px 12px; padding: 0 15px; border-bottom: 1px solid var(--lijn); }
 h2 { font: 500 14px var(--kop); letter-spacing: .1em; text-transform: uppercase; }
 .stand { padding: 2px 7px; border: 1px solid var(--lijn); font: 500 12px var(--mono); text-transform: uppercase; color: var(--a); }
+.stand:empty { display: none; }
 .stand.let { border-color: var(--let); color: var(--let); }
 
 .filters { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
@@ -60,6 +61,7 @@ li a { display: grid; grid-template-columns: 88px 1fr; gap: 10px; padding: 8px 4
 li:first-child a { border-top: 0; }
 li a:hover { background: var(--dof); }
 li span { font: 500 12px/20px var(--mono); color: var(--a); }
+li a small { display: block; font: 12px/1.3 var(--mono); color: var(--zacht); overflow-wrap: anywhere; }
 li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 
 /* ---------- Slaap ---------- */
@@ -218,7 +220,7 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
           <button class="knop">Koppel</button>
         </form>
       </section>
-      <section class="paneel groei" id="nieuws" aria-labelledby="t-nieuws"><div class="titel"><h2 id="t-nieuws">Nieuws</h2><span class="stand">NOS</span></div><div class="filters"></div><ul></ul></section>
+      <section class="paneel groei" id="nieuws" aria-labelledby="t-nieuws"><div class="titel"><h2 id="t-nieuws">Nieuws</h2><span class="stand"></span></div><div class="filters"></div><ul></ul></section>
     </div>
     <div class="midden">
       <div class="groet"><p id="groet"></p><p id="groetregel"></p></div>
@@ -273,7 +275,7 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
         <ul></ul>
         <p class="mono" id="agendahulp" hidden></p>
       </section>
-      <section class="paneel groei" id="sport" aria-labelledby="t-sport"><div class="titel"><h2 id="t-sport">Sport</h2><span class="stand">NOS / CBS</span></div><div class="filters"></div><ul></ul></section>
+      <section class="paneel groei" id="sport" aria-labelledby="t-sport"><div class="titel"><h2 id="t-sport">Sport</h2><span class="stand"></span></div><div class="filters"></div><ul></ul></section>
       <section class="paneel" id="weervak" aria-labelledby="t-weer">
         <div class="titel"><h2 id="t-weer">Weer</h2><span class="stand" id="weerplaats"></span></div>
         <p class="groot"><b id="graden"></b><span id="lucht"></span></p>
@@ -293,7 +295,7 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
   <script>
 // Een GitHub Action zet hier elk half uur de nieuwste koppen klaar (.github/workflows/nieuws.yml).
 const KOPPEN = "https://raw.githubusercontent.com/stefanbru9/klerenkast/nieuws/nieuws.json";
-const telefoon = matchMedia("(max-width: 699px)"), AANTAL = telefoon.matches ? 12 : 6; // op de telefoon heeft een lijst een heel scherm
+const telefoon = matchMedia("(max-width: 699px)"), AANTAL = 12;
 const vind = (id) => document.getElementById(id);
 const maak = (soort, eigen, ...kinderen) => { const el = Object.assign(document.createElement(soort), eigen); el.append(...kinderen); return el; };
 const lees = (naam) => { try { return localStorage.getItem(naam); } catch { return null; } };
@@ -329,7 +331,7 @@ function regel() {
   vind("groetregel").replaceChildren(...(geslapen ? [`Je sliep ${geslapen}. `] : []), ...(koppen ? [maak("b", { textContent: `${vandaag} koppen` }), " van vandaag."] : []));
 }
 
-const bericht = (links, { kop, link }) => maak("li", {}, maak("a", { href: link.startsWith("https://") ? link : "#", target: "_blank", rel: "noopener", title: kop }, maak("span", { textContent: links }), maak("p", { textContent: kop })));
+const bericht = ({ soort, bron, kop, link }) => maak("li", {}, maak("a", { href: link.startsWith("https://") ? link : "#", target: "_blank", rel: "noopener", title: kop }, maak("span", {}, soort, maak("small", { textContent: bron ?? "" })), maak("p", { textContent: kop })));
 // Eén bericht kan in twee soorten staan; dan telt het één keer.
 const uniek = (items, gezien = new Set()) => items.filter(({ link }) => !gezien.has(link) && gezien.add(link));
 
@@ -344,7 +346,9 @@ function toon(naam) {
   if (filters.childElementCount !== soorten.length + 1) filters.replaceChildren(...["Alles", ...soorten].map((soort) =>
     maak("button", { type: "button", textContent: soort, onclick: () => { keuze[naam] = soort; toon(naam); } })));
   for (const knop of filters.children) knop.setAttribute("aria-pressed", knop.textContent === keuze[naam]);
-  vind(naam).querySelector("ul").replaceChildren(...items.slice(0, AANTAL).map((item) => bericht(item.soort, item)));
+  vind(naam).querySelector("ul").replaceChildren(...items.slice(0, AANTAL).map(bericht));
+  const bronnen = new Set(koppen[naam].map(({ bron }) => bron));
+  vind(naam).querySelector(".stand").textContent = bronnen.size > 1 ? `${bronnen.size} bronnen` : "";
 }
 
 async function laad() {
