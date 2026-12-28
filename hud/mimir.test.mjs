@@ -34,3 +34,12 @@ test("oordeel: zwaar, normaal, rustig, of eerst synchroniseren", () => {
   assert.equal(ernst({ slaap: nacht(5), batterij: accu(80) }), 2);
   assert.match(pagina.oordeel({ slaap: nacht(8, "2026-12-27"), batterij: accu(80) }, "2026-12-28").tekst, /Synchroniseer/);
 });
+test("overlegtekst bevat cijfers, trainingen, schema en je vraag", () => {
+  Object.assign(pagina, { SPORTEN: { tennis: "Tennis" } });
+  vm.runInContext(`metingen = { slaap: [{ datum: "2026-12-28", slaap: 25200, score: null }], batterij: null, hrv: null, gisteren: { datum: "2026-12-27" }, activiteiten: [{ soort: "tennis_v2" }],
+    dagen: [{ datum: "2026-12-28", rustpols: 52, stappen: null, batterij: 80 }], kracht: [{ datum: "2026-12-26", naam: "lower", minuten: 56, oefeningen: [{ oefening: "WEIGHTED_SQUAT", sets: 4, herhalingen: 36, kilo: 80 }] }] };
+    schema = { naam: "Proef", dagen: [{ naam: "Lower A", oefeningen: [{ naam: "Squat", sets: 3, herhalingen: "5-8", kilo: 80 }] }] };`, pagina);
+  const tekst = pagina.overlegTekst("Wat nu?");
+  for (const stuk of ["rusthartslag 52, hoogste Body Battery 80", "Tennis", "WEIGHTED_SQUAT 4/36/80 kg", "Squat 3x5-8 80 kg", "Mijn vraag: Wat nu?"]) assert.ok(tekst.includes(stuk), stuk);
+  assert.doesNotMatch(tekst, /undefined|null|NaN/);
+});

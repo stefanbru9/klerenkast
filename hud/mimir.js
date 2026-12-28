@@ -88,6 +88,7 @@ function toonMimir(gezondheid) {
   Object.assign(vind("m-oordeel"), { className: ["", "let", "rust"][uitkomst.ernst], textContent: uitkomst.tekst });
   vind("m-kort").replaceChildren(regel(uitkomst));
   vind("m-week").hidden = false;
+  toonSchema();
   toonReeks();
 }
 
@@ -95,6 +96,7 @@ function mimirZonderData(gekoppeld) {
   if (gekoppeld && metingen) return; // verversen lukt even niet: de vorige cijfers blijven staan
   metingen = null;
   vind("m-week").hidden = true;
+  toonSchema();
   vind("m-ringen").replaceChildren();
   vind("m-oordeel").textContent = "";
   const uitleg = gekoppeld ? "Je cijfers laden lukt niet. MIMIR probeert het over 10 minuten opnieuw." : "Koppel eerst je Garmin in het ochtendrapport";
@@ -122,4 +124,62 @@ function bewaarOefening(naam, sets) {
 async function laadLog() {
   try { beginlijst = (lees(SLEUTEL) && await haalPrive("training.json")) || []; } catch (fout) { console.error(fout); }
   toonLog();
+}
+
+// Het schema staat in schema.json in hud-prive, want er staan je eigen gewichten in.
+let schema = null, dagNu = 0;
+const vorigeKeer = (codes) => {
+  for (const { datum, oefeningen } of metingen?.kracht ?? []) {
+    const een = oefeningen.find(({ oefening }) => codes.includes(oefening));
+    if (een) return `${een.sets} ${een.sets === 1 ? "set" : "sets"}, ${een.herhalingen} herhalingen, hoogste ${kilo(een.kilo)} (${kortDag(datum)})`;
+  }
+};
+const kilo = (waarde) => waarde ? `${waarde.toLocaleString("nl-NL")} kg` : "eigen gewicht";
+function toonSchema() {
+  vind("s-naam").textContent = schema ? `${schema.dagen.length} dagen` : "";
+  vind("s-regels").hidden = !schema;
+  if (!schema) return vind("s-oefeningen").replaceChildren(maak("li", { textContent: lees(SLEUTEL) ? "Je schema laden lukt niet." : "Koppel eerst je Garmin in het ochtendrapport." })), vind("s-dagen").replaceChildren();
+  vind("s-dagen").replaceChildren(...schema.dagen.map(({ naam }, i) => {
+    const knop = maak("button", { type: "button", textContent: naam, onclick: () => { dagNu = i; toonSchema(); vind("s-dagen").children[i].focus(); } });
+    knop.setAttribute("aria-pressed", i === dagNu);
+    return knop;
+  }));
+  vind("s-oefeningen").replaceChildren(...schema.dagen[dagNu].oefeningen.map(({ naam, sets, herhalingen, kilo: gewicht, rust, tip, garmin }) => maak("li", {},
+    maak("b", { textContent: naam }, ...tip ? [maak("small", { textContent: tip })] : []),
+    maak("span", { textContent: `${sets} × ${herhalingen}, ${kilo(gewicht)}`, title: `${rust} rust tussen de sets` }),
+    maak("small", { className: "mono", textContent: `rust ${rust}. ` + (vorigeKeer(garmin) ? "Vorige keer: " + vorigeKeer(garmin) : "Niet in je laatste trainingen.") }))));
+  vind("s-regels").querySelector("ul").replaceChildren(...schema.uitleg.map((tekst) => maak("li", { textContent: tekst })));
+}
+async function laadSchema() {
+  try { schema = lees(SLEUTEL) ? await haalPrive("schema.json") : null; } catch (fout) { console.error(fout); }
+  toonSchema();
+}
+
+// Overleggen gaat via je eigen Claude: dit is de tekst die je daar plakt.
+function overlegTekst(vraag) {
+  const vandaag = new Date().toLocaleDateString("sv-SE"), delen = [`Je bent MIMIR, mijn coach voor gezondheid en krachttraining. Antwoord in het Nederlands, kort, duidelijk, streng en direct. Wees realistisch en geef geen extreme adviezen. Bij pijn, een blessure of klachten verwijs je me naar een huisarts of fysio. Gebruik alleen de cijfers hieronder en zeg het als er iets ontbreekt. Vandaag is het ${kortDag(vandaag)}.`];
+  if (metingen) {
+    const { slaap, dagen, hrv, kracht, activiteiten, gisteren } = metingen;
+    delen.push("Advies uit de vaste regels van vandaag:\n" + [oordeel(metingen, vandaag), ...advies(metingen, vandaag)].map(({ tekst }) => "- " + tekst).join("\n"));
+    delen.push("Slaap, laatste 7 nachten:\n" + slaap.slice(0, 7).map((nacht) => `- ${kortDag(nacht.datum)}: ${duur(nacht.slaap)}${nacht.score == null ? "" : `, score ${nacht.score}`}`).join("\n"));
+    if (hrv) delen.push(`HRV: ${hrv.nacht} ms${hrv.week ? `, weekgemiddelde ${hrv.week} ms` : ""}`);
+    if (dagen.length) delen.push("Per dag:\n" + dagen.map((dag) => `- ${kortDag(dag.datum)}: ` + [dag.rustpols && `rusthartslag ${dag.rustpols}`, dag.batterij && `hoogste Body Battery ${dag.batterij}`, dag.stappen != null && `${dag.stappen} stappen`].filter(Boolean).join(", ")).join("\n"));
+    if (activiteiten?.length && gisteren) delen.push(`Activiteiten op ${kortDag(gisteren.datum)}: ` + activiteiten.map(({ soort, naam, duur: tijd }) => `${SPORTEN[soort?.replace(/_v2$/, "")] ?? naam ?? "activiteit"}${tijd ? ` (${duur(tijd)})` : ""}`).join(", "));
+    if (kracht?.length) delen.push("Laatste krachttrainingen (sets, herhalingen samen, hoogste gewicht):\n" + kracht.slice(0, 8).map((een) => `- ${kortDag(een.datum)}, ${een.naam ?? "training"}, ${een.minuten} min: ` + een.oefeningen.map((set) => `${set.oefening} ${set.sets}/${set.herhalingen}/${set.kilo} kg`).join("; ")).join("\n"));
+  }
+  if (schema) delen.push(`Mijn schema, ${schema.naam}:\n` + schema.dagen.map((dag) => `- ${dag.naam}: ` + dag.oefeningen.map((een) => `${een.naam} ${een.sets}x${een.herhalingen} ${een.kilo} kg`).join("; ")).join("\n"));
+  return [...delen, "Mijn vraag: " + vraag].join("\n\n");
+}
+async function overleg(gebeurtenis) {
+  gebeurtenis.preventDefault();
+  const stand = vind("overlegstand"), vraag = vind("vraag").value.trim();
+  if (!vraag) return;
+  try { await navigator.clipboard.writeText(overlegTekst(vraag)); } catch (fout) {
+    console.error(fout);
+    stand.textContent = "Kopiëren lukt niet. Geef deze pagina toestemming voor het klembord en probeer het opnieuw.";
+    return;
+  }
+  // Eerst kopiëren, dan openen: anders is deze pagina niet meer actief en weigert de browser het kopiëren.
+  open("https://claude.ai/new", "_blank", "noopener");
+  stand.replaceChildren("Gekopieerd. Plak de tekst in Claude. Ging Claude niet open? ", maak("a", { href: "https://claude.ai/new", target: "_blank", rel: "noopener", textContent: "Open Claude" }));
 }
