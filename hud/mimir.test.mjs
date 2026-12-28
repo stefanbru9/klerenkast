@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+// mimir.js is een gewoon script in de pagina; hier krijgt het alleen de hulpjes die advies() nodig heeft.
+const pagina = vm.createContext({ duur: (s) => s / 3600 + "u", klokTijd: () => "08:00", datumDeel: () => "zo 27 dec" });
+vm.runInContext(readFileSync(new URL("mimir.js", import.meta.url), "utf8"), pagina);
+const ernst = (gezondheid) => Array.from(pagina.advies(gezondheid, "2026-12-28"), (regel) => regel.ernst);
+const nacht = (uren, datum = "2026-12-28") => [{ datum, slaap: uren * 3600 }];
+const dagen = (...polsen) => polsen.map((rustpols) => ({ rustpols }));
+
+test("goede dag: niets om op te letten", () => {
+  assert.deepEqual(ernst({ slaap: nacht(7), batterij: { nu: 70 }, dagen: dagen(54, 50, 50), gisteren: { stappen: 8000, doel: 8000 } }), [0, 0, 0, 0]);
+});
+test("slechte dag: slaap, accu, rusthartslag en stappen", () => {
+  assert.deepEqual(ernst({ slaap: nacht(5.9), batterij: { nu: 39 }, dagen: dagen(55, 50, null, 50), gisteren: { stappen: 0 } }), [2, 2, 1, 1]);
+});
+test("korte nacht of hoge rusthartslag met volle accu geeft geen advies voor een zware dag", () => {
+  const regels = pagina.advies({ slaap: nacht(5), batterij: { nu: 90 } }, "2026-12-28");
+  assert.match(regels[1].tekst, /te kort voor een zware dag/);
+  assert.match(pagina.advies({ slaap: nacht(8), batterij: { nu: 90 }, dagen: dagen(58, 50) }, "2026-12-28")[1].tekst, /te hoog voor een zware dag/);
+});
+test("oude nacht wordt gemeld, ontbrekende metingen vallen weg", () => {
+  assert.deepEqual(ernst({ slaap: nacht(6.5, "2026-12-27"), batterij: null, gisteren: null, dagen: dagen(50) }), [1, 1]);
+  assert.deepEqual(ernst({ slaap: [], batterij: null, gisteren: null }), []);
+});

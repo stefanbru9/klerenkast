@@ -18,11 +18,11 @@ header nav, .dag { display: none; }
 main { display: flex; flex-direction: column; gap: 14px; padding: 6px 16px calc(var(--balk) + 34px); }
 .midden, .kolom, .onder { display: contents; }
 main .groei { flex: none; }
-.kern, .groet, .vandaag, #gezondheid, #kast, #taken, #agenda, #nieuws, #sport, #weervak { display: none; }
+.kern, .groet, .vandaag, #gezondheid, #kast, #taken, #agenda, #nieuws, #sport, #weervak, #mimirkort { display: none; }
 [data-scherm="overzicht"] :is(.kern, .vandaag) { display: grid; }
-[data-scherm="overzicht"] :is(.groet, #gezondheid, #weervak), [data-scherm="agenda"] #agenda, [data-scherm="nieuws"] #nieuws, [data-scherm="sport"] #sport { display: block; }
+[data-scherm="overzicht"] :is(.groet, #gezondheid, #weervak, #mimirkort), [data-scherm="agenda"] #agenda, [data-scherm="nieuws"] #nieuws, [data-scherm="sport"] #sport { display: block; }
 [data-scherm="agenda"] #taken { display: flex; }
-.kern { order: 1; } .groet { order: 2; } .vandaag { order: 3; } #gezondheid { order: 4; } #weervak { order: 5; } #agenda { order: 5; } #taken { order: 6; }
+.kern { order: 1; } .groet { order: 2; } .vandaag, #mimirkort { order: 3; } #gezondheid { order: 4; } #weervak { order: 5; } #agenda { order: 5; } #taken { order: 6; }
 
 .paneel, .paneel:target, .groet { background: color-mix(in srgb, var(--vlak) 88%, transparent); border: 1px solid var(--lijn); border-radius: var(--rond); clip-path: none; }
 .paneel::before { display: none; }
@@ -54,14 +54,25 @@ h2 { font-size: 16px; color: color-mix(in srgb, var(--a) 65%, var(--tekst)); }
 .vandaag small.let { color: var(--let); }
 :is(.vandaag, .balk) svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
+/* ---------- MIMIR ---------- */
+#mimir { max-width: none; }
+#mimirkort { margin: 0; }
+#m-ringen { grid-template-columns: repeat(2, 1fr); }
+#m-ringen .meting { width: 116px; }
+#m-staven { gap: 4px; }
+#m-staven b { font-size: 12px; letter-spacing: -.04em; }
+#m-log li { grid-template-columns: 1fr auto; gap: 0 10px; padding: 8px 4px; }
+#m-log p { grid-column: 1; } #m-log span { grid-column: 1; } #m-log button { grid-area: 1 / 2 / 3; }
+#oefening { grid-template-columns: 1fr; }
+
 /* ---------- Groter voor je duim ---------- */
 .filters { gap: 6px; }
 .filters button { min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 13px; }
 li a { padding: 12px 4px; }
-#nieuwetaak input, #koppel input, .knop { min-height: 46px; border-radius: 10px; font-size: 16px; }
+#nieuwetaak input, #koppel input, #oefening input, .knop { min-height: 46px; border-radius: 10px; font-size: 16px; }
 #nieuwetaak { grid-template-columns: 1fr auto; }
 #taak { grid-column: 1 / -1; }
-#nieuwetaak .knop, #koppel .knop { clip-path: none; justify-content: center; }
+#nieuwetaak .knop, #koppel .knop, #oefening .knop { clip-path: none; justify-content: center; }
 #taken ul { max-height: none; min-height: 0; }
 #taken li label { grid-template-columns: 24px 1fr auto; min-height: 48px; }
 #taken li input { width: 22px; height: 22px; }
