@@ -1,0 +1,83 @@
+/* Telefoonversie: geladen onder 700px breed, over de opmaak in index.html heen.
+   body[data-scherm] (gezet door wissel()) bepaalt welk scherm je ziet. */
+:root { --balk: calc(74px + env(safe-area-inset-bottom)); --rond: 18px; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 12px; }
+body { min-height: 100dvh; overflow-x: hidden; font-size: 16px;
+  background: radial-gradient(130vw 110vw at 50% 210px, #0b3040, transparent 72%) no-repeat, var(--grond); }
+body:not([data-scherm="overzicht"]) { background: var(--grond); }
+
+header { justify-content: space-between; min-height: 44px; padding: env(safe-area-inset-top) 16px 0; background: none; border: 0; }
+.merk { display: flex; flex: 1; align-items: baseline; justify-content: space-between; }
+header nav, .dag { display: none; }
+[data-scherm="kledingkast"] header { background: #050c12; border-bottom: 1px solid var(--lijn); }
+[data-scherm="kledingkast"] .merk { display: none; }
+.terug { display: none; align-items: center; min-height: 44px; padding-right: 20px; font: 500 15px var(--kop); letter-spacing: .06em; color: var(--a); }
+[data-scherm="kledingkast"] .terug { display: flex; }
+
+/* ---------- Schermen ---------- */
+main { display: flex; flex-direction: column; gap: 14px; padding: 6px 16px calc(var(--balk) + 34px); }
+.midden, .kolom, .onder { display: contents; }
+main .groei { flex: none; }
+.kern, .groet, .vandaag, #gezondheid, #kast, #taken, #agenda, #nieuws, #sport { display: none; }
+[data-scherm="overzicht"] :is(.kern, .vandaag) { display: grid; }
+[data-scherm="overzicht"] :is(.groet, #gezondheid), [data-scherm="agenda"] #agenda, [data-scherm="nieuws"] #nieuws, [data-scherm="sport"] #sport { display: block; }
+[data-scherm="agenda"] #taken { display: flex; }
+.kern { order: 1; } .groet { order: 2; } .vandaag { order: 3; } #gezondheid { order: 4; } #agenda { order: 5; } #taken { order: 6; }
+
+.paneel, .paneel:target, .groet { background: color-mix(in srgb, var(--vlak) 88%, transparent); border: 1px solid var(--lijn); border-radius: var(--rond); clip-path: none; }
+.paneel::before { display: none; }
+.titel { min-height: 52px; }
+h2 { font-size: 16px; color: color-mix(in srgb, var(--a) 65%, var(--tekst)); }
+.stand { border-radius: 99px; padding: 3px 10px; }
+
+/* ---------- Reactor met twee kaartjes ---------- */
+.kern { position: relative; margin: 0 -16px; }
+.kern svg { width: 100vw; max-height: none; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--a) 45%, transparent)); }
+.kern .vast { font-size: 19px; letter-spacing: .06em; }
+.kern #tijd { font-size: 50px; }
+.kaartje { position: absolute; top: 50%; translate: 0 -50%; display: flex; flex-direction: column; gap: 3px; width: 82px; min-height: 124px; padding: 11px 9px; background: color-mix(in srgb, #0b1620 90%, transparent); border: 1px solid #3a5361; border-radius: 14px; font: 12px/1.3 var(--mono); color: var(--zacht); overflow-wrap: anywhere; }
+.kaartje.links { left: 12px; } .kaartje.rechts { right: 12px; }
+.kaartje span { font: 500 13px var(--kop); letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--a) 65%, var(--tekst)); }
+.kaartje small { font: 13px/1.25 "Saira Semi Condensed", sans-serif; }
+.kaartje b { font: 500 29px/1.15 var(--mono); color: var(--tekst); }
+
+.groet { padding: 14px 16px; }
+.groet p:first-child { font-size: 21px; }
+#weer { display: none; }
+
+/* ---------- Vandaag ---------- */
+.vandaag { grid-template-columns: repeat(4, 1fr); padding: 16px 6px; }
+.vandaag a { display: grid; justify-items: center; gap: 2px; padding: 4px 0; border-radius: 12px; text-align: center; }
+.vandaag svg { box-sizing: content-box; width: 24px; height: 24px; margin-bottom: 4px; padding: 11px; border-radius: 50%; color: var(--kleur); background: color-mix(in srgb, var(--kleur) 16%, transparent); box-shadow: 0 0 16px color-mix(in srgb, var(--kleur) 25%, transparent); }
+.vandaag b { font: 600 25px/1.2 var(--mono); }
+.vandaag span { font: 500 13px var(--kop); }
+.vandaag small { font-size: 13px; line-height: 1.2; color: var(--zacht); }
+.vandaag small.let { color: var(--let); }
+:is(.vandaag, .balk) svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Groter voor je duim ---------- */
+.filters { gap: 6px; }
+.filters button { min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 13px; }
+li a { padding: 12px 4px; }
+#nieuwetaak input, #koppel input, .knop { min-height: 46px; border-radius: 10px; font-size: 16px; }
+#nieuwetaak { grid-template-columns: 1fr auto; }
+#taak { grid-column: 1 / -1; }
+#nieuwetaak .knop, #koppel .knop { clip-path: none; justify-content: center; }
+#taken ul { max-height: none; min-height: 0; }
+#taken li label { grid-template-columns: 24px 1fr auto; min-height: 48px; }
+#taken li input { width: 22px; height: 22px; }
+.tekst { min-height: 44px; }
+
+/* ---------- Balk onderaan ---------- */
+.balk { position: fixed; z-index: 10; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; height: var(--balk); padding: 0 4px calc(8px + env(safe-area-inset-bottom)); background: #07111a; border-top: 1px solid var(--lijn); border-radius: 24px 24px 0 0; }
+.balk a { display: grid; justify-items: center; gap: 4px; min-height: 48px; padding: 4px 0 0; font: 500 12px var(--kop); letter-spacing: .03em; text-transform: none; }
+.balk a[aria-current] { background: none; }
+.balk a::after { display: none; }
+.balk svg { width: 24px; height: 24px; }
+.balk .hart svg { box-sizing: border-box; width: 62px; height: 62px; margin-top: -30px; padding: 14px; border: 4px solid var(--a); border-radius: 50%; background: #072430; color: var(--tekst); box-shadow: 0 0 20px color-mix(in srgb, var(--a) 60%, transparent); }
+[data-scherm="kledingkast"] .balk { display: none; }
+iframe { flex: none; height: calc(100dvh - 45px - env(safe-area-inset-top)); min-height: 0; }
+
+/* Doet mee met de openingsanimatie in index.html. */
+.start :is(.balk, .kaartje) { animation: s-aan .5s 2.3s both; }
+.start .paneel { animation-name: s-groet; } /* de pc-versie klapt open langs schuine hoeken, die zijn hier rond */
