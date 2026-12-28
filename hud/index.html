@@ -2,10 +2,14 @@
 <html lang="nl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>HUD</title>
   <meta name="theme-color" content="#04090e">
-  <link rel="icon" href="../icoon.png">
+  <!-- Voor op het beginscherm van je telefoon -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icoon.png">
+  <link rel="apple-touch-icon" href="icoon.png">
+  <meta name="apple-mobile-web-app-title" content="HUD">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Saira+Semi+Condensed:wght@400;500&display=swap">
   <style>
 :root { color-scheme: dark; --a: #3fd9f2; --grond: #04090e; --vlak: #08121a; --tekst: #e4f2f7; --zacht: #8fabb8; --let: #ffb347;
@@ -114,14 +118,16 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #agenda small { display: block; color: var(--zacht); font-size: 13px; }
 #agendahulp a { color: var(--a); text-decoration: underline; }
 iframe { flex: 1; width: 100%; min-height: calc(100vh - 59px); border: 0; }
+.balk, .kaartje, .vandaag, .terug { display: none; }
 
 @media (max-width: 1099px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } .kern { margin: 0; } header { padding-inline: 16px; } .midden { order: -1; } }
-@media (max-width: 699px) { .onder, #nieuwetaak { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 599px) { .kern text:not(#tijd):not(.vast) { display: none; } }
+@media (max-width: 699px) { .kern text:not(#tijd):not(.vast) { display: none; } }
   </style>
+  <link rel="stylesheet" href="telefoon.css" media="(max-width: 699px)">
 </head>
 <body>
   <header>
+    <a class="terug" href="#overzicht">← HUD</a>
     <div class="merk"><h1>HUD</h1><p id="stand" role="status">nieuws laden…</p></div>
     <nav aria-label="Hoofdmenu">
       <a href="#overzicht">Overzicht</a>
@@ -170,7 +176,15 @@ iframe { flex: 1; width: 100%; min-height: calc(100vh - 59px); border: 0; }
           <text x="340" y="256" text-anchor="middle" id="tijd"></text>
           <text class="vast" x="340" y="284" text-anchor="middle" id="week"></text>
         </svg>
+        <a class="kaartje links" href="#gezondheid"><span>Slaap</span><b id="k-score">–</b><small id="k-slaap"></small></a>
+        <a class="kaartje rechts" href="#kledingkast/home"><span>Weer</span><b id="k-graden">–</b><small id="k-weer"></small></a>
       </div>
+      <section class="paneel vandaag" aria-label="Vandaag">
+        <a href="#agenda" style="--kleur:#3b9dff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><b id="n-agenda">–</b><span>Agenda</span><small>vandaag</small></a>
+        <a href="#taken" style="--kleur:#2fd08a"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><b id="n-taken">–</b><span>Taken</span><small id="n-telaat">open</small></a>
+        <a href="#nieuws" style="--kleur:#a77bff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7 9h10M7 12h5M7 15h5M15 12h2v3h-2z"/></svg><b id="n-nieuws">–</b><span>Nieuws</span><small>vandaag</small></a>
+        <a href="#sport" style="--kleur:#ffb347"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.600 5.600c4 3.500 4 9.300 0 12.800M18.400 5.600c-4 3.500-4 9.300 0 12.800"/></svg><b id="n-sport">–</b><span>Sport</span><small>vandaag</small></a>
+      </section>
       <div class="onder">
         <section class="paneel" id="taken" aria-labelledby="t-taken">
           <div class="titel"><h2 id="t-taken">Taken en deadlines</h2><span class="stand" id="takenstand" role="status"></span></div>
@@ -198,10 +212,18 @@ iframe { flex: 1; width: 100%; min-height: calc(100vh - 59px); border: 0; }
       <section class="paneel groei" id="sport" aria-labelledby="t-sport"><div class="titel"><h2 id="t-sport">Sport</h2><span class="stand">NOS / CBS</span></div><div class="filters"></div><ul></ul></section>
     </div>
   </main>
+  <nav class="balk" aria-label="Menu onderaan">
+    <a href="#nieuws"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7 9h10M7 12h5M7 15h5M15 12h2v3h-2z"/></svg>Nieuws</a>
+    <a href="#sport"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.600 5.600c4 3.500 4 9.300 0 12.800M18.400 5.600c-4 3.500-4 9.300 0 12.800"/></svg>Sport</a>
+    <a class="hart" href="#overzicht"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="10" stroke-dasharray="7 3.470"/></svg>Overzicht</a>
+    <a href="#agenda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>Planning</a>
+    <a href="#kledingkast"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6a2 2 0 1 1 2 2v3M12 11 3 17v2h18v-2Z"/></svg>Kast</a>
+  </nav>
   <iframe id="kledingkast-app" title="Kledingkast" allow="geolocation; camera; clipboard-read; clipboard-write; web-share" hidden></iframe>
   <script>
 // Een GitHub Action zet hier elk half uur de nieuwste koppen klaar (.github/workflows/nieuws.yml).
-const KOPPEN = "https://raw.githubusercontent.com/stefanbru9/klerenkast/nieuws/nieuws.json", AANTAL = 6;
+const KOPPEN = "https://raw.githubusercontent.com/stefanbru9/klerenkast/nieuws/nieuws.json";
+const telefoon = matchMedia("(max-width: 699px)"), AANTAL = telefoon.matches ? 12 : 6; // op de telefoon heeft een lijst een heel scherm
 const vind = (id) => document.getElementById(id);
 const maak = (soort, eigen, ...kinderen) => { const el = Object.assign(document.createElement(soort), eigen); el.append(...kinderen); return el; };
 const lees = (naam) => { try { return localStorage.getItem(naam); } catch { return null; } };
@@ -231,7 +253,9 @@ function klok() {
 }
 
 function regel() {
-  const vandaag = koppen && [...koppen.nieuws, ...koppen.sport].filter(({ tijd }) => new Date(tijd).toDateString() === new Date().toDateString()).length;
+  const telVandaag = (items) => items.filter(({ tijd }) => new Date(tijd).toDateString() === new Date().toDateString()).length;
+  const vandaag = koppen && telVandaag([...koppen.nieuws, ...koppen.sport]);
+  if (koppen) for (const naam of ["nieuws", "sport"]) vind("n-" + naam).textContent = telVandaag(uniek(koppen[naam]));
   vind("groetregel").replaceChildren(...(geslapen ? [`Je sliep ${geslapen}. `] : []), ...(koppen ? [maak("b", { textContent: `${vandaag} koppen` }), " van vandaag."] : []));
 }
 
@@ -276,6 +300,7 @@ function standSlaap(vak, tekst, waarschuw = false) {
   vind("koppel").hidden = vak !== "koppel";
   vind("score").textContent = tekst;
   vind("score").classList.toggle("let", waarschuw);
+  if (waarschuw) { vind("k-score").textContent = "–"; vind("k-slaap").textContent = tekst; }
 }
 
 // De vakjes uit het ochtendrapport van Garmin. Wat je horloge niet meet, laat de HUD weg.
@@ -302,6 +327,8 @@ function toonSlaap(nachten) {
     return maak("div", {}, maak("dt", { textContent: naam }), maak("dd", { textContent: duur(tijd), title: deel + " van je slaap" }), balk);
   }));
   geslapen = vannacht ? duur(laatste.slaap) : "";
+  vind("k-score").textContent = laatste.score ?? "–";
+  vind("k-slaap").textContent = `${duur(laatste.slaap)} ${vind("nacht").textContent}`;
   standSlaap("nacht", laatste.score === null ? "geen score" : `score ${laatste.score}`);
 }
 
@@ -337,7 +364,7 @@ const dagNaam = (dag, nu = new Date()) => {
 
 async function laadAgenda() {
   const lijst = vind("agenda").querySelector("ul"), hulp = vind("agendahulp");
-  const stand = (tekst, waarschuw = false) => { vind("agendastand").textContent = tekst; vind("agendastand").classList.toggle("let", waarschuw); };
+  const stand = (tekst, waarschuw = false, aantal = "–") => { vind("n-agenda").textContent = aantal; vind("agendastand").textContent = tekst; vind("agendastand").classList.toggle("let", waarschuw); };
   try {
     const afspraken = lees(SLEUTEL) ? await haalPrive("agenda.json") : null;
     hulp.hidden = Boolean(afspraken);
@@ -352,7 +379,8 @@ async function laadAgenda() {
       return maak("li", { className: bezig ? "bezig" : "" }, maak("span", {}, maak("div", { textContent: start <= nu ? "vandaag" : dagNaam(start) }), heleDag ? "hele dag" : klokTijd(start)),
         maak("div", {}, maak("p", { textContent: titel, title: titel }), maak("small", { textContent: [bezig ? `bezig tot ${klokTijd(eind)}` : "", plek ?? ""].filter(Boolean).join(", ") })));
     }));
-    stand(komend.length ? `${komend.filter(({ start }) => dagNaam(start) === "vandaag").length} vandaag` : "niets gepland");
+    const vandaag = komend.filter(({ start }) => start <= nu || dagNaam(start) === "vandaag").length;
+    stand(komend.length ? `${vandaag} vandaag` : "niets gepland", false, vandaag);
   } catch (fout) {
     console.error(fout);
     stand("laden lukt niet", true);
@@ -368,6 +396,9 @@ function toonTaken() {
   const open = taken.filter(({ klaar }) => !klaar), telaat = open.filter(({ deadline }) => deadline && deadline < vandaag).length;
   vind("takenstand").textContent = telaat ? `${telaat} te laat` : `${open.length} open`;
   vind("takenstand").classList.toggle("let", telaat > 0);
+  vind("n-taken").textContent = open.length;
+  vind("n-telaat").textContent = telaat ? `${telaat} te laat` : "open";
+  vind("n-telaat").classList.toggle("let", telaat > 0);
   vind("taken").querySelector("ul").replaceChildren(...taken.length ? taken.map(({ id, tekst, deadline, klaar }) => {
     const dringend = !klaar && deadline && deadline <= vandaag;
     return maak("li", {}, maak("label", {},
@@ -396,11 +427,16 @@ function wissel() {
     const doel = new URL("../#" + (deel || "home"), location.href).href;
     if (venster.src) venster.contentWindow.location.replace(doel); else venster.src = doel;
   }
+  const terug = !open && !venster.hidden;
   venster.hidden = !open;
   document.querySelector("main").hidden = open;
-  if (!open) laadWeer(); // je plaats kan in de kledingkast veranderd zijn
+  if (terug) laadWeer(); // je plaats kan in de kledingkast veranderd zijn
+  // De telefoon toont één scherm tegelijk, de pc alles naast elkaar.
+  const scherm = open ? vak : { nieuws: "nieuws", sport: "sport", agenda: "agenda", taken: "agenda" }[vak] ?? "overzicht";
+  document.body.dataset.scherm = scherm;
+  if (telefoon.matches && !open) { if (["gezondheid", "taken"].includes(vak)) vind(vak).scrollIntoView(); else scrollTo(0, 0); }
   for (const link of document.querySelectorAll("nav a")) {
-    if (link.hash === "#" + (open ? vak : "overzicht")) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+    if (link.hash === "#" + (open || link.closest(".balk") ? scherm : "overzicht")) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
   }
 }
 
@@ -409,14 +445,20 @@ const WEER = [[0, "helder"], [2, "half bewolkt"], [3, "bewolkt"], [48, "mist"], 
 async function laadWeer() {
   try {
     const plaats = JSON.parse(lees("klerenkast-plaats"));
+    if (!plaats) vind("k-weer").textContent = "kies je plaats";
     if (!plaats) return vind("weer").replaceChildren(maak("a", { href: "#kledingkast/home", textContent: "Kies je plaats in de kledingkast voor het weer" }));
     const antwoord = await fetch("https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({ latitude: plaats.lat, longitude: plaats.lon, timezone: "auto", forecast_days: 1, current: "temperature_2m,weather_code", daily: "temperature_2m_max,precipitation_probability_max" }), { signal: AbortSignal.timeout(12000) });
     if (!antwoord.ok) throw new Error("status " + antwoord.status);
     const { current, daily } = await antwoord.json();
-    vind("weer").textContent = `${plaats.naam}: ${Math.round(current.temperature_2m)}°, ${WEER.find(([code]) => current.weather_code <= code)?.[1] ?? "onbekend"}. Maximaal ${Math.round(daily.temperature_2m_max[0])}°, ${daily.precipitation_probability_max[0] ?? 0}% kans op neerslag.`;
+    const graden = `${Math.round(current.temperature_2m)}°`, lucht = WEER.find(([code]) => current.weather_code <= code)?.[1] ?? "onbekend", kans = `${daily.precipitation_probability_max[0] ?? 0}%`;
+    vind("weer").textContent = `${plaats.naam}: ${graden}, ${lucht}. Maximaal ${Math.round(daily.temperature_2m_max[0])}°, ${kans} kans op neerslag.`;
+    vind("k-graden").textContent = graden;
+    vind("k-weer").textContent = `${lucht}, ${kans} kans op neerslag`;
   } catch (fout) {
     console.error(fout);
     vind("weer").textContent = "Het weer laden lukt niet";
+    vind("k-graden").textContent = "–";
+    vind("k-weer").textContent = "laden lukt niet";
   }
 }
 
@@ -425,7 +467,8 @@ laad(); setInterval(laad, 600000);
 laadSlaap(); setInterval(laadSlaap, 600000);
 laadAgenda(); setInterval(laadAgenda, 600000);
 toonTaken(); setInterval(toonTaken, 600000);
-wissel(); addEventListener("hashchange", wissel); setInterval(laadWeer, 1800000);
+wissel(); addEventListener("hashchange", wissel);
+laadWeer(); setInterval(laadWeer, 1800000);
   </script>
 </body>
 </html>
