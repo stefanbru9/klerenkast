@@ -18,11 +18,11 @@ header nav, .dag { display: none; }
 main { display: flex; flex-direction: column; gap: 14px; padding: 6px 16px calc(var(--balk) + 34px); }
 .midden, .kolom, .onder { display: contents; }
 main .groei { flex: none; }
-.kern, .groet, .vandaag, #gezondheid, #kast, #taken, #agenda, #nieuws, #sport { display: none; }
+.kern, .groet, .vandaag, #gezondheid, #kast, #taken, #agenda, #nieuws, #sport, #weervak { display: none; }
 [data-scherm="overzicht"] :is(.kern, .vandaag) { display: grid; }
-[data-scherm="overzicht"] :is(.groet, #gezondheid), [data-scherm="agenda"] #agenda, [data-scherm="nieuws"] #nieuws, [data-scherm="sport"] #sport { display: block; }
+[data-scherm="overzicht"] :is(.groet, #gezondheid, #weervak), [data-scherm="agenda"] #agenda, [data-scherm="nieuws"] #nieuws, [data-scherm="sport"] #sport { display: block; }
 [data-scherm="agenda"] #taken { display: flex; }
-.kern { order: 1; } .groet { order: 2; } .vandaag { order: 3; } #gezondheid { order: 4; } #agenda { order: 5; } #taken { order: 6; }
+.kern { order: 1; } .groet { order: 2; } .vandaag { order: 3; } #gezondheid { order: 4; } #weervak { order: 5; } #agenda { order: 5; } #taken { order: 6; }
 
 .paneel, .paneel:target, .groet { background: color-mix(in srgb, var(--vlak) 88%, transparent); border: 1px solid var(--lijn); border-radius: var(--rond); clip-path: none; }
 .paneel::before { display: none; }
@@ -43,7 +43,6 @@ h2 { font-size: 16px; color: color-mix(in srgb, var(--a) 65%, var(--tekst)); }
 
 .groet { padding: 14px 16px; }
 .groet p:first-child { font-size: 21px; }
-#weer { display: none; }
 
 /* ---------- Vandaag ---------- */
 .vandaag { grid-template-columns: repeat(4, 1fr); padding: 16px 6px; }
