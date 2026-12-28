@@ -1,0 +1,27 @@
+name: Nieuws ophalen
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  push:
+    branches: [main]
+    paths: [hud/nieuws.mjs, .github/workflows/nieuws.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: nieuws
+jobs:
+  nieuws:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # De koppen staan op een eigen branch met steeds één commit, zodat main schoon blijft.
+      - env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone --quiet --depth 1 "https://github.com/$GITHUB_REPOSITORY" code
+          mkdir uit && node code/hud/nieuws.mjs uit/nieuws.json
+          cd uit
+          git init --quiet -b nieuws
+          git add nieuws.json
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit --quiet -m "Koppen van $(date -u +%FT%RZ)"
+          git push --quiet --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" nieuws
