@@ -66,6 +66,10 @@ h2 { font-size: 16px; color: color-mix(in srgb, var(--a) 65%, var(--tekst)); }
 #m-log li { grid-template-columns: 1fr auto; gap: 0 10px; padding: 8px 4px; }
 #m-log p { grid-column: 1; } #m-log span { grid-column: 1; } #m-log button { grid-area: 1 / 2 / 3; }
 #oefening { grid-template-columns: 1fr; }
+#s-oefeningen li { grid-template-columns: 1fr; padding: 12px 4px; }
+#vraag { border-radius: 10px; font-size: 16px; }
+#overleg .knop { justify-content: center; width: 100%; clip-path: none; }
+#s-regels summary { line-height: 44px; }
 
 /* ---------- Groter voor je duim ---------- */
 .filters { gap: 6px; }

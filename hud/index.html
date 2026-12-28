@@ -136,6 +136,19 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 
 /* ---------- MIMIR ---------- */
 #health { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-content: start; width: 100%; max-width: 1280px; margin: 0 auto; }
+#health .breed { grid-column: 1 / -1; }
+#s-oefeningen { margin: 0; padding: 0; list-style: none; }
+#s-oefeningen li { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 2px 16px; align-items: baseline; padding: 9px 4px; border-top: 1px solid var(--dof); }
+#s-oefeningen li:first-child { border-top: 0; }
+#s-oefeningen b { font: 500 16px var(--kop); }
+#s-oefeningen b small { display: block; font: 13px "Saira Semi Condensed", sans-serif; color: var(--zacht); }
+#s-oefeningen span { font: 500 15px var(--mono); color: var(--a); }
+#s-regels { margin-top: 10px; }
+#s-regels summary { min-height: 28px; cursor: pointer; color: var(--a); }
+#s-regels li { margin: 6px 0; padding-left: 12px; border-left: 2px solid var(--lijn); }
+#overlegstand a { color: var(--a); text-decoration: underline; }
+#overleg { display: grid; justify-items: start; gap: 8px; }
+#vraag { width: 100%; padding: 10px; border: 1px solid var(--lijn); background: var(--grond); font: inherit; color: inherit; resize: vertical; }
 #m-oordeel { font: 500 24px/1.25 var(--kop); color: var(--a); }
 #m-oordeel:empty { display: none; }
 #m-oordeel.let { color: var(--let); }
@@ -324,6 +337,15 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
   <main id="health" hidden>
     <section class="paneel" aria-labelledby="t-advies"><div class="titel"><h2 id="t-advies">MIMIR, je advies voor vandaag</h2></div><p id="m-oordeel"></p><div class="briefing" id="m-briefing">Cijfers laden…</div><p class="mono">Vaste regels op je Garmin-cijfers, geen medisch advies. Bij pijn, een blessure of klachten: ga naar je huisarts of fysio.</p></section>
     <section class="paneel" aria-labelledby="t-ringen"><div class="titel"><h2 id="t-ringen">Je cijfers</h2><span class="stand">Garmin</span></div><ul id="m-ringen"></ul></section>
+    <section class="paneel breed" aria-labelledby="t-schema"><div class="titel"><h2 id="t-schema">Upper/lower-schema</h2><span class="stand" id="s-naam"></span></div><div class="filters" id="s-dagen"></div><ol id="s-oefeningen"></ol><details id="s-regels" hidden><summary>Zo gebruik je het schema</summary><ul></ul></details></section>
+    <section class="paneel breed" aria-labelledby="t-overleg"><div class="titel"><h2 id="t-overleg">Overleg met MIMIR</h2><span class="stand">via Claude</span></div>
+      <form id="overleg">
+        <label for="vraag">Je vraag</label>
+        <textarea id="vraag" rows="3" maxlength="1000" placeholder="Bijvoorbeeld: ik heb morgen tennis, wat train ik vandaag?" required></textarea>
+        <button class="knop">Kopieer en open Claude</button>
+        <p class="mono" id="overlegstand" role="status">Je vraag wordt gekopieerd met je Garmin-cijfers, trainingen en schema. Plak hem in Claude en verstuur hem daar.</p>
+      </form>
+    </section>
     <section class="paneel" aria-labelledby="t-log">
       <div class="titel"><h2 id="t-log">Trainingslog</h2></div>
       <ul id="m-log"></ul>
@@ -509,8 +531,8 @@ vind("oefening").onsubmit = (gebeurtenis) => {
   vind("oefening").reset();
   vind("o-naam").focus();
 };
-vind("koppel").onsubmit = (gebeurtenis) => { gebeurtenis.preventDefault(); localStorage.setItem(SLEUTEL, vind("sleutel").value.trim()); vind("sleutel").value = ""; laadSlaap(); laadAgenda(); laadLog(); };
-vind("ontkoppel").onclick = () => { localStorage.removeItem(SLEUTEL); laadSlaap(); laadAgenda(); laadLog(); };
+vind("koppel").onsubmit = (gebeurtenis) => { gebeurtenis.preventDefault(); localStorage.setItem(SLEUTEL, vind("sleutel").value.trim()); vind("sleutel").value = ""; laadSlaap(); laadAgenda(); laadLog(); laadSchema(); };
+vind("ontkoppel").onclick = () => { localStorage.removeItem(SLEUTEL); laadSlaap(); laadAgenda(); laadLog(); laadSchema(); };
 
 const dagNaam = (dag, nu = new Date()) => {
   const verschil = Math.round((new Date(dag).setHours(12, 0, 0, 0) - new Date(nu).setHours(12, 0, 0, 0)) / 86400000);
@@ -632,10 +654,11 @@ async function laadWeer() {
   </script>
   <script src="mimir.js"></script>
   <script>
+vind("overleg").onsubmit = overleg;
 klok(); setInterval(klok, 1000);
 laad(); setInterval(laad, 600000);
 laadSlaap(); setInterval(laadSlaap, 600000);
-laadLog();
+laadLog(); laadSchema();
 laadAgenda(); setInterval(laadAgenda, 600000);
 toonTaken(); setInterval(toonTaken, 600000);
 wissel(); addEventListener("hashchange", wissel);
