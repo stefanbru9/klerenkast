@@ -18,7 +18,7 @@ const komt = ({ status }) => ["pre", "in"].includes(status?.type?.state) && !/CA
 export const leesVoetbal = (events, club) => (events ?? []).flatMap(({ id, date, league, competitions: [duel] }) => {
   const kant = (welke) => {
     const team = duel.competitors.find(({ homeAway }) => homeAway === welke)?.team ?? {};
-    return { naam: NAMEN[team.displayName] ?? team.displayName ?? "nog onbekend", logo: team.logos?.[0]?.href ?? team.logo ?? null };
+    return { naam: NAMEN[team.displayName] ?? team.displayName ?? "nog onbekend", logo: (team.logos?.find(({ rel }) => rel?.includes("dark")) ?? team.logos?.[0])?.href ?? null };
   };
   return komt(duel) ? [{ id, clubs: [club], start: Date.parse(date), tijdVast: duel.timeValid !== false, competitie: competitie(league?.name), thuis: kant("home"), uit: kant("away") }] : [];
 });

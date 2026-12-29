@@ -156,6 +156,25 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #rubrieken li a { display: flex; flex-direction: column; gap: 2px; padding: 9px 4px; }
 #krantstand:empty { display: none; }
 #rubrieken li h3 { margin: 0; font-size: 15px; font-family: inherit; }
+#duels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.eerst { margin: 6px 0 12px; padding: 14px; background: var(--dof); }
+.duel { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin: 10px 0 14px; font: 500 21px/1.25 var(--kop); }
+.duel span, #duels li p span { display: flex; align-items: center; gap: 8px; }
+.duel span + span { padding-left: 16px; border-left: 1px solid var(--lijn); }
+.duel img { width: 40px; height: 40px; }
+#duels img { object-fit: contain; }
+.aftel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.aftel span { padding: 8px 4px; background: var(--vlak); text-align: center; }
+.aftel b { display: block; font: 500 30px/1.1 var(--mono); color: var(--a); }
+.aftel > b { grid-column: 1 / -1; font-size: 24px; }
+.aftel:empty { display: none; }
+.aftel small { font: 12px var(--mono); color: var(--zacht); }
+#duels li { display: grid; grid-template-columns: 132px 1fr; gap: 10px; align-items: baseline; padding: 9px 4px; border-top: 1px solid var(--dof); }
+#duels li:first-child { border-top: 0; }
+#duels li p { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+#duels li p span { font: inherit; color: var(--tekst); }
+#duels li p img { width: 20px; height: 20px; }
+#duels li small { color: var(--zacht); }
 
 /* ---------- MIMIR ---------- */
 #health { grid-template-columns: repeat(12, minmax(0, 1fr)); align-content: start; width: 100%; }
@@ -406,6 +425,10 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
   <main id="krant" aria-labelledby="t-krant" hidden>
     <div class="krantkop"><h2 id="t-krant"></h2><div class="filters" role="group" aria-label="Onderwerpen"></div></div>
     <p id="krantstand" role="status"></p>
+    <div id="duels" hidden>
+      <section class="paneel" id="d-voetbal" aria-labelledby="t-voetbal"><div class="titel"><h2 id="t-voetbal">Wedstrijden clubs</h2><span class="stand"></span></div><div class="filters"></div><div class="eerst"></div><ul></ul></section>
+      <section class="paneel" id="d-tennis" aria-labelledby="t-tennis"><div class="titel"><h2 id="t-tennis">Tennis, top 30</h2><span class="stand"></span></div><div class="filters"></div><div class="eerst"></div><ul></ul></section>
+    </div>
     <ul class="kaarten"></ul>
     <div id="rubrieken"></div>
   </main>
@@ -739,6 +762,7 @@ function wissel() {
   document.querySelector("main").hidden = eigen;
   vind("krant").hidden = !krant;
   toonKrant();
+  toonWedstrijden();
   vind("health").hidden = !health;
   if (health || krant) scrollTo(0, 0);
   if (terug) laadWeer(); // je plaats kan in de kledingkast veranderd zijn
@@ -784,11 +808,13 @@ async function laadWeer() {
 
   </script>
   <script src="mimir.js"></script>
+  <script src="wedstrijden.js"></script>
   <script>
 vind("overleg").onsubmit = overleg;
 vind("p-oefening").onchange = toonProgressie;
-klok(); setInterval(klok, 1000);
+klok(); setInterval(() => { klok(); tikAf(); }, 1000);
 laad(); setInterval(laad, 600000);
+laadWedstrijden(); setInterval(laadWedstrijden, 600000);
 laadSlaap(); setInterval(laadSlaap, 600000);
 laadLog(); laadSchema();
 laadAgenda(); setInterval(laadAgenda, 600000);

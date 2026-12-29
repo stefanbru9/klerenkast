@@ -4,7 +4,7 @@ on:
     - cron: "7,37 * * * *"
   push:
     branches: [main]
-    paths: [hud/nieuws.mjs, .github/workflows/nieuws.yml]
+    paths: [hud/nieuws.mjs, hud/wedstrijden.mjs, .github/workflows/nieuws.yml]
   workflow_dispatch:
 permissions:
   contents: write
@@ -20,8 +20,10 @@ jobs:
         run: |
           git clone --quiet --depth 1 "https://github.com/$GITHUB_REPOSITORY" code
           mkdir uit && node code/hud/nieuws.mjs uit/nieuws.json
+          # Lukt het ophalen van wedstrijden niet, dan blijven de vorige staan en gaat het nieuws gewoon door.
+          node code/hud/wedstrijden.mjs uit/wedstrijden.json || { echo "::warning::Wedstrijden ophalen lukt niet"; curl -sfo uit/wedstrijden.json "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/nieuws/wedstrijden.json" || true; }
           cd uit
           git init --quiet -b nieuws
-          git add nieuws.json
+          git add .
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit --quiet -m "Koppen van $(date -u +%FT%RZ)"
           git push --quiet --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" nieuws
