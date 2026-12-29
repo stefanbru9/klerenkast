@@ -135,44 +135,90 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #agendahulp a { color: var(--a); text-decoration: underline; }
 
 /* ---------- MIMIR ---------- */
-#health { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-content: start; width: 100%; max-width: 1280px; margin: 0 auto; }
-#health .breed { grid-column: 1 / -1; }
-#s-oefeningen { margin: 0; padding: 0; list-style: none; }
-#s-oefeningen li { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 2px 16px; align-items: baseline; padding: 9px 4px; border-top: 1px solid var(--dof); }
-#s-oefeningen li:first-child { border-top: 0; }
-#s-oefeningen b { font: 500 16px var(--kop); }
-#s-oefeningen b small { display: block; font: 13px "Saira Semi Condensed", sans-serif; color: var(--zacht); }
-#s-oefeningen span { font: 500 15px var(--mono); color: var(--a); }
-#s-regels { margin-top: 10px; }
-#s-regels summary { min-height: 28px; cursor: pointer; color: var(--a); }
-#s-regels li { margin: 6px 0; padding-left: 12px; border-left: 2px solid var(--lijn); }
-#overlegstand a { color: var(--a); text-decoration: underline; }
-#overleg { display: grid; justify-items: start; gap: 8px; }
-#vraag { width: 100%; padding: 10px; border: 1px solid var(--lijn); background: var(--grond); font: inherit; color: inherit; resize: vertical; }
-#m-oordeel { font: 500 24px/1.25 var(--kop); color: var(--a); }
+#health { grid-template-columns: repeat(12, minmax(0, 1fr)); align-content: start; width: 100%; }
+#health > * { grid-column: span 4; }
+#health > .ruim { grid-column: span 8; }
+#health > .breed { grid-column: 1 / -1; }
+#health h3 { margin: 0; font: 500 16px/1.25 var(--kop); }
+#health details { margin-top: 14px; }
+#health summary { min-height: 28px; cursor: pointer; color: var(--a); }
+#m-oordeel { font: 500 26px/1.2 var(--kop); color: var(--a); }
 #m-oordeel:empty { display: none; }
 #m-oordeel.let { color: var(--let); }
 #m-oordeel.rust { color: #ff8080; }
-#m-ringen { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; text-align: center; }
-#m-ringen li > * { display: block; }
-#m-ringen span { font: 500 15px var(--kop); color: var(--tekst); }
-#m-ringen .meting { position: relative; display: grid; place-items: center; width: min(100%, 124px); aspect-ratio: 1; margin: 0 auto 8px; --kleur: var(--a); }
-#m-ringen .meting.let { --kleur: var(--let); }
-.meting::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--kleur) var(--deel), var(--dof) 0); -webkit-mask: radial-gradient(closest-side, transparent 85%, #000 86%); mask: radial-gradient(closest-side, transparent 85%, #000 86%); }
-.meting b { font: 500 22px var(--mono); }
-.briefing { font-size: 17px; }
-.briefing p { margin: 10px 0; padding-left: 12px; border-left: 2px solid var(--a); }
+.briefing p { margin: 9px 0; padding-left: 12px; border-left: 2px solid var(--a); }
 .briefing p.let { border-color: var(--let); }
 .briefing p.rust { border-color: #ff6b6b; }
 .briefing a { color: var(--a); text-decoration: underline; }
+/* Losse cijfers met een naam erboven en uitleg eronder. */
+.cijfers { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 12px; }
+.cijfers dt { font: 500 12px var(--kop); letter-spacing: .06em; text-transform: uppercase; color: var(--zacht); }
+.cijfers dd { font: 500 21px/1.25 var(--mono); }
+.cijfers dd + dd { font: 12px/1.3 var(--mono); color: var(--zacht); }
+.cijfers i { display: block; height: 8px; margin-top: 5px; background: linear-gradient(90deg, var(--a) var(--deel), var(--dof) var(--deel)); -webkit-mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); }
+#m-energie { display: grid; grid-template-columns: minmax(150px, 5fr) minmax(0, 6fr); gap: 20px; align-items: center; }
+#m-energie .cijfers { grid-template-columns: 1fr 1fr; }
+.reactor { position: relative; display: grid; place-content: center; aspect-ratio: 1; text-align: center; }
+.reactor svg { position: absolute; inset: 0; fill: none; stroke: var(--dof); }
+.reactor .boog { stroke: var(--a); transform: rotate(-90deg); transform-origin: center; filter: drop-shadow(0 0 5px var(--a)); }
+.reactor.let .boog { stroke: var(--let); filter: drop-shadow(0 0 5px var(--let)); }
+.reactor .streep { stroke: var(--lijn); transform-origin: center; animation: draai 80s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .reactor .streep { animation: none; } }
+.reactor b { font: 500 50px/1 var(--mono); }
+.reactor span { font: 500 13px var(--kop); }
+#m-nacht .cijfers { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+#m-nacht > * + * { margin-top: 14px; }
+#w-kop { margin-top: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--lijn); }
+#w-oefeningen { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 14px; }
+#w-oefeningen > li { padding: 12px; background: var(--dof); }
+#w-oefeningen ol { margin: 8px 0; padding: 0; list-style: none; }
+#w-oefeningen ol li { display: grid; grid-template-columns: 18px 104px 1fr; gap: 8px; align-items: center; min-height: 26px; font: 500 15px var(--mono); }
+#w-oefeningen ol small { font: 12px var(--mono); color: var(--zacht); }
+#w-oefeningen i { height: 6px; width: var(--deel); min-width: 2px; background: var(--a); border-radius: 0 3px 3px 0; }
+#w-oefeningen p { display: block; margin-top: 6px; }
+#w-hulp { margin-top: 12px; padding-left: 12px; border-left: 2px solid var(--let); }
+#w-alle ol { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; font: 500 14px var(--mono); }
+#w-alle li { padding: 4px 9px; background: var(--dof); }
+#w-zones li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: baseline; }
+#w-zones li + li { margin-top: 9px; }
+#w-zones b { font: 500 15px var(--mono); }
+#w-zones span { font: 500 14px var(--kop); color: var(--tekst); }
+#w-zones i { grid-column: 1 / -1; height: 8px; width: var(--deel); min-width: 2px; background: var(--a); border-radius: 0 4px 4px 0; }
+#p-oefening { width: 100%; min-height: 36px; margin-bottom: 12px; padding: 0 10px; border: 1px solid var(--lijn); background: var(--grond); color: inherit; font: inherit; }
+#m-recent li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 4px; border-top: 1px solid var(--dof); }
+#m-recent li:first-child { border-top: 0; }
+#m-recent b { font: 500 15px var(--mono); }
+#m-recent h3 { font-size: 15px; }
+#m-recent small { grid-column: 1 / -1; }
+#m-trends { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 6px; }
+#m-trends > li { padding: 12px; background: var(--dof); }
+#m-trends h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+#m-trends b { font: 500 21px var(--mono); }
+.grafiek { position: relative; height: 96px; margin: 10px 0 6px; border-bottom: 1px solid var(--lijn); touch-action: pan-y; cursor: crosshair; }
+.grafiek svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.grafiek polyline { fill: none; stroke: var(--a); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.grafiek rect { fill: color-mix(in srgb, var(--a) 70%, var(--vlak)); }
+.grafiek .band { fill: color-mix(in srgb, var(--a) 14%, transparent); }
+.grafiek i { position: absolute; width: 10px; height: 10px; translate: -50% -50%; border-radius: 50%; background: var(--a); box-shadow: 0 0 0 2px var(--vlak); }
+.rol { max-height: 420px; margin-top: 8px; overflow: auto; }
+#m-tabel { width: 100%; border-collapse: collapse; font: 13px var(--mono); }
+#m-tabel :is(th, td) { padding: 6px 10px; border-top: 1px solid var(--dof); text-align: right; white-space: nowrap; }
+#m-tabel :is(th, td):first-child { text-align: left; }
+#m-tabel thead th { position: sticky; top: 0; background: var(--vlak); color: var(--zacht); font-weight: 500; }
+#s-oefeningen { margin: 0; padding: 0; list-style: none; }
+#s-oefeningen li { display: grid; grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1.6fr); gap: 2px 16px; align-items: baseline; padding: 10px 4px; border-top: 1px solid var(--dof); }
+#s-oefeningen li:first-child { border-top: 0; }
+#s-oefeningen li:only-child:not(:has(span)) { display: block; }
+#s-oefeningen b { font: 500 16px var(--kop); }
+#s-oefeningen b small { display: block; font: 13px "Saira Semi Condensed", sans-serif; color: var(--zacht); }
+#s-oefeningen span { font: 500 15px var(--mono); color: var(--tekst); }
+#s-oefeningen span small { display: block; }
+#overlegstand a { color: var(--a); text-decoration: underline; }
+#overleg { display: grid; justify-items: start; gap: 8px; }
+#vraag { width: 100%; padding: 10px; border: 1px solid var(--lijn); background: var(--grond); font: inherit; color: inherit; resize: vertical; }
 #mimirkort { display: block; margin-bottom: 10px; }
+#mimirkort .briefing { font-size: 17px; }
 #mimirkort .briefing p { margin: 0; }
-#m-staven { display: flex; gap: 8px; margin-top: 14px; }
-#m-staven li { flex: 1; text-align: center; }
-#m-staven div { display: flex; align-items: end; height: 150px; margin: 4px 0; border-bottom: 1px solid var(--lijn); }
-#m-staven i { width: 100%; max-width: 48px; margin: 0 auto; background: var(--a); border-radius: 4px 4px 0 0; }
-#m-staven b { font: 500 13px var(--mono); }
-#m-staven small { font: 12px var(--mono); color: var(--zacht); }
 #m-log li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 10px; min-height: 38px; padding: 4px; border-top: 1px solid var(--dof); }
 #m-log li:only-child:not(:has(p)) { display: block; }
 #m-log li:first-child { border-top: 0; }
@@ -216,8 +262,8 @@ iframe { flex: 1; width: 100%; min-height: calc(100vh - 59px); border: 0; }
   45% { opacity: 1; clip-path: polygon(0 0, calc(100% - var(--hoek)) 0, 100% 2px, 100% 2px, var(--hoek) 2px, 0 2px); } }
 
 /* Op de pc schuift een lange lijst in zijn eigen paneel, zodat de pagina niet te lang wordt. */
-@media (min-width: 1100px) { .groei { display: flex; flex-direction: column; } .groei > ul { flex: 1 1 0; min-height: 230px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--lijn) transparent; } }
-@media (max-width: 1099px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } .kern { margin: 0; } header { padding-inline: 16px; } .midden { order: -1; } #health { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 1100px) { .groei { display: flex; flex-direction: column; } #h-progressie, #p-grafiek, #p-grafiek > div { display: flex; flex: 1; flex-direction: column; } #p-grafiek .grafiek { flex: 1; min-height: 96px; } .groei > ul { flex: 1 1 0; min-height: 230px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--lijn) transparent; } }
+@media (max-width: 1099px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } .kern { margin: 0; } header { padding-inline: 16px; } .midden { order: -1; } #health > *, #health > .ruim { grid-column: 1 / -1; } #m-trends { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); } }
 @media (max-width: 699px) { .kern text:not(#tijd):not(.vast) { display: none; } }
   </style>
   <link rel="stylesheet" href="telefoon.css" media="(max-width: 699px)">
@@ -335,10 +381,31 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
     </div>
   </main>
   <main id="health" hidden>
-    <section class="paneel" aria-labelledby="t-advies"><div class="titel"><h2 id="t-advies">MIMIR, je advies voor vandaag</h2></div><p id="m-oordeel"></p><div class="briefing" id="m-briefing">Cijfers laden…</div><p class="mono">Vaste regels op je Garmin-cijfers, geen medisch advies. Bij pijn, een blessure of klachten: ga naar je huisarts of fysio.</p></section>
-    <section class="paneel" aria-labelledby="t-ringen"><div class="titel"><h2 id="t-ringen">Je cijfers</h2><span class="stand">Garmin</span></div><ul id="m-ringen"></ul></section>
-    <section class="paneel breed" aria-labelledby="t-schema"><div class="titel"><h2 id="t-schema">Upper/lower-schema</h2><span class="stand" id="s-naam"></span></div><div class="filters" id="s-dagen"></div><ol id="s-oefeningen"></ol><details id="s-regels" hidden><summary>Zo gebruik je het schema</summary><ul></ul></details></section>
-    <section class="paneel breed" aria-labelledby="t-overleg"><div class="titel"><h2 id="t-overleg">Overleg met MIMIR</h2><span class="stand">via Claude</span></div>
+    <section class="paneel" id="h-advies" aria-labelledby="t-advies"><div class="titel"><h2 id="t-advies">MIMIR, advies voor vandaag</h2></div><p id="m-oordeel"></p><div class="briefing" id="m-briefing">Cijfers laden…</div><p class="mono">Vaste regels op je Garmin-cijfers, geen medisch advies. Bij pijn, een blessure of klachten: ga naar je huisarts of fysio.</p></section>
+    <section class="paneel" id="h-energie" aria-labelledby="t-energie" data-cijfers hidden><div class="titel"><h2 id="t-energie">Energie en herstel</h2><span class="stand" id="m-wanneer"></span></div>
+      <div id="m-energie">
+        <div class="reactor" id="m-accu"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="streep" cx="100" cy="100" r="95" stroke-width="7" stroke-dasharray="1.500 6"/><circle cx="100" cy="100" r="80" stroke-width="11"/><circle class="boog" cx="100" cy="100" r="80" stroke-width="11" pathLength="100"/><circle class="streep" cx="100" cy="100" r="66" stroke-dasharray="60 20"/></svg><b></b><span>Body Battery</span></div>
+        <dl class="cijfers" id="m-nu"></dl>
+      </div>
+    </section>
+    <section class="paneel" id="h-nacht" aria-labelledby="t-nacht" data-cijfers hidden><div class="titel"><h2 id="t-nacht">Laatste nacht</h2><span class="stand" id="m-score"></span></div><div id="m-nacht"></div></section>
+    <section class="paneel ruim" id="h-workout" aria-labelledby="t-workout" data-cijfers hidden><div class="titel"><h2 id="t-workout">Vorige workout</h2><span class="stand" id="w-wanneer"></span></div>
+      <div class="filters" id="w-keuze"></div>
+      <dl class="cijfers" id="w-kop"></dl>
+      <p id="w-hulp" hidden>Je horloge raadde hier zelf de oefeningen. Zet ze goed in Garmin Connect, dan staan ze hier na de volgende ophaalbeurt ook goed.</p>
+      <ul id="w-oefeningen"></ul>
+      <details id="w-alle"><summary></summary><ol></ol></details>
+    </section>
+    <div class="kolom" data-cijfers hidden>
+      <section class="paneel" id="h-zones" aria-labelledby="t-zones"><div class="titel"><h2 id="t-zones">Hartslag in deze workout</h2></div><ul id="w-zones"></ul></section>
+      <section class="paneel" id="h-progressie" aria-labelledby="t-progressie"><div class="titel"><h2 id="t-progressie">Hoogste gewicht per training</h2></div><select id="p-oefening" aria-label="Oefening"></select><div id="p-grafiek"></div></section>
+    </div>
+    <section class="paneel breed" aria-labelledby="t-trends" data-cijfers hidden><div class="titel"><h2 id="t-trends">Je cijfers over tijd</h2></div><div class="filters" id="m-periode"></div><ul id="m-trends"></ul>
+      <details><summary>Alle dagen als tabel</summary><div class="rol" tabindex="0" role="region" aria-labelledby="t-trends"><table id="m-tabel"></table></div></details>
+    </section>
+    <section class="paneel ruim" aria-labelledby="t-schema"><div class="titel"><h2 id="t-schema">Jouw upper en lower</h2></div><div class="filters" id="s-dagen"></div><ol id="s-oefeningen"></ol></section>
+    <div class="kolom">
+    <section class="paneel" aria-labelledby="t-overleg"><div class="titel"><h2 id="t-overleg">Overleg met MIMIR</h2><span class="stand">via Claude</span></div>
       <form id="overleg">
         <label for="vraag">Je vraag</label>
         <textarea id="vraag" rows="3" maxlength="1000" placeholder="Bijvoorbeeld: ik heb morgen tennis, wat train ik vandaag?" required></textarea>
@@ -355,7 +422,8 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
         <button class="knop">Bewaar</button>
       </form>
     </section>
-    <section class="paneel" id="m-week" aria-labelledby="t-week" hidden><div class="titel"><h2 id="t-week">Laatste 7 metingen</h2></div><div class="filters" id="m-reeksen"></div><ul id="m-staven"></ul><p class="mono" id="m-uitleg"></p></section>
+    <section class="paneel" id="h-recent" data-cijfers hidden aria-labelledby="t-recent"><div class="titel"><h2 id="t-recent">Laatste activiteiten</h2></div><ul id="m-recent"></ul></section>
+    </div>
   </main>
   <nav class="balk" aria-label="Menu onderaan">
     <a href="#nieuws"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7 9h10M7 12h5M7 15h5M15 12h2v3h-2z"/></svg>Nieuws</a>
@@ -655,6 +723,7 @@ async function laadWeer() {
   <script src="mimir.js"></script>
   <script>
 vind("overleg").onsubmit = overleg;
+vind("p-oefening").onchange = toonProgressie;
 klok(); setInterval(klok, 1000);
 laad(); setInterval(laad, 600000);
 laadSlaap(); setInterval(laadSlaap, 600000);
