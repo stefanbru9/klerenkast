@@ -65,8 +65,13 @@ h2 { font-size: 16px; color: color-mix(in srgb, var(--a) 65%, var(--tekst)); }
 #w-keuze { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
 #w-keuze button { flex: none; }
 #health summary { line-height: 44px; }
-#p-oefening { min-height: 46px; border-radius: 10px; font-size: 16px; }
-:is(#w-oefeningen, #m-trends) > li { border-radius: 12px; }
+#r-oordeel { grid-template-columns: 1fr; gap: 8px; }
+#r-dagen { grid-template-columns: 1fr; }
+#r-dagen > li { display: grid; grid-template-columns: 84px 1fr; gap: 0 12px; border-radius: 12px; }
+#r-dagen .staaf { grid-row: 2; grid-column: 1 / -1; order: 1; height: 8px; margin: 6px 0 0; border: 0; background: var(--vlak); }
+#r-dagen .staaf i { width: var(--deel); max-width: none; height: 100%; border-radius: 0 4px 4px 0; }
+#r-dagen :is(.sport, small:has(.merkje)) { grid-column: 1 / -1; }
+:is(#w-oefeningen, .kaarten) > li { border-radius: 12px; }
 #m-log li { grid-template-columns: 1fr auto; gap: 0 10px; padding: 8px 4px; }
 #m-log p { grid-column: 1; } #m-log span { grid-column: 1; } #m-log button { grid-area: 1 / 2 / 3; }
 #oefening { grid-template-columns: 1fr; }

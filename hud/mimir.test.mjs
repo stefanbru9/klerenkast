@@ -56,3 +56,30 @@ test("aan de beurt en vorige keer: niet-herkende trainingen tellen niet mee bij 
   assert.equal(vm.runInContext('vorigeKeer(["SQUAT"], metingen.kracht[1])', pagina), undefined);
   assert.equal(vm.runInContext('schemaDag({ oefeningen: [{ oefening: "PLANK" }] })', pagina), -1);
 });
+const proef = (code) => vm.runInContext(code, pagina);
+test("record: pas vanaf de derde keer, en alleen zwaarder dan alles ervoor", () => {
+  proef(`schema = null; metingen = { kracht: [70, 60, 70, 65, 50].map((kilo, i) => ({ datum: "2026-12-0" + (9 - i), oefeningen: [{ oefening: "ROW", kilo, sets: 1, volume: kilo }] })) };`);
+  assert.deepEqual(Array.from(proef(`voortgang().Row`), ({ waarde, record }) => [waarde, record]), [[50, false], [65, false], [70, true], [60, false], [70, false]]);
+});
+test("samenhang: volgorde telt, een uitschieter niet, en zonder verschil geen verband", () => {
+  assert.equal(proef("samenhang([{ x: 1, y: 2 }, { x: 2, y: 3 }, { x: 3, y: 900 }])"), 1);
+  assert.equal(proef("samenhang([{ x: 1, y: 9 }, { x: 2, y: 8 }, { x: 3, y: 1 }])"), -1);
+  assert.equal(proef("samenhang([{ x: 1, y: 5 }, { x: 2, y: 5 }])"), 0);
+});
+test("sessie: vergelijkt per set met je vorige keren", () => {
+  const training = (datum, factor) => `{ datum: "${datum}", oefeningen: ["ROW", "SQUAT", "CURL"].map((oefening) => ({ oefening, kilo: 50, sets: 2, volume: ${factor} * 1000 })) }`;
+  proef(`metingen = { kracht: [${training("2026-12-05", 1.1)}, ${training("2026-12-03", 1)}, ${training("2026-12-01", 1)}] };`);
+  assert.deepEqual(Array.from(proef("sessies()"), ({ score }) => score && Math.round(score)), [null, null, 110]);
+});
+test("weekrapport: korte nachten, wisselende bedtijd, overgeslagen dag en te lange reeks", () => {
+  const start = (dag, uur) => new Date(2026, 11, dag, uur).getTime();
+  Object.assign(pagina, { nachten: [[21, 23, 8], [22, 23, 8], [23, 28, 5], [24, 23, 8]].map(([dag, uur, uren]) => ({ datum: "2026-12-" + dag, slaap: uren * 3600, start: start(dag - 1, uur) })) });
+  proef(`schema = { dagen: [{ naam: "Upper", oefeningen: [{ naam: "Roeien", garmin: ["ROW"] }] }, { naam: "Lower", oefeningen: [{ naam: "Squat", garmin: ["SQUAT"] }] }] };
+    metingen = { slaap: nachten, dagen: [], gisteren: null, hrv: null, kracht: [24, 23, 22, 21].map((dag) => ({ datum: "2026-12-" + dag, oefeningen: [{ oefening: "ROW", kilo: 50, sets: 1, volume: 500 }] })) };`);
+  const { goed, beter, klaar } = proef('weekrapport("2026-12-21", "2026-12-29")');
+  assert.equal(klaar, true);
+  for (const stuk of [/1 nacht onder de 6 uur/, /tussen 23:00 en 04:00/, /sloeg lower over/, /4 dagen achter elkaar/]) assert.ok(beter.some((tekst) => stuk.test(tekst)), String(stuk));
+  assert.ok(goed.some((tekst) => /4 krachttrainingen/.test(tekst)));
+  assert.equal(proef('maandagVan("2026-12-27")'), "2026-12-21");
+  assert.equal(proef('weekrapport("2026-12-28", "2026-12-29")').beter.length, 0);
+});

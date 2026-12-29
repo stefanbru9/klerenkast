@@ -76,8 +76,7 @@ function grafiek(punten, schrijf, { staaf, band } = {}) {
   if (band) beeld.append(teken("rect", { class: "band", x: 0, width: 100, y: y(band[1]), height: y(band[0]) - y(band[1]) }));
   if (staaf) beeld.append(...punten.map((punt) => teken("rect", { x: x(punt) - 35 / dagen, width: 70 / dagen, y: y(punt.waarde), height: 100 - y(punt.waarde) })));
   else beeld.append(teken("polyline", { points: punten.map((punt) => `${x(punt)},${y(punt.waarde)}`).join(" ") }));
-  const gemiddeld = waarden.reduce((som, waarde) => som + waarde, 0) / waarden.length;
-  const samen = punten.length > 1 ? `gem. ${schrijf(gemiddeld)}, laagste ${schrijf(Math.min(...waarden))}, hoogste ${schrijf(Math.max(...waarden))}` : "één meting";
+  const samen = punten.length > 1 ? `gem. ${schrijf(gemiddeld(waarden))}, laagste ${schrijf(Math.min(...waarden))}, hoogste ${schrijf(Math.max(...waarden))}` : "één meting";
   const vlak = maak("div", { className: "grafiek" }, beeld, stip), voet = maak("p", { className: "mono", textContent: samen });
   const zet = (punt) => { stip.style.left = x(punt) + "%"; stip.style.top = y(punt.waarde) + "%"; };
   zet(punten.at(-1));
@@ -164,9 +163,10 @@ function toonWorkout() {
     ["Effect", training.anaeroob != null && cijfer(training.anaeroob), training.aeroob != null && `kracht (anaeroob), conditie ${cijfer(training.aeroob)}, max. 5`],
     ["Body Battery", training.batterij != null && String(training.batterij), "verbruik door deze workout"]));
   vind("w-hulp").hidden = herkend(training);
+  const records = herkend(training) ? recordsTussen(training.datum, training.datum) : [];
   vind("w-oefeningen").replaceChildren(...oefeningen.map((een) => {
     const vorige = herkend(training) && vorigeKeer(schema?.dagen.flatMap((een) => een.oefeningen).find(({ garmin }) => garmin.includes(een.oefening))?.garmin ?? [een.oefening], training);
-    return maak("li", {}, maak("h3", { textContent: naamVan(een.oefening) }),
+    return maak("li", {}, maak("h3", { textContent: naamVan(een.oefening) }, ...records.some(({ naam }) => naam === naamVan(een.oefening)) ? [maak("span", { className: "merkje", textContent: "Record" })] : []),
       een.reeksen ? maak("ol", {}, ...een.reeksen.map((set, i) => maak("li", {}, maak("small", { textContent: i + 1 }), set.kilo ? `${set.keer} × ${kilo(set.kilo)}` : `${set.keer} ×`, deelBalk(set.kilo / een.kilo)))) : maak("p", { textContent: setsVan(een) + (alle ? "." : ". Geen losse sets gevonden.") }),
       ...vorige ? [maak("p", { className: "mono", textContent: `vorige keer, ${kortDag(vorige.datum)}: ${vorige.tekst}` })] : []);
   }));
@@ -180,26 +180,197 @@ function toonWorkout() {
   vind("w-zones").replaceChildren(...(zones ?? []).map((seconden, i) => maak("li", {}, maak("span", { textContent: `Zone ${i + 1}, ${["heel licht", "licht", "matig", "zwaar", "maximaal"][i]}` }), maak("b", { textContent: `${Math.round(seconden / 60)} min` }), deelBalk(seconden / totaal))));
 }
 
-function toonProgressie() {
+const middelste = (lijst) => { const rij = [...lijst].sort((a, b) => a - b), half = rij.length >> 1; return rij.length % 2 ? rij[half] : (rij[half - 1] + rij[half]) / 2; };
+const gemiddeld = (lijst) => lijst.reduce((som, waarde) => som + waarde, 0) / lijst.length;
+const oudEerst = () => (metingen?.kracht ?? []).filter(herkend).toReversed();
+
+// Per oefening het hoogste gewicht van elke training, en of dat een record was. De eerste twee keer telt niet: dan is er nog niets te verslaan.
+function voortgang() {
   const perNaam = {};
-  for (const training of (metingen?.kracht ?? []).filter(herkend).toReversed()) {
+  for (const training of oudEerst()) {
     const top = {};
     for (const { oefening, kilo: gewicht } of training.oefeningen) if (gewicht) top[naamVan(oefening)] = Math.max(top[naamVan(oefening)] ?? 0, gewicht);
-    for (const naam in top) (perNaam[naam] ??= []).push({ datum: training.datum, waarde: top[naam] });
+    for (const naam in top) {
+      const eerder = perNaam[naam] ??= [];
+      eerder.push({ datum: training.datum, waarde: top[naam], record: eerder.length >= 2 && eerder.every(({ waarde }) => waarde < top[naam]) });
+    }
   }
-  const eigen = schema?.dagen.flatMap(({ oefeningen }) => oefeningen.map(({ naam }) => naam)) ?? []; // je schema eerst, dan de rest
-  const namen = [...new Set([...eigen, ...Object.keys(perNaam)])].filter((naam) => perNaam[naam]?.length > 1), keuze = vind("p-oefening"), gekozen = namen.includes(keuze.value) ? keuze.value : namen[0];
-  vind("h-progressie").hidden = !namen.length;
-  if (!namen.length) return;
-  keuze.replaceChildren(...namen.map((naam) => maak("option", { textContent: naam, value: naam })));
-  keuze.value = gekozen;
-  vind("p-grafiek").replaceChildren(grafiek(perNaam[gekozen], kilo));
+  return perNaam;
+}
+const recordsTussen = (van, tot) => Object.entries(voortgang()).flatMap(([naam, punten]) => punten.filter(({ datum, record }) => record && datum >= van && datum <= tot).map((punt) => ({ naam, ...punt })));
+
+// Hoe een sessie ging: het gewicht per set van elke oefening, vergeleken met je vorige 4 keer. De middelste oefening telt, zodat één uitschieter niets zegt.
+function sessies() {
+  const eerder = {};
+  return oudEerst().map((training) => {
+    const delen = [];
+    for (const { oefening, sets, volume } of training.oefeningen) {
+      if (!volume || !sets) continue;
+      const vorige = eerder[naamVan(oefening)] ??= [];
+      if (vorige.length >= 2) delen.push(volume / sets / middelste(vorige.slice(-4)));
+      vorige.push(volume / sets);
+    }
+    return { datum: training.datum, start: training.start, score: delen.length >= 3 ? middelste(delen) * 100 : null };
+  });
+}
+
+let groepNu = null;
+function toonProgressie() {
+  const perNaam = voortgang(), eigen = (schema?.dagen ?? []).map((dag) => [dag.naam, dag.oefeningen.map(({ naam }) => naam)]), bekend = eigen.flatMap(([, namen]) => namen);
+  const groepen = [...eigen, ["Overig", Object.keys(perNaam).filter((naam) => !bekend.includes(naam))]].map(([naam, namen]) => [naam, namen.filter((een) => perNaam[een]?.length > 1)]).filter(([, namen]) => namen.length);
+  vind("h-voortgang").hidden = !groepen.length;
+  if (!groepen.length) return;
+  const laatste = metingen.kracht[0] ? schemaDag(metingen.kracht[0]) : 0, nu = groepen[groepNu ?? Math.max(0, laatste)] ? groepNu ?? Math.max(0, laatste) : 0;
+  knoppen("p-groepen", groepen.map(([naam]) => naam), nu, (i) => { groepNu = i; toonProgressie(); });
+  const nieuw = recordsTussen(terug(6), terug(0)).length;
+  vind("p-stand").textContent = nieuw ? `${nieuw} ${nieuw === 1 ? "record" : "records"} in 7 dagen` : "";
+  vind("p-oefeningen").replaceChildren(...groepen[nu][1].map((naam) => {
+    const punten = perNaam[naam], verschil = punten.at(-1).waarde - punten[0].waarde, beste = punten.findLast(({ record }) => record);
+    return maak("li", {}, maak("h3", { textContent: naam }, maak("b", { textContent: kilo(punten.at(-1).waarde), title: kortDag(punten.at(-1).datum) })), grafiek(punten, kilo),
+      maak("p", { className: "mono", textContent: `${verschil > 0 ? "+" : ""}${cijfer(verschil)} kg sinds ${kortDag(punten[0].datum)}, ${punten.length} trainingen` }),
+      ...beste ? [maak("p", { className: "mono" }, ...beste.datum >= terug(6) ? [maak("span", { className: "merkje", textContent: "Nieuw" }), " "] : [], `Record: ${kilo(beste.waarde)} op ${kortDag(beste.datum)}`)] : []);
+  }));
+}
+
+// ---------- Weekrapport ----------
+const dagErbij = (datum, dagen) => new Date(Date.parse(datum + "T12:00Z") + dagen * 86400000).toISOString().slice(0, 10);
+const maandagVan = (datum) => dagErbij(datum, -(new Date(datum + "T12:00Z").getUTCDay() + 6) % 7);
+// Bedtijd als getal: na middernacht telt door, dus 01:30 is 25,5.
+const bedtijd = ({ start }) => { const tijd = new Date(start), uur = tijd.getHours() + tijd.getMinutes() / 60; return uur < 12 ? uur + 24 : uur; };
+const alsTijd = (uur) => { const minuten = Math.round(uur * 60) % 1440; return `${String(Math.floor(minuten / 60)).padStart(2, "0")}:${String(minuten % 60).padStart(2, "0")}`; };
+
+// Wat goed ging en wat beter moet in de week vanaf deze maandag. Vaste regels, het belangrijkste eerst.
+function weekrapport(maandag, vandaag) {
+  const zondag = dagErbij(maandag, 6), klaar = zondag < vandaag, goed = [], beter = [];
+  const inWeek = (lijst, begin = maandag) => (lijst ?? []).filter(({ datum }) => datum >= begin && datum <= dagErbij(begin, 6));
+  const vorige = dagErbij(maandag, -7), nachten = inWeek(metingen.slaap), dagen = inWeek(metingen.dagen), kracht = inWeek(metingen.kracht), { gisteren, hrv } = metingen;
+  const van = (lijst, veld) => lijst.map((een) => een[veld]).filter((waarde) => waarde != null);
+  if (nachten.length) {
+    const slaap = gemiddeld(van(nachten, "slaap")), toen = van(inWeek(metingen.slaap, vorige), "slaap"), verschil = toen.length >= 3 ? slaap - gemiddeld(toen) : 0;
+    const erbij = Math.abs(verschil) >= 900 ? `, ${duur(Math.abs(verschil))} ${verschil > 0 ? "meer" : "minder"} dan de week ervoor` : "";
+    (slaap >= 25200 ? goed : beter).push(`Je sliep gemiddeld ${duur(slaap)}${erbij}.${slaap >= 25200 ? "" : " Dat is te weinig: mik op minstens 7 uur."}`);
+    const kort = nachten.filter((nacht) => nacht.slaap < 21600);
+    if (kort.length) beter.push(`${kort.length} ${kort.length === 1 ? "nacht" : "nachten"} onder de 6 uur (${kort.map((nacht) => `${kortDag(nacht.datum)}: ${duur(nacht.slaap)}`).reverse().join(", ")}). Daar herstel je niet van.`);
+    const naarBed = nachten.filter(({ start }) => start).map(bedtijd);
+    if (naarBed.length >= 3) {
+      const vroeg = Math.min(...naarBed), laat = Math.max(...naarBed);
+      if (laat - vroeg > 2.5) beter.push(`Je viel in slaap tussen ${alsTijd(vroeg)} en ${alsTijd(laat)}. Kies een vaste bedtijd.`);
+      else if (laat - vroeg <= 1.5) goed.push(`Vaste bedtijd: tussen ${alsTijd(vroeg)} en ${alsTijd(laat)}.`);
+    }
+  }
+  const datums = [...new Set(van(kracht, "datum"))].sort();
+  if (kracht.length >= 3) goed.push(`${kracht.length} krachttrainingen gedaan.`);
+  else if (klaar) beter.push(kracht.length ? `Maar ${kracht.length} ${kracht.length === 1 ? "krachttraining" : "krachttrainingen"}. Plan er volgende week minstens 3.` : "Geen krachttraining gedaan.");
+  if (klaar && kracht.length >= 2) for (const [i, { naam }] of (schema?.dagen ?? []).entries()) if (!kracht.some((training) => schemaDag(training) === i)) beter.push(`Je sloeg ${naam.toLowerCase()} over. Train beide elke week.`);
+  const reeks = datums.reduce((lopend, datum) => { lopend.nu = datums.includes(dagErbij(datum, -1)) ? lopend.nu + 1 : 1; lopend.meest = Math.max(lopend.meest, lopend.nu); return lopend; }, { nu: 0, meest: 0 }).meest;
+  if (reeks >= 4) beter.push(`${reeks} dagen achter elkaar krachttraining. Plan een rustdag, dan word je sterker van wat je doet.`);
+  for (const { naam, waarde, datum } of recordsTussen(maandag, zondag).filter((een, i, alle) => alle[i + 1]?.naam !== een.naam)) goed.push(`Record op ${naam.toLowerCase()}: ${kilo(waarde)} (${kortDag(datum)}).`);
+  const scores = van(inWeek(sessies()), "score");
+  if (scores.length) {
+    const sessie = Math.round(gemiddeld(scores));
+    if (sessie >= 103) goed.push(`Je sessies waren ${sessie - 100}% zwaarder dan je vorige keren.`);
+    else if (sessie <= 95) beter.push(`Je sessies waren ${100 - sessie}% lichter dan je vorige keren. Kijk naar je slaap en eten.`);
+  }
+  const minuten = van(dagen, "minuten"), doel = gisteren?.weekdoel;
+  if (minuten.length && doel) {
+    const samen = minuten.reduce((som, waarde) => som + waarde, 0);
+    if (samen >= doel) goed.push(`Weekdoel gehaald: ${heel(samen)} van ${doel} intensieve minuten.`);
+    else if (klaar) beter.push(`${heel(samen)} van ${doel} intensieve minuten. Tennis of hardlopen telt hiervoor het snelst.`);
+  }
+  const stappen = van(dagen, "stappen");
+  if (stappen.length >= 3) {
+    const samen = gemiddeld(stappen), stapdoel = gisteren?.doel || STAPDOEL;
+    if (samen >= stapdoel) goed.push(`Gemiddeld ${heel(samen)} stappen per dag.`);
+    else if (samen < stapdoel * .6) beter.push(`Maar ${heel(samen)} stappen per dag. Loop elke dag een blok extra.`);
+  }
+  const hrvs = van(dagen, "hrv");
+  if (hrvs.length >= 3 && hrv?.laag) (gemiddeld(hrvs) >= hrv.laag ? goed : beter).push(gemiddeld(hrvs) >= hrv.laag ? `HRV gemiddeld ${heel(gemiddeld(hrvs))} ms: je lichaam herstelt goed.` : `HRV gemiddeld ${heel(gemiddeld(hrvs))} ms, onder normaal voor jou. Neem meer rust.`);
+  return { goed, beter, klaar };
+}
+
+let weekNu = null;
+function toonWeek() {
+  const vandaag = terug(0), deze = maandagVan(vandaag), vroegste = metingen.slaap.at(-1)?.datum ?? vandaag;
+  const weken = [0, 1, 2, 3].map((i) => dagErbij(deze, -7 * i)).filter((maandag, i) => !i || dagErbij(maandag, 6) >= vroegste);
+  // Aan het begin van de week is er nog weinig te melden: laat dan de vorige week zien.
+  const nu = weekNu ?? (dagErbij(deze, 3) > vandaag && weken[1] ? 1 : 0), maandag = weken[nu], { goed, beter, klaar } = weekrapport(maandag, vandaag);
+  knoppen("r-weken", weken.map((datum, i) => ["Deze week", "Vorige week"][i] ?? `Week van ${datumDeel(new Date(datum + "T12:00"), { day: "numeric", month: "short" })}`), nu, (i) => { weekNu = i; toonWeek(); });
+  vind("r-stand").textContent = klaar ? "" : "week is nog bezig";
+  const scores = sessies(), records = recordsTussen(maandag, dagErbij(maandag, 6));
+  vind("r-dagen").replaceChildren(...[0, 1, 2, 3, 4, 5, 6].map((i) => dagErbij(maandag, i)).map((datum) => {
+    const nacht = metingen.slaap.find((een) => een.datum === datum), sessie = scores.filter((een) => een.datum === datum), balk = maak("div", { className: nacht?.slaap < 21600 ? "staaf kort" : "staaf" }, deelBalk(nacht?.slaap / 36000));
+    const sporten = (metingen.recent ?? metingen.kracht?.map((een) => ({ ...een, soort: "strength_training", duur: een.minuten * 60 })) ?? []).filter((een) => een.datum === datum).toReversed();
+    return maak("li", {}, maak("span", { textContent: datumDeel(new Date(datum + "T12:00"), { weekday: "short", day: "numeric" }) }), balk,
+      maak("div", {}, maak("b", { textContent: nacht ? duur(nacht.slaap) : "–" }), maak("small", { className: "mono", textContent: nacht ? `slaap${nacht.score == null ? "" : `, score ${nacht.score}`}` : datum > vandaag ? "" : "geen meting" })),
+      ...sporten.map(({ soort, naam, duur: tijd, start }) => {
+        const kracht = soort === "strength_training", score = kracht && sessie.find((een) => een.start === start)?.score;
+        return maak("div", { className: "sport" }, kracht ? naam ?? "Kracht" : SPORTEN[soort?.replace(/_v2$/, "")] ?? naam ?? "Activiteit", maak("small", { className: "mono", textContent: [tijd && duur(tijd), score && `sessie ${Math.round(score)}%`].filter(Boolean).join(", ") }));
+      }),
+      ...records.filter((een) => een.datum === datum).map(({ naam }) => maak("small", { className: "mono" }, maak("span", { className: "merkje", textContent: "Record" }), " " + naam)));
+  }));
+  const regels = (lijst, klasse, leeg) => lijst.length ? lijst.map((tekst, i) => maak("p", { className: klasse && !i ? "rust" : klasse, textContent: tekst })) : [maak("p", { className: klasse, textContent: leeg })];
+  vind("r-goed").replaceChildren(...regels(goed, "", "Nog niets om te vieren."));
+  vind("r-beter").replaceChildren(...regels(beter, "let", klaar ? "Niets. Volhouden." : "Nog niets opvallends."));
+}
+
+// ---------- Verbanden ----------
+// Rangcorrelatie (Spearman): gaat het één omhoog als het ander omhoog gaat? 1 = altijd, 0 = geen verband, -1 = precies andersom. Uitschieters tellen zo minder zwaar.
+function samenhang(punten) {
+  const rang = (veld) => { const rij = punten.map((punt) => punt[veld]).sort((a, b) => a - b); return punten.map((punt) => (rij.indexOf(punt[veld]) + rij.lastIndexOf(punt[veld])) / 2); };
+  const x = rang("x"), y = rang("y"), midden = (punten.length - 1) / 2, som = (tel) => x.reduce((totaal, _, i) => totaal + tel(x[i] - midden, y[i] - midden), 0);
+  return som((a, b) => a * b) / Math.sqrt(som((a) => a * a) * som((_, b) => b * b)) || 0;
+}
+// Puur toeval komt ongeveer 1 op de 100 keer boven deze grens. Streng, want er staan 6 verbanden naast elkaar.
+const DUIDELIJK = (aantal) => 2.6 / Math.sqrt(aantal), MINSTENS = 12;
+function verbanden() {
+  const nacht = Object.fromEntries(metingen.slaap.map((een) => [een.datum, een])), dag = Object.fromEntries(metingen.dagen.map((een) => [een.datum, een]));
+  const training = sessies(), procent = (waarde) => Math.round(waarde) + "%", vandaag = terug(0);
+  const uurVan = ({ start }) => start ? Number(start.slice(0, 2)) + Number(start.slice(3)) / 60 : null;
+  return [
+    ["Slaapduur en je sessie", training.map(({ datum, score }) => ({ datum, x: nacht[datum]?.slaap, y: score })), duur, procent, ["kort geslapen", "lang geslapen"], "sessie"],
+    ["Slaapscore en je sessie", training.map(({ datum, score }) => ({ datum, x: nacht[datum]?.score, y: score })), heel, procent, ["lage slaapscore", "hoge slaapscore"], "sessie"],
+    ["HRV en je sessie", training.map(({ datum, score }) => ({ datum, x: dag[datum]?.hrv, y: score })), (waarde) => heel(waarde) + " ms", procent, ["lage HRV", "hoge HRV"], "sessie"],
+    ["Bedtijd en je slaapscore", metingen.slaap.map((een) => ({ datum: een.datum, x: een.start ? bedtijd(een) : null, y: een.score })), alsTijd, heel, ["vroeg in slaap", "laat in slaap"], "slaapscore"],
+    // Vandaag is nog niet voorbij, dus die stress telt niet mee.
+    ["Slaapduur en stress overdag", metingen.dagen.filter(({ datum }) => datum < vandaag).map(({ datum, stress }) => ({ datum, x: nacht[datum]?.slaap, y: stress })), duur, heel, ["kort geslapen", "lang geslapen"], "stress"],
+    ["Hoe laat je traint en je slaap erna", oudEerst().map((een) => ({ datum: een.datum, x: uurVan(een), y: nacht[dagErbij(een.datum, 1)]?.score })), alsTijd, heel, ["vroeg getraind", "laat getraind"], "slaapscore"],
+  ].map(([naam, alle, schrijfX, schrijfY, groepen, wat]) => {
+    const punten = alle.filter(({ x, y }) => x != null && y != null), grens = punten.length ? middelste(punten.map(({ x }) => x)) : 0;
+    const laag = punten.filter(({ x }) => x < grens), hoog = punten.filter(({ x }) => x >= grens), sterkte = samenhang(punten), genoeg = punten.length >= MINSTENS && laag.length > 2;
+    const duidelijk = genoeg && Math.abs(sterkte) >= DUIDELIJK(punten.length);
+    const conclusie = !genoeg ? "Te weinig metingen voor een conclusie." : duidelijk ? `Duidelijk verband: ${groepen[1]} gaat bij jou samen met ${wat === "stress" ? (sterkte > 0 ? "meer" : "minder") : sterkte > 0 ? "een hogere" : "een lagere"} ${wat}.` : "Geen duidelijk verband in je cijfers tot nu toe.";
+    return { naam, punten, schrijfX, schrijfY, duidelijk, conclusie, vergelijk: genoeg ? groepen.map((groep, i) => `${groep} (${i ? "vanaf" : "tot"} ${schrijfX(grens)}): ${wat} ${schrijfY(gemiddeld([laag, hoog][i].map(({ y }) => y)))}`) : [] };
+  });
+}
+function puntenwolk({ punten, schrijfX, schrijfY }) {
+  const grenzen = (veld) => { const lijst = punten.map((punt) => punt[veld]); return [Math.min(...lijst), Math.max(...lijst)]; };
+  const [links, rechts] = grenzen("x"), [onder, boven] = grenzen("y"), voet = maak("p", { className: "mono assen" }), vlak = maak("div", { className: "grafiek" });
+  const plek = ({ x, y }) => [4 + (x - links) / (rechts - links || 1) * 92, 92 - (y - onder) / (boven - onder || 1) * 84];
+  const assen = () => voet.replaceChildren(maak("span", { textContent: schrijfX(links) }), maak("span", { textContent: `${punten.length} metingen` }), maak("span", { textContent: schrijfX(rechts) }));
+  const stippen = punten.map((punt) => { const stip = maak("i", { className: "punt" }), [x, y] = plek(punt); stip.style.left = x + "%"; stip.style.top = y + "%"; return stip; });
+  vlak.append(...stippen);
+  const uit = () => { stippen.forEach((stip) => stip.classList.add("punt")); assen(); };
+  vlak.onpointermove = vlak.onpointerdown = ({ clientX, clientY }) => {
+    const vak = vlak.getBoundingClientRect(), afstand = (punt) => { const [x, y] = plek(punt); return Math.hypot(x / 100 * vak.width - clientX + vak.left, y / 100 * vak.height - clientY + vak.top); };
+    const punt = punten.reduce((beste, een) => afstand(een) < afstand(beste) ? een : beste);
+    stippen.forEach((stip, i) => stip.classList.toggle("punt", punten[i] !== punt));
+    voet.textContent = `${kortDag(punt.datum)}: ${schrijfX(punt.x)}, ${schrijfY(punt.y)}`;
+  };
+  vlak.onpointerleave = uit;
+  uit();
+  return maak("div", {}, vlak, voet);
+}
+function toonVerbanden() {
+  const lijst = verbanden().filter(({ punten }) => punten.length > 2);
+  vind("h-verbanden").hidden = !lijst.length;
+  vind("v-lijst").replaceChildren(...lijst.map((een) => maak("li", {}, maak("h3", { textContent: een.naam }), maak("p", { textContent: een.conclusie }), puntenwolk(een),
+    ...een.vergelijk.map((tekst) => maak("p", { className: "mono", textContent: tekst })))));
 }
 
 function toonRecent() {
   const lijst = metingen?.recent ?? [];
   vind("h-recent").hidden = !lijst.length;
-  vind("m-recent").replaceChildren(...lijst.slice(0, 5).map(({ datum, soort, naam, duur: tijd, afstand, calorieen, hartslag }) => maak("li", {},
+  vind("m-recent").replaceChildren(...lijst.slice(0, 7).map(({ datum, soort, naam, duur: tijd, afstand, calorieen, hartslag }) => maak("li", {},
     maak("h3", { textContent: SPORTEN[soort?.replace(/_v2$/, "")] ?? naam ?? "Activiteit" }), maak("b", { textContent: tijd ? duur(tijd) : "" }),
     maak("small", { className: "mono", textContent: [kortDag(datum), afstand && cijfer(afstand / 1000) + " km", calorieen && heel(calorieen) + " kcal", hartslag && `hartslag ${heel(hartslag)}`].filter(Boolean).join(", ") }))));
 }
@@ -227,14 +398,19 @@ function toonMimir(gezondheid) {
     ["VO2max", vo2max && cijfer(vo2max.waarde), vo2max && `conditie, ${kortDag(vo2max.datum)}`]));
   toonNacht(nacht);
   const regels = advies(metingen, vandaag);
-  const regel = ({ ernst, tekst }) => maak("p", { className: ["", "let", "rust"][ernst], textContent: tekst });
-  vind("m-briefing").replaceChildren(...regels.map(regel));
-  const uitkomst = oordeel(metingen, vandaag);
-  Object.assign(vind("m-oordeel"), { className: ["", "let", "rust"][uitkomst.ernst], textContent: uitkomst.tekst });
-  vind("m-kort").replaceChildren(regel(uitkomst));
+  vind("m-briefing").replaceChildren(...regels.map(adviesRegel));
   toonTraining();
   toonRecent();
   toonTrends();
+}
+
+const adviesRegel = ({ ernst, tekst }) => maak("p", { className: ["", "let", "rust"][ernst], textContent: tekst });
+function toonKort() {
+  const vandaag = terug(0);
+  const uitkomst = oordeel(metingen, vandaag);
+  Object.assign(vind("m-oordeel"), { className: ["", "let", "rust"][uitkomst.ernst], textContent: uitkomst.tekst });
+  const records = recordsTussen(terug(2), vandaag);
+  vind("m-kort").replaceChildren(adviesRegel(uitkomst), ...records.length ? [adviesRegel({ ernst: 0, tekst: `Nieuw record: ${records.map(({ naam, waarde }) => `${naam.toLowerCase()} ${kilo(waarde)}`).join(", ")}` })] : []);
 }
 
 function toonNacht(nacht) {
@@ -296,8 +472,8 @@ function toonSchema() {
       maak("span", { textContent: vorige?.tekst ?? "" }, maak("small", { className: "mono", textContent: vorige ? kortDag(vorige.datum) : "Niet in je laatste trainingen." })));
   }));
 }
-// Deze drie gebruiken de cijfers én de namen uit het schema.
-function toonTraining() { toonWorkout(); toonProgressie(); toonSchema(); }
+// Deze gebruiken de cijfers én de namen uit het schema.
+function toonTraining() { toonWorkout(); toonWeek(); toonProgressie(); toonVerbanden(); toonSchema(); toonKort(); }
 async function laadSchema() {
   try { schema = lees(SLEUTEL) ? await haalPrive("schema.json") : null; } catch (fout) { console.error(fout); }
   if (metingen) toonTraining(); else toonSchema();
@@ -316,6 +492,11 @@ function overlegTekst(vraag) {
     if (dagen.length) delen.push("Per dag:\n" + dagen.map((dag) => `- ${kortDag(dag.datum)}: ` + [dag.rustpols && `rusthartslag ${dag.rustpols}`, dag.batterij && `hoogste Body Battery ${dag.batterij}`, dag.hrv && `HRV ${dag.hrv}`, dag.stress && `stress ${dag.stress}`, dag.stappen != null && `${dag.stappen} stappen`].filter(Boolean).join(", ")).join("\n"));
     if (activiteiten?.length && gisteren) delen.push(`Activiteiten op ${kortDag(gisteren.datum)}: ` + activiteiten.map(({ soort, naam, duur: tijd }) => `${SPORTEN[soort?.replace(/_v2$/, "")] ?? naam ?? "activiteit"}${tijd ? ` (${duur(tijd)})` : ""}`).join(", "));
     if (kracht?.length) delen.push("Laatste krachttrainingen (herhalingen × kg per set):\n" + kracht.slice(0, 8).map((een) => `- ${kortDag(een.datum)}, ${een.naam ?? "training"}, ${een.minuten} min: ` + een.oefeningen.map((oefening) => `${naamVan(oefening.oefening)} ${setsVan(oefening)}`).join("; ")).join("\n"));
+  }
+  if (metingen?.kracht) {
+    const { goed, beter } = weekrapport(dagErbij(maandagVan(vandaag), -7), vandaag);
+    delen.push("Weekrapport van vorige week:\n" + [...goed.map((tekst) => "- goed: " + tekst), ...beter.map((tekst) => "- moet beter: " + tekst)].join("\n"));
+    delen.push("Verbanden in mijn cijfers (geen bewezen oorzaak):\n" + verbanden().map(({ naam, punten, conclusie, vergelijk }) => `- ${naam}, ${punten.length} metingen: ${[conclusie, ...vergelijk].join(" ")}`).join("\n"));
   }
   if (schema) delen.push(`Mijn eigen schema. Pas het niet aan, tenzij ik erom vraag:\n` + schema.dagen.map((dag) => `- ${dag.naam}: ` + dag.oefeningen.map((een) => `${een.naam} ${een.sets} sets`).join("; ")).join("\n"));
   return [...delen, "Mijn vraag: " + vraag].join("\n\n");
