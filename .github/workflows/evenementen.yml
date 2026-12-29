@@ -1,0 +1,27 @@
+name: Evenementen ophalen
+on:
+  schedule:
+    - cron: "23 4,14 * * *"
+  push:
+    branches: [main]
+    paths: [hud/evenementen.mjs, .github/workflows/evenementen.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: evenementen
+jobs:
+  evenementen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Net als het nieuws: een eigen branch met steeds één commit, zodat main schoon blijft.
+      - env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone --quiet --depth 1 "https://github.com/$GITHUB_REPOSITORY" code
+          mkdir uit && node code/hud/evenementen.mjs uit/evenementen.json
+          cd uit
+          git init --quiet -b evenementen
+          git add evenementen.json
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit --quiet -m "Evenementen van $(date -u +%FT%RZ)"
+          git push --quiet --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" evenementen
