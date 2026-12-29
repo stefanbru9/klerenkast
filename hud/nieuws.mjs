@@ -23,7 +23,7 @@ const FEEDS = {
     NBA: [cbs("nba")], NFL: [cbs("nfl")], NHL: [cbs("nhl")], MLB: [cbs("mlb")],
   },
 };
-const TEKENS = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+const TEKENS = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", eacute: "é", euml: "ë", egrave: "è", iuml: "ï", ouml: "ö", uuml: "ü", euro: "€", hellip: "…", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", ndash: "–", mdash: "—" };
 
 const ontcijfer = (tekst) => tekst.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (heel, tien, zestien, naam) =>
   naam ? TEKENS[naam] ?? heel : String.fromCodePoint(tien ? +tien : parseInt(zestien, 16)));
@@ -34,9 +34,21 @@ const veld = (stuk, naam) => {
   return (cdata ? cdata[1] : ontcijfer(ruw)).replace(/\s+/g, " ").trim();
 };
 
+// De inleiding zonder opmaak, afgekapt op een heel woord.
+const inleiding = (stuk) => {
+  const heel = ontcijfer(veld(stuk, "description").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+  return heel.length > 180 ? heel.slice(0, 180).replace(/\s+\S*$/, "") + "…" : heel;
+};
+
+const foto = (stuk) => {
+  const tag = stuk.match(/<(?:enclosure|media:content|media:thumbnail)\b[^>]*>/g)?.find((een) => !/type="(audio|video)/.test(een)) ?? "";
+  const adres = ontcijfer((tag.match(/\burl="([^"]+)"/) ?? veld(stuk, "description").match(/<img[^>]*\bsrc="([^"]+)"/))?.[1] ?? "");
+  return adres.startsWith("https://") ? adres : null;
+};
+
 export function leesFeed(xml, soort, bron) {
   return [...xml.matchAll(/<item[ >][\s\S]*?<\/item>/g)]
-    .map(([stuk]) => ({ soort, bron, kop: veld(stuk, "title"), link: veld(stuk, "link"), tijd: Date.parse(veld(stuk, "pubDate")) }))
+    .map(([stuk]) => ({ soort, bron, kop: veld(stuk, "title"), link: veld(stuk, "link"), tijd: Date.parse(veld(stuk, "pubDate")), tekst: inleiding(stuk), foto: foto(stuk) }))
     // Vaste rubrieken zoals "Wekdienst 28/12: ..." zijn programma-aankondigingen en "- ADV" is reclame.
     .filter(({ kop, link, tijd }) => kop && link.startsWith("https://") && tijd && !/^(Wekdienst )?\d+\/\d+\b|- ADV$/.test(kop));
 }

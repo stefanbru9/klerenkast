@@ -16,3 +16,12 @@ test("mengt bronnen om en om en houdt van hetzelfde bericht er één over", () =
   const uit = meng([maak("A", "Hackers stelen paspoortnummers van hotelgasten", "Tweede bericht over fietsen", "Derde bericht over treinen"), maak("B", "Paspoortnummers hotelgasten gestolen door hackers", "Brand in centrum Breda")]);
   assert.deepEqual(uit.map(({ bron, kop }) => bron + " " + kop.split(" ")[0]), ["A Hackers", "A Tweede", "B Brand", "A Derde"]);
 });
+
+test("leest de inleiding zonder opmaak en een veilige foto", () => {
+  const feed = (extra) => leesFeed(`<item><title>Kop</title><link>https://x.nl/1</link><pubDate>Mon, 28 Dec 2026 02:29:24 EST</pubDate>${extra}</item>`, "S")[0];
+  const met = feed(`<description><![CDATA[<p>Caf&eacute;s &amp; <b>bars</b></p>]]></description><enclosure type="audio/mpeg" url="https://x.nl/a.mp3"/><media:content url="https://x.nl/f.jpg?a=1&amp;b=2" />`);
+  assert.deepEqual([met.tekst, met.foto], ["Cafés & bars", "https://x.nl/f.jpg?a=1&b=2"]);
+  assert.equal(feed(`<description>&lt;img src="https://x.nl/g.jpg"&gt; Tekst</description>`).foto, "https://x.nl/g.jpg");
+  assert.deepEqual([feed(`<enclosure url="http://x.nl/f.jpg"/>`).foto, feed("").tekst], [null, ""]);
+  assert.match(feed(`<description>${"woord ".repeat(60)}</description>`).tekst, /woord…$/);
+});
