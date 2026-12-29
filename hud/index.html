@@ -134,6 +134,29 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #agenda small { display: block; color: var(--zacht); font-size: 13px; }
 #agendahulp a { color: var(--a); text-decoration: underline; }
 
+/* ---------- Tabs Nieuws en Sport ---------- */
+#krant { display: flex; flex-direction: column; width: 100%; max-width: 1680px; margin: 0 auto; }
+.krantkop { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.krantkop h2 { font-size: 26px; }
+.krantkop .filters { flex: 1; gap: 6px; margin: 0; }
+.filters a { display: flex; align-items: center; min-height: 34px; padding: 0 12px; background: var(--dof); color: var(--zacht); font: 500 13px var(--mono); }
+.filters a:hover { color: var(--tekst); }
+.filters a[aria-current] { background: var(--a); color: #04121a; }
+#krant h3 { font: 500 17px/1.3 var(--kop); }
+#krant .mono b { font-weight: 500; color: var(--a); }
+.kaarten { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.kaarten a { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 0 0 14px; background: var(--vlak); border: 1px solid var(--lijn); }
+.kaarten a > :not(img) { margin: 0 14px; }
+.kaarten a > :first-child:not(img) { margin-top: 14px; }
+.kaarten a:hover, #rubrieken li a:hover { background: var(--dof); }
+.kaarten a:hover { border-color: var(--a); }
+.kaarten img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--dof); }
+.kaarten p { color: var(--zacht); }
+#rubrieken { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+#rubrieken li a { display: flex; flex-direction: column; gap: 2px; padding: 9px 4px; }
+#krantstand:empty { display: none; }
+#rubrieken li h3 { margin: 0; font-size: 15px; font-family: inherit; }
+
 /* ---------- MIMIR ---------- */
 #health { grid-template-columns: repeat(12, minmax(0, 1fr)); align-content: start; width: 100%; }
 #health > * { grid-column: span 4; }
@@ -312,7 +335,7 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
           <button class="knop">Koppel</button>
         </form>
       </section>
-      <section class="paneel groei" id="nieuws" aria-labelledby="t-nieuws"><div class="titel"><h2 id="t-nieuws">Nieuws</h2><span class="stand"></span></div><div class="filters"></div><ul></ul></section>
+      <section class="paneel groei" id="nieuws" aria-labelledby="t-nieuws"><div class="titel"><h2 id="t-nieuws"><a href="#nieuws">Nieuws</a></h2><span class="stand"></span></div><div class="filters"></div><ul></ul></section>
     </div>
     <div class="midden">
       <div class="groet"><p id="groet"></p><p id="groetregel"></p></div>
@@ -371,7 +394,7 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
         <ul></ul>
         <p class="mono" id="agendahulp" hidden></p>
       </section>
-      <section class="paneel groei" id="sport" aria-labelledby="t-sport"><div class="titel"><h2 id="t-sport">Sport</h2><span class="stand"></span></div><div class="filters"></div><ul></ul></section>
+      <section class="paneel groei" id="sport" aria-labelledby="t-sport"><div class="titel"><h2 id="t-sport"><a href="#sport">Sport</a></h2><span class="stand"></span></div><div class="filters"></div><ul></ul></section>
       <section class="paneel" id="weervak" aria-labelledby="t-weer">
         <div class="titel"><h2 id="t-weer">Weer</h2><span class="stand" id="weerplaats"></span></div>
         <p class="groot"><b id="graden"></b><span id="lucht"></span></p>
@@ -379,6 +402,12 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
         <ul id="uren"></ul>
       </section>
     </div>
+  </main>
+  <main id="krant" aria-labelledby="t-krant" hidden>
+    <div class="krantkop"><h2 id="t-krant"></h2><div class="filters" role="group" aria-label="Onderwerpen"></div></div>
+    <p id="krantstand" role="status"></p>
+    <ul class="kaarten"></ul>
+    <div id="rubrieken"></div>
   </main>
   <main id="health" hidden>
     <section class="paneel" id="h-advies" aria-labelledby="t-advies"><div class="titel"><h2 id="t-advies">MIMIR, advies voor vandaag</h2></div><p id="m-oordeel"></p><div class="briefing" id="m-briefing">Cijfers laden…</div><p class="mono">Vaste regels op je Garmin-cijfers, geen medisch advies. Bij pijn, een blessure of klachten: ga naar je huisarts of fysio.</p></section>
@@ -492,17 +521,49 @@ function toon(naam) {
   vind(naam).querySelector(".stand").textContent = bronnen.size > 1 ? `${bronnen.size} bronnen` : "";
 }
 
+// De tabs Nieuws en Sport: #nieuws toont van elk onderwerp het belangrijkste, #nieuws/Tech alles over één onderwerp.
+function toonKrant() {
+  const [vak, deel] = location.hash.slice(1).split("/");
+  if (vak !== "nieuws" && vak !== "sport") return;
+  const krant = vind("krant"), [filters, kaarten, rubrieken] = [".filters", ".kaarten", "#rubrieken"].map((naam) => krant.querySelector(naam));
+  vind("t-krant").textContent = vak === "nieuws" ? "Nieuws" : "Sport";
+  vind("krantstand").textContent = koppen ? "" : vind("stand").textContent;
+  if (!koppen) return [filters, kaarten, rubrieken].forEach((lijst) => lijst.replaceChildren());
+
+  const soorten = [...new Set(koppen[vak].map((item) => item.soort))], gekozen = soorten.find((soort) => soort === deel);
+  const naar = (soort, tekst = soort) => { const link = maak("a", { href: `#${vak}/${soort}`, textContent: tekst }); if (soort === (gekozen ?? "")) link.setAttribute("aria-current", "page"); return link; };
+  const wanneer = (tijd) => `${dagNaam(tijd) === "vandaag" ? "" : dagNaam(tijd) + " "}${klokTijd(tijd)}`;
+  const link = ({ link: adres, soort, bron, tijd, kop }, metSoort, ...rest) => maak("a", { href: adres.startsWith("https://") ? adres : "#", target: "_blank", rel: "noopener" }, ...rest,
+    maak("span", { className: "mono" }, ...metSoort ? [maak("b", { textContent: soort }), " "] : [], `${bron ?? ""} ${wanneer(tijd)}`), maak("h3", { textContent: kop }));
+  const kaart = (item) => {
+    // Laadt een foto niet, dan blijft de kaart zonder foto staan. De nieuwssite krijgt niet te zien waar je vandaan komt.
+    const beeld = item.foto?.startsWith("https://") ? [maak("img", { alt: "", loading: "lazy", referrerPolicy: "no-referrer", onerror: ({ target }) => target.remove(), src: item.foto })] : [];
+    const vel = link(item, !gekozen, ...beeld);
+    if (item.tekst) vel.append(maak("p", { textContent: item.tekst }));
+    return maak("li", {}, vel);
+  };
+  filters.replaceChildren(naar("", "Alles"), ...soorten.map((soort) => naar(soort)));
+  const van = (soort) => koppen[vak].filter((item) => item.soort === soort);
+  // Bij Alles bovenaan van de eerste vier onderwerpen het eerste bericht met foto.
+  const top = gekozen ? van(gekozen) : uniek(soorten.map((soort) => van(soort).find(({ foto }) => foto)).filter(Boolean)).slice(0, 4);
+  kaarten.replaceChildren(...top.map(kaart));
+  rubrieken.replaceChildren(...gekozen ? [] : soorten.map((soort) => maak("section", { className: "paneel" },
+    maak("div", { className: "titel" }, maak("h2", { textContent: soort }), Object.assign(naar(soort, `alle ${van(soort).length}`), { className: "stand", ariaLabel: `Alles over ${soort}` })),
+    maak("ul", {}, ...van(soort).filter((item) => !top.includes(item)).slice(0, 5).map((item) => maak("li", {}, link(item, false)))))));
+}
+
 async function laad() {
   try {
     const antwoord = await fetch(KOPPEN, { signal: AbortSignal.timeout(12000) });
     if (!antwoord.ok) throw new Error("status " + antwoord.status);
     koppen = await antwoord.json();
-    toon("nieuws"); toon("sport"); regel();
+    toon("nieuws"); toon("sport"); regel(); toonKrant();
     const oud = Date.now() - koppen.opgehaald > 43200000;
     vind("stand").textContent = "nieuws van " + (oud ? datumDeel(new Date(koppen.opgehaald), { day: "numeric", month: "long" }) + " " : "") + klokTijd(koppen.opgehaald);
   } catch (fout) {
     console.error(fout);
     vind("stand").textContent = koppen ? "verversen lukt niet" : "nieuws laden lukt niet";
+    toonKrant();
   }
 }
 
@@ -674,17 +735,19 @@ function wissel() {
   }
   const terug = !open && !venster.hidden;
   venster.hidden = !open;
-  const health = vak === "health";
-  document.querySelector("main").hidden = open || health;
+  const health = vak === "health", krant = vak === "nieuws" || vak === "sport", eigen = open || health || krant;
+  document.querySelector("main").hidden = eigen;
+  vind("krant").hidden = !krant;
+  toonKrant();
   vind("health").hidden = !health;
-  if (health) scrollTo(0, 0);
+  if (health || krant) scrollTo(0, 0);
   if (terug) laadWeer(); // je plaats kan in de kledingkast veranderd zijn
   // De telefoon toont één scherm tegelijk, de pc alles naast elkaar.
-  const scherm = open || health ? vak : { nieuws: "nieuws", sport: "sport", agenda: "agenda", taken: "agenda" }[vak] ?? "overzicht";
+  const scherm = eigen ? vak : { agenda: "agenda", taken: "agenda" }[vak] ?? "overzicht";
   document.body.dataset.scherm = scherm;
   if (telefoon.matches && !open) { if (["gezondheid", "taken"].includes(vak)) vind(vak).scrollIntoView(); else scrollTo(0, 0); }
-  for (const link of document.querySelectorAll("nav a")) {
-    if (link.hash === "#" + (open || health || link.closest(".balk") ? scherm : "overzicht")) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+  for (const link of document.querySelectorAll("header nav a, .balk a")) {
+    if (link.hash === "#" + (eigen || link.closest(".balk") ? scherm : "overzicht")) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
   }
 }
 

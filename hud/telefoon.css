@@ -23,7 +23,7 @@ main { display: flex; flex-direction: column; gap: 14px; padding: 6px 16px calc(
 main .groei { flex: none; }
 .kern, .groet, .vandaag, #gezondheid, #kast, #taken, #agenda, #nieuws, #sport, #weervak, #mimirkort { display: none; }
 [data-scherm="overzicht"] :is(.kern, .vandaag) { display: grid; }
-[data-scherm="overzicht"] :is(.groet, #gezondheid, #weervak, #mimirkort), [data-scherm="agenda"] #agenda, [data-scherm="nieuws"] #nieuws, [data-scherm="sport"] #sport { display: block; }
+[data-scherm="overzicht"] :is(.groet, #gezondheid, #weervak, #mimirkort), [data-scherm="agenda"] #agenda { display: block; }
 [data-scherm="agenda"] #taken { display: flex; }
 .kern { order: 1; } .groet { order: 2; } .vandaag, #mimirkort { order: 3; } #gezondheid { order: 4; } #weervak { order: 5; } #agenda { order: 5; } #taken { order: 6; }
 
@@ -75,9 +75,16 @@ h2 { font-size: 16px; color: color-mix(in srgb, var(--a) 65%, var(--tekst)); }
 #vraag { border-radius: 10px; font-size: 16px; }
 #overleg .knop { justify-content: center; width: 100%; clip-path: none; }
 
+/* ---------- Tabs Nieuws en Sport ---------- */
+.krantkop h2 { font-size: 24px; }
+.krantkop .filters { flex: 0 0 calc(100% + 32px); flex-wrap: nowrap; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.krantkop .filters a { flex: none; }
+.kaarten, #rubrieken { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.kaarten a { overflow: hidden; border-radius: var(--rond); }
+
 /* ---------- Groter voor je duim ---------- */
 .filters { gap: 6px; }
-.filters button { min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 13px; }
+.filters :is(button, a) { min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 13px; }
 li a { padding: 12px 4px; }
 #nieuwetaak input, #koppel input, #oefening input, .knop { min-height: 46px; border-radius: 10px; font-size: 16px; }
 #nieuwetaak { grid-template-columns: 1fr auto; }
