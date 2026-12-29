@@ -32,14 +32,27 @@ test("oordeel: zwaar, normaal, rustig, of eerst synchroniseren", () => {
   assert.equal(ernst({ slaap: nacht(8), batterij: accu(60) }), 1);
   assert.equal(ernst({ slaap: nacht(8), batterij: null }), 1);
   assert.equal(ernst({ slaap: nacht(5), batterij: accu(80) }), 2);
+  assert.equal(ernst({ slaap: nacht(8), batterij: accu(80), hrv: { datum: "2026-12-28", nacht: 40, laag: 50 } }), 1);
+  assert.match(pagina.oordeel({ slaap: nacht(5), kracht: [{ datum: "2026-12-28" }] }, "2026-12-28").tekst, /zit erop/);
   assert.match(pagina.oordeel({ slaap: nacht(8, "2026-12-27"), batterij: accu(80) }, "2026-12-28").tekst, /Synchroniseer/);
 });
 test("overlegtekst bevat cijfers, trainingen, schema en je vraag", () => {
   Object.assign(pagina, { SPORTEN: { tennis: "Tennis" } });
   vm.runInContext(`metingen = { slaap: [{ datum: "2026-12-28", slaap: 25200, score: null }], batterij: null, hrv: null, gisteren: { datum: "2026-12-27" }, activiteiten: [{ soort: "tennis_v2" }],
-    dagen: [{ datum: "2026-12-28", rustpols: 52, stappen: null, batterij: 80 }], kracht: [{ datum: "2026-12-26", naam: "lower", minuten: 56, oefeningen: [{ oefening: "WEIGHTED_SQUAT", sets: 4, herhalingen: 36, kilo: 80 }] }] };
-    schema = { naam: "Proef", dagen: [{ naam: "Lower A", oefeningen: [{ naam: "Squat", sets: 3, herhalingen: "5-8", kilo: 80 }] }] };`, pagina);
+    dagen: [{ datum: "2026-12-28", rustpols: 52, stappen: null, batterij: 80 }], kracht: [{ datum: "2026-12-26", naam: "lower", minuten: 56, oefeningen: [{ oefening: "WEIGHTED_SQUAT", sets: 4, herhalingen: 36, kilo: 80 }, { oefening: "CALF_RAISE", sets: 2, herhalingen: 18, kilo: 60, reeksen: [{ keer: 10, kilo: 50 }, { keer: 8, kilo: 60 }] }] }] };
+    schema = { naam: "Proef", dagen: [{ naam: "Lower", oefeningen: [{ naam: "Squat", sets: 4, garmin: ["WEIGHTED_SQUAT"] }] }] };`, pagina);
   const tekst = pagina.overlegTekst("Wat nu?");
-  for (const stuk of ["rusthartslag 52, hoogste Body Battery 80", "Tennis", "WEIGHTED_SQUAT 4/36/80 kg", "Squat 3x5-8 80 kg", "Mijn vraag: Wat nu?"]) assert.ok(tekst.includes(stuk), stuk);
+  for (const stuk of ["rusthartslag 52, hoogste Body Battery 80", "Tennis", "Squat 4 sets, 36 herhalingen, hoogste 80 kg; Calf raise 10×50, 8×60", "Lower: Squat 4 sets", "Mijn vraag: Wat nu?"]) assert.ok(tekst.includes(stuk), stuk);
   assert.doesNotMatch(tekst, /undefined|null|NaN/);
+});
+test("aan de beurt en vorige keer: niet-herkende trainingen tellen niet mee bij vorige keer", () => {
+  vm.runInContext(`schema = { dagen: [{ naam: "Upper", oefeningen: [{ garmin: ["ROW"] }, { garmin: ["BENCH_PRESS"] }] }, { naam: "Lower", oefeningen: [{ garmin: ["SQUAT"] }] }] };
+    metingen = { kracht: [
+      { datum: "2026-12-28", oefeningen: [{ oefening: "ROW", kilo: 5, sets: 1, herhalingen: 9 }, { oefening: "UNKNOWN" }] },
+      { datum: "2026-12-26", oefeningen: [{ oefening: "SQUAT", kilo: 60, sets: 1, herhalingen: 8 }] },
+      { datum: "2026-12-24", oefeningen: [{ oefening: "ROW", kilo: 50, sets: 1, herhalingen: 10, reeksen: [{ keer: 10, kilo: 50 }] }] }] };`, pagina);
+  assert.equal(vm.runInContext("aanDeBeurt()", pagina), 1);
+  assert.equal(vm.runInContext('vorigeKeer(["ROW"]).tekst', pagina), "10×50");
+  assert.equal(vm.runInContext('vorigeKeer(["SQUAT"], metingen.kracht[1])', pagina), undefined);
+  assert.equal(vm.runInContext('schemaDag({ oefeningen: [{ oefening: "PLANK" }] })', pagina), -1);
 });
