@@ -1,0 +1,20 @@
+name: Proef wedstrijden
+on: { push: { branches: [claude/project-thread-c4frk7], paths: [.github/workflows/proef.yml] } }
+permissions: { contents: read }
+jobs:
+  proef:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          cat > p.mjs <<'X'
+          const B='https://site.api.espn.com/apis/site/v2/sports/';
+          const g=async u=>{const r=await fetch(B+u,{signal:AbortSignal.timeout(15000)});const t=await r.text();try{return [r.status,JSON.parse(t)]}catch{return [r.status,t.slice(0,80)]}};
+          const log=(...a)=>console.log('>>',...a.map(x=>typeof x==='string'?x:JSON.stringify(x)));
+          for(const l of ['ned.1','ned.2','eng.1','esp.1']){const [s,j]=await g(`soccer/${l}/teams`);log(l,s,(j.sports?.[0]?.leagues?.[0]?.teams??[]).filter(t=>/NAC|PSV|Liverpool|Manchester United|Real Madrid|Barcelona/.test(t.team.displayName)).map(t=>[t.team.id,t.team.displayName]))}
+          const kort=e=>[e.id,e.date,e.name,e.league?.name,e.competitions?.[0]?.status?.type?.name,e.competitions?.[0]?.timeValid,e.competitions?.[0]?.venue?.fullName,e.competitions?.[0]?.broadcasts?.length];
+          for(const u of ['soccer/esp.1/teams/86/schedule?fixture=true','soccer/all/teams/86/schedule?fixture=true','soccer/all/teams/86/schedule']){const [s,j]=await g(u);log(u,s,j.events?.length,(j.events??[]).slice(0,7).map(kort),typeof j==='string'?j:'')}
+          for(const t of ['atp','wta']){const [s,j]=await g(`tennis/${t}/rankings`);const r=j.rankings?.[0];log(t,'rank',s,r?.name,r?.ranks?.length,JSON.stringify(r?.ranks?.slice(0,2))?.slice(0,900));
+          for(const d of ['','?dates=20270101-20270110','?dates=20270103']){const [s2,k]=await g(`tennis/${t}/scoreboard${d}`);log(t,'sb',d,s2,(k.events??[]).map(e=>[e.name,e.date,e.endDate,(e.groupings??[]).map(x=>[x.grouping?.slug,x.competitions?.length])]));if(d==='?dates=20270103'||!d){const c=(k.events??[]).flatMap(e=>e.groupings??[]).flatMap(x=>x.competitions??[]);const n={};c.forEach(x=>n[x.status?.type?.name]=(n[x.status?.type?.name]??0)+1);log('status',n);log('vb',JSON.stringify(c.find(x=>x.status?.type?.state==='pre')??c[0]??null).slice(0,2500))}}}
+          X
+          node p.mjs
