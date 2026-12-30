@@ -422,13 +422,24 @@ iframe { flex: 1; width: 100%; min-height: calc(100vh - 59px); border: 0; }
   </style>
   <link rel="stylesheet" href="telefoon.css" media="(max-width: 699px)">
   <script>
-// De openingsanimatie speelt als je de HUD opent, niet bij verversen, in de kledingkast of als je systeem minder beweging vraagt.
-if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !location.hash && !location.search && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  const klaar = () => document.documentElement.classList.remove("start");
+// De openingsanimatie speelt als je de HUD opent en als je op Overzicht klikt, niet bij verversen, in de kledingkast of als je systeem minder beweging vraagt.
+let introKlok;
+const introKlaar = () => document.documentElement.classList.remove("start");
+function intro() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  clearTimeout(introKlok);
+  introKlaar();
+  document.documentElement.offsetWidth; // zonder herberekening begint een lopende animatie niet opnieuw
   document.documentElement.classList.add("start");
-  setTimeout(klaar, 3500);
-  for (const soort of ["pointerdown", "keydown"]) addEventListener(soort, klaar, { once: true }); // klik of toets slaat over
+  introKlok = setTimeout(introKlaar, 3500);
+  for (const soort of ["pointerdown", "keydown"]) addEventListener(soort, introKlaar, { once: true }); // klik of toets slaat over
 }
+if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !location.hash && !location.search) intro();
+addEventListener("click", ({ target }) => {
+  if (!target.closest(':is(header nav, .balk) a[href="#overzicht"]')) return;
+  scrollTo(0, 0);
+  intro();
+});
   </script>
 </head>
 <body>
