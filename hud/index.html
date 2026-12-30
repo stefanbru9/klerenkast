@@ -293,6 +293,40 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #oefening { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 10px; }
 #oefening input { min-height: 36px; padding: 0 10px; border: 1px solid var(--lijn); background: var(--grond); }
 
+/* ---------- Tab Experimenteel Jarvis ---------- */
+#jarvis { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+#t-jarvis { align-self: flex-start; color: var(--zacht); }
+#j-bol { width: min(440px, 80vw); margin: auto 0 0; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--a) 13%, transparent), transparent 68%); }
+#j-bol canvas { display: block; width: 100%; aspect-ratio: 1; }
+#j-onder { display: grid; justify-items: center; gap: 8px; margin-bottom: auto; text-align: center; }
+#j-tekst { max-width: 70ch; font-size: 20px; text-wrap: balance; }
+#j-tekst:empty { display: none; }
+#j-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; width: min(100%, 560px); }
+#j-form input, #j-stem { min-height: 40px; padding: 0 10px; border: 1px solid var(--lijn); background: var(--grond); color: inherit; font: inherit; }
+#j-stem { max-width: 260px; }
+#j-voet { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 24px; }
+#j-voet a { color: var(--a); text-decoration: underline; }
+#j-panelen:empty { display: none; }
+#j-panelen { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(260px, auto); grid-auto-flow: dense; gap: 16px; width: 100%; padding: 10px; }
+#j-panelen li { display: grid; opacity: .45; transition: opacity .5s, scale .5s, filter .5s; }
+#j-panelen .hoofd { grid-area: span 2 / span 2; }
+#j-panelen .gezien, #jarvis[data-stand="rust"] #j-panelen li { opacity: 1; }
+#jarvis:not([data-stand="rust"]) #j-panelen .gezien:not(.nu) { opacity: .7; }
+#j-panelen .nu { z-index: 1; scale: 1.06; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--a) 70%, transparent)); }
+#j-panelen .nu .paneel { background: var(--a); }
+#j-panelen .paneel { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; }
+#j-panelen h3 { margin: 0; font: 500 16px/1.25 var(--kop); letter-spacing: .04em; text-transform: uppercase; color: var(--a); }
+#j-panelen img { flex: 1 1 150px; width: 100%; height: 150px; object-fit: contain; background: var(--grond); }
+#j-panelen .hoofd h3 { font-size: 24px; }
+#j-panelen .hoofd img { flex-basis: 300px; }
+#j-panelen p { display: block; }
+#j-panelen dt { font: 500 12px var(--kop); text-transform: uppercase; color: var(--zacht); }
+#j-panelen dd { margin-bottom: 8px; font: 500 15px/1.3 var(--mono); }
+#jarvis.antwoord #j-bol { position: fixed; z-index: 3; right: 24px; bottom: 24px; width: 104px; margin: 0; background-color: #06121a; }
+#jarvis.antwoord #j-onder { position: sticky; z-index: 2; bottom: 0; width: 100%; margin: 0; padding: 12px 140px; background: linear-gradient(transparent, var(--grond) 30%); }
+#jarvis.antwoord #j-voet { padding: 0 140px; }
+@media (max-width: 1099px) { #j-panelen { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
 /* ---------- Tab Vrije tijd ---------- */
 #vrijetijd h3 { margin: 0 0 6px; font: 500 16px/1.25 var(--kop); color: var(--a); }
 #vrijetijd h3::first-letter { text-transform: uppercase; }
@@ -452,6 +486,7 @@ addEventListener("click", ({ target }) => {
       <a href="#sport">Sport</a>
       <a href="#health">Health</a>
       <a href="#vrijetijd">Vrije tijd</a>
+      <a href="#jarvis" aria-label="Experimenteel Jarvis"><span class="lang">Experimenteel&nbsp;</span>Jarvis</a>
       <a href="#kledingkast">Kledingkast</a>
     </nav>
     <div class="dag"><b id="seconden"></b><time id="datum"></time></div>
@@ -664,6 +699,22 @@ addEventListener("click", ({ target }) => {
       <details id="e-loopt" hidden><summary></summary><ul></ul></details>
       <p class="mono bronnen">Uit de <a href="https://www.explorebreda.com/nl/evenementen" target="_blank" rel="noopener">UITagenda van Explore Breda</a>.</p>
     </section>
+  </main>
+  <main id="jarvis" data-stand="rust" aria-labelledby="t-jarvis" hidden>
+    <h2 id="t-jarvis">Experimenteel Jarvis</h2>
+    <ul id="j-panelen"></ul>
+    <button id="j-bol" type="button"><canvas aria-hidden="true"></canvas></button>
+    <div id="j-onder">
+      <p id="j-tekst" lang="en"></p>
+      <p class="mono" id="j-stand" role="status"></p>
+      <button class="knop" id="j-verder" type="button" hidden>Ga verder</button>
+    </div>
+    <form id="j-form"><input id="j-vraag" aria-label="Typ je vraag in het Engels" placeholder="Of typ: Who is Batman?" maxlength="200" autocomplete="off" required><button class="knop">Vraag</button></form>
+    <div id="j-voet">
+      <p class="mono" id="j-bron" hidden>Bron: <a id="j-link" target="_blank" rel="noopener"></a>, Wikipedia (tekst CC BY-SA)</p>
+      <label id="j-stemvak" hidden>Stem <select id="j-stem"></select></label>
+      <p class="mono">Geen AI: Jarvis leest voor uit de Engelse Wikipedia. Chrome stuurt je ingesproken vraag naar Google om hem te verstaan.</p>
+    </div>
   </main>
   <nav class="balk" aria-label="Menu onderaan">
     <a href="#nieuws"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7 9h10M7 12h5M7 15h5M15 12h2v3h-2z"/></svg>Nieuws</a>
@@ -947,14 +998,16 @@ function wissel() {
   }
   const terug = !open && !venster.hidden;
   venster.hidden = !open;
-  const health = vak === "health", krant = vak === "nieuws" || vak === "sport", vrij = vak === "vrijetijd", eigen = open || health || krant || vrij;
+  const health = vak === "health", krant = vak === "nieuws" || vak === "sport", vrij = vak === "vrijetijd", jarvis = vak === "jarvis", eigen = open || health || krant || vrij || jarvis;
   document.querySelector("main").hidden = eigen;
   vind("krant").hidden = !krant;
   toonKrant();
   toonWedstrijden();
   vind("health").hidden = !health;
   vind("vrijetijd").hidden = !vrij;
-  if (health || krant || vrij) scrollTo(0, 0);
+  vind("jarvis").hidden = !jarvis;
+  if (jarvis) tekenBol(); else stopJarvis();
+  if (health || krant || vrij || jarvis) scrollTo(0, 0);
   if (terug) laadWeer(); // je plaats kan in de kledingkast veranderd zijn
   // De telefoon toont één scherm tegelijk, de pc alles naast elkaar.
   const scherm = eigen ? vak : { agenda: "agenda", taken: "agenda" }[vak] ?? "overzicht";
@@ -1001,6 +1054,7 @@ async function laadWeer() {
   <script src="mimir.js"></script>
   <script src="wedstrijden.js"></script>
   <script src="vrijetijd.js"></script>
+  <script src="jarvis.js"></script>
   <script>
 vind("overleg").onsubmit = overleg;
 klok(); setInterval(() => { klok(); tikAf(); }, 1000);
@@ -1010,7 +1064,7 @@ laadSlaap(); setInterval(laadSlaap, 600000);
 laadLog(); laadSchema();
 laadAgenda(); setInterval(laadAgenda, 600000);
 toonTaken(); setInterval(toonTaken, 600000);
-startVrijetijd(); addEventListener("hashchange", wissel);
+startJarvis(); startVrijetijd(); addEventListener("hashchange", wissel);
 laadWeer(); setInterval(laadWeer, 1800000);
   </script>
 </body>
