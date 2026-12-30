@@ -307,25 +307,47 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #j-voet { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 24px; }
 #j-voet a { color: var(--a); text-decoration: underline; }
 #j-panelen:empty { display: none; }
-#j-panelen { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(260px, auto); grid-auto-flow: dense; gap: 16px; width: 100%; padding: 10px; }
-#j-panelen li { display: grid; opacity: .45; transition: opacity .5s, scale .5s, filter .5s; }
-#j-panelen .hoofd { grid-area: span 2 / span 2; }
-#j-panelen .gezien, #jarvis[data-stand="rust"] #j-panelen li { opacity: 1; }
-#jarvis:not([data-stand="rust"]) #j-panelen .gezien:not(.nu) { opacity: .7; }
-#j-panelen .nu { z-index: 1; scale: 1.06; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--a) 70%, transparent)); }
-#j-panelen .nu .paneel { background: var(--a); }
-#j-panelen .paneel { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; }
+/* Losse hologramplaten: elke plek heeft een eigen hoek (--draai), diepte (--diep) en breedte. */
+#j-panelen { --kx: 0; --ky: 0; --voor: 25px; position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 22px; width: 100%; padding: 14px 0; }
+#j-panelen li { --draai: 9deg; --diep: 0px; width: 88%; outline: 0; animation: zweef 8s ease-in-out infinite alternate; scroll-margin: 20px; }
+#j-panelen li:nth-child(even) { --draai: -9deg; align-self: flex-end; animation-duration: 10s; animation-delay: -5s; }
+@keyframes zweef { from { translate: 0 -6px; } to { translate: 4px 7px; } }
+@keyframes projecteer { from { opacity: 0; scale: .2; filter: brightness(4); } }
+#j-panelen article { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; border: 1px solid color-mix(in srgb, var(--a) 45%, transparent); border-radius: 3px;
+  background: repeating-linear-gradient(transparent 0 3px, color-mix(in srgb, var(--a) 5%, transparent) 3px 4px), linear-gradient(150deg, rgb(16 52 68 / .93), rgb(5 16 24 / .93) 60%);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--a) 16%, transparent), 0 34px 40px -18px #000, inset 0 0 30px color-mix(in srgb, var(--a) 9%, transparent);
+  transform: perspective(1100px) translate(calc(var(--kx) * var(--diep) * .16), calc(var(--ky) * var(--diep) * .1)) translateZ(var(--diep)) rotateY(calc(var(--draai) + var(--kx) * 5deg)) rotateX(calc(var(--ky) * -4deg));
+  opacity: .5; transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .5s, box-shadow .5s; animation: projecteer .7s calc(var(--plek, 0) * 90ms) ease-out backwards; }
+#j-panelen article::before { content: ""; position: absolute; top: -4px; left: 14px; width: 54px; height: 7px; background: var(--a); }
+#j-panelen .gezien article { opacity: .78; }
+#jarvis[data-stand="rust"] #j-panelen article { opacity: 1; }
+#j-panelen li:is(.nu, :focus-visible, [data-stand="rust"] :hover) { z-index: 9; }
+#j-panelen li:is(.nu, :focus-visible, [data-stand="rust"] :hover) article { --draai: 0deg; --diep: var(--voor); opacity: 1; border-color: var(--a); box-shadow: 0 0 44px color-mix(in srgb, var(--a) 50%, transparent), 0 50px 50px -20px #000, inset 0 0 30px color-mix(in srgb, var(--a) 14%, transparent); }
 #j-panelen h3 { margin: 0; font: 500 16px/1.25 var(--kop); letter-spacing: .04em; text-transform: uppercase; color: var(--a); }
-#j-panelen img { flex: 1 1 150px; width: 100%; height: 150px; object-fit: contain; background: var(--grond); }
+#j-panelen img { width: 100%; height: 150px; object-fit: contain; }
 #j-panelen .hoofd h3 { font-size: 24px; }
-#j-panelen .hoofd img { flex-basis: 300px; }
+#j-panelen .hoofd img { height: 260px; }
 #j-panelen p { display: block; }
 #j-panelen dt { font: 500 12px var(--kop); text-transform: uppercase; color: var(--zacht); }
 #j-panelen dd { margin-bottom: 8px; font: 500 15px/1.3 var(--mono); }
+@media (min-width: 1100px) {
+  #j-panelen { --voor: 90px; display: block; height: max(640px, calc(100vh - 290px)); padding: 0; }
+  #j-panelen li, #j-panelen li:nth-child(even) { position: absolute; left: var(--x); top: var(--y); width: var(--b); }
+  #j-panelen [data-plek="0"] { --x: 29%; --y: 11%; --b: 28%; --draai: 4deg; --diep: -40px; z-index: 1; }
+  #j-panelen [data-plek="1"] { --x: 3%; --y: 3%; --b: 18%; --draai: 24deg; --diep: 40px; z-index: 3; }
+  #j-panelen [data-plek="2"] { --x: 11%; --y: 46%; --b: 19%; --draai: 15deg; --diep: 80px; z-index: 5; }
+  #j-panelen [data-plek="3"] { --x: 59%; --y: -1%; --b: 17%; --draai: -9deg; --diep: 30px; z-index: 3; }
+  #j-panelen [data-plek="4"] { --x: 81%; --y: 9%; --b: 17%; --draai: -26deg; --diep: -20px; z-index: 2; }
+  #j-panelen [data-plek="5"] { --x: 54%; --y: 50%; --b: 18%; --draai: -5deg; --diep: 90px; z-index: 6; }
+  #j-panelen [data-plek="6"] { --x: 76%; --y: 55%; --b: 18%; --draai: -19deg; --diep: 50px; z-index: 4; }
+  #j-panelen li:nth-child(3n) { animation-duration: 11s; animation-delay: -7s; }
+  /* Lange tekst past niet op een zwevende plaat; hij klapt open zodra de plaat naar voren komt. */
+  #j-panelen li:not(.nu, :focus-visible, [data-stand="rust"] :hover) p { display: -webkit-box; -webkit-line-clamp: 3; }
+}
+@media (prefers-reduced-motion: reduce) { #j-panelen li, #j-panelen article { animation: none; transition: none; } }
 #jarvis.antwoord #j-bol { position: fixed; z-index: 3; right: 24px; bottom: 24px; width: 104px; margin: 0; background-color: #06121a; }
 #jarvis.antwoord #j-onder { position: sticky; z-index: 2; bottom: 0; width: 100%; margin: 0; padding: 12px 140px; background: linear-gradient(transparent, var(--grond) 30%); }
 #jarvis.antwoord #j-voet { padding: 0 140px; }
-@media (max-width: 1099px) { #j-panelen { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* ---------- Tab Vrije tijd ---------- */
 #vrijetijd h3 { margin: 0 0 6px; font: 500 16px/1.25 var(--kop); color: var(--a); }
