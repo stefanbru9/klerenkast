@@ -92,9 +92,14 @@ test("doel: eerst herhalingen, dan gewicht, en een maximale test telt niet", () 
   assert.equal(doel([set(10, 40), set(8, 60), set(7, 60)]), "10×40 9×60 8×60");
   assert.equal(doel([set(10, 40), set(10, 60), set(6, 60)]), "10×40 10×60 7×60");
   assert.equal(doel([set(10, 40), set(10, 60), set(11, 60)]), "10×40 6×62,5 6×62,5");
-  assert.equal(doel([set(10, 40), set(8, 60), set(1, 90)], [set(10, 40), set(8, 80), set(5, 82.5)]), "10×40 8×80 6×80");
-  assert.equal(doel([set(10, 40), set(5, 60)]), "10×40 6×57,5");
+  assert.equal(doel([set(10, 40), set(8, 60), set(1, 90)], [set(10, 40), set(8, 80), set(5, 82.5)]), "10×40 8×80 5×82,5");
+  assert.equal(doel([set(10, 40), set(10, 60), set(5, 70)]), "10×40 10×60 6×70");
+  assert.equal(doel([set(10, 40), set(5, 60)], [set(5, 60)]), "10×40 6×60");
   assert.equal(doel({ sets: 3, herhalingen: 28, kilo: 60, volume: 1480 }), "10×40 10×60 10×60");
   assert.equal(doel({ sets: 3, herhalingen: 28, kilo: 60, volume: 900 }), "");
   assert.equal(doel(), "");
+});
+test("doel: veel te zwaar gaat terug naar een gewicht dat wel lukt", () => {
+  proef('metingen = { kracht: [{ datum: "2026-12-09", oefeningen: [{ oefening: "ROW", reeksen: [{ keer: 10, kilo: 30 }, { keer: 5, kilo: 60 }] }] }] };');
+  assert.equal(proef('doelVan({ garmin: ["ROW"], doel: { van: 10, tot: 15, stap: 2.5 } }).sets.map(setTekst).join(" ")'), "10×30 10×52,5");
 });

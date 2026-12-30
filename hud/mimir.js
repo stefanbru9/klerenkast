@@ -474,18 +474,16 @@ function doelVan({ garmin, doel }) {
   if (!doel) return null;
   const { van, tot, stap } = doel, kracht = ({ keer, kilo: gewicht }) => gewicht * (1 + keer / 30); // schatting van je maximum (formule van Epley)
   const keren = (metingen?.kracht ?? []).filter(herkend).flatMap(({ datum, oefeningen }) => oefeningen.filter(({ oefening }) => garmin.includes(oefening)).map((een) => ({ datum, geschat: !een.reeksen, sets: setsOfSchatting(een) }))).filter(({ sets }) => sets).slice(0, 3)
-    .map((keer) => ({ ...keer, top: keer.sets.filter((set) => set.keer >= 5 && set.kilo).sort((a, b) => kracht(b) - kracht(a))[0] })).filter(({ top }) => top);
+    .map((keer) => ({ ...keer, top: keer.sets.filter((set) => set.keer >= 5 && set.kilo).sort((a, b) => b.kilo - a.kilo || b.keer - a.keer)[0] })).filter(({ top }) => top);
   if (!keren.length) return null;
   // Testte je je maximum (1 tot 4 herhalingen op het zwaarste gewicht)? Dan zegt die dag weinig over je gewone sets en telt je beste van de laatste 3 keer.
   const getest = keren[0].sets.some((set) => set.keer < 5 && set.kilo > keren[0].top.kilo);
   const basis = getest ? keren.reduce((beste, keer) => kracht(keer.top) > kracht(beste.top) ? keer : beste) : keren[0], { sets, top, datum } = basis;
   const zwaar = (gewicht) => (set) => set.kilo >= gewicht * .95, opGewicht = (set, gewicht) => set.kilo === gewicht ? set.keer : Math.max(1, Math.floor(30 * (kracht(set) / gewicht - 1) + 1e-6));
   const metGewicht = (gewicht, keer) => sets.map((set) => zwaar(Math.min(gewicht, top.kilo))(set) ? { keer: keer(set), kilo: gewicht } : set);
-  if (basis !== keren[0]) return { sets: metGewicht(top.kilo, (set) => opGewicht(set, top.kilo)), uitleg: `eerst terug naar je niveau van ${kortDag(datum)}` };
-  if (top.keer < van) {
-    const lichter = Math.min(top.kilo, Math.max(stap, Math.floor(kracht(top) / (1 + van / 30) / stap) * stap));
-    return { sets: metGewicht(lichter, () => van), uitleg: lichter < top.kilo ? `lichter, maar wel ${van} goede herhalingen` : `${van} herhalingen halen` };
-  }
+  if (basis !== keren[0]) return { sets, uitleg: `eerst terug naar je niveau van ${kortDag(datum)}` };
+  const lichter = Math.floor(kracht(top) / (1 + van / 30) / stap) * stap;
+  if (top.keer < van - 1 && lichter > 0 && lichter < top.kilo) return { sets: metGewicht(lichter, () => van), uitleg: `lichter, maar wel ${van} goede herhalingen` };
   const werk = sets.filter(zwaar(top.kilo)), geschat = basis.geschat ? ", geschat uit je totalen" : "";
   if (werk.every((set) => opGewicht(set, top.kilo) >= tot)) return { sets: metGewicht(top.kilo + stap, () => van), uitleg: `${cijfer(stap)} kg zwaarder${geschat}` };
   return { sets: metGewicht(top.kilo, (set) => Math.min(tot, opGewicht(set, top.kilo) + 1)), uitleg: `1 herhaling erbij per zware set${geschat}` };
