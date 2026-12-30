@@ -8,8 +8,9 @@ body:not([data-scherm="overzicht"]) { background: var(--grond); }
 
 header { justify-content: space-between; min-height: 44px; padding: env(safe-area-inset-top) 16px 0; background: none; border: 0; }
 .merk { display: flex; flex: 1; gap: 10px; align-items: baseline; }
+.merk h1 { flex: none; }
 .merk p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dag, header nav a:not([href="#health"], [href="#vrijetijd"]), [data-scherm="kledingkast"] header nav { display: none; }
+.dag, header nav a:not([href="#health"], [href="#vrijetijd"], [href="#jarvis"]), [data-scherm="kledingkast"] header nav { display: none; }
 header nav { flex: none; margin-right: -12px; }
 header nav a { min-height: 44px; padding: 0 9px; font-size: 13px; letter-spacing: .04em; color: var(--a); }
 header { gap: 0 8px; }
@@ -117,6 +118,20 @@ h2 { font-size: 16px; color: color-mix(in srgb, var(--a) 65%, var(--tekst)); }
 #a-kaarten { display: flex; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
 #a-kaarten > li { flex: 0 0 82%; overflow: hidden; border-radius: var(--rond); scroll-snap-align: start; }
 #a-kaarten a { border-radius: 0; }
+
+/* ---------- Tab Experimenteel Jarvis ---------- */
+header .lang { display: none; }
+#j-panelen { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; padding: 0; }
+#j-panelen .hoofd { grid-area: auto; }
+#j-panelen .nu { scale: 1.02; }
+#j-panelen .nu .paneel { background: var(--vlak); border-color: var(--a); }
+#j-panelen li { scroll-margin-bottom: 250px; }
+#j-tekst { font-size: 17px; }
+#jarvis.antwoord #j-bol { right: 12px; bottom: calc(var(--balk) + 26px); width: 84px; }
+#jarvis.antwoord #j-onder { bottom: var(--balk); justify-items: start; padding: 26px 92px 30px 0; text-align: left; }
+#jarvis.antwoord #j-voet { padding: 0; }
+#j-form input, #j-stem { min-height: 46px; border-radius: 10px; font-size: 16px; }
+#j-form .knop, #j-verder { clip-path: none; }
 
 /* ---------- Groter voor je duim ---------- */
 .filters { gap: 6px; }
