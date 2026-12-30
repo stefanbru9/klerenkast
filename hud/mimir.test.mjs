@@ -83,3 +83,18 @@ test("weekrapport: korte nachten, wisselende bedtijd, overgeslagen dag en te lan
   assert.equal(proef('maandagVan("2026-12-27")'), "2026-12-21");
   assert.equal(proef('weekrapport("2026-12-28", "2026-12-29")').beter.length, 0);
 });
+test("doel: eerst herhalingen, dan gewicht, en een maximale test telt niet", () => {
+  const set = (keer, kilo) => ({ keer, kilo });
+  const doel = (...keren) => {
+    Object.assign(pagina, { keren: keren.map((een, i) => ({ datum: "2026-12-0" + (9 - i), oefeningen: [{ oefening: "ROW", ...Array.isArray(een) ? { reeksen: een } : een }] })) });
+    return proef('metingen = { kracht: keren }; (doelVan({ garmin: ["ROW"], doel: { van: 6, tot: 10, stap: 2.5 } })?.sets ?? []).map(setTekst).join(" ")');
+  };
+  assert.equal(doel([set(10, 40), set(8, 60), set(7, 60)]), "10×40 9×60 8×60");
+  assert.equal(doel([set(10, 40), set(10, 60), set(6, 60)]), "10×40 10×60 7×60");
+  assert.equal(doel([set(10, 40), set(10, 60), set(11, 60)]), "10×40 6×62,5 6×62,5");
+  assert.equal(doel([set(10, 40), set(8, 60), set(1, 90)], [set(10, 40), set(8, 80), set(5, 82.5)]), "10×40 8×80 6×80");
+  assert.equal(doel([set(10, 40), set(5, 60)]), "10×40 6×57,5");
+  assert.equal(doel({ sets: 3, herhalingen: 28, kilo: 60, volume: 1480 }), "10×40 10×60 10×60");
+  assert.equal(doel({ sets: 3, herhalingen: 28, kilo: 60, volume: 900 }), "");
+  assert.equal(doel(), "");
+});

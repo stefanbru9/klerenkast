@@ -462,14 +462,43 @@ async function laadLog() {
 let schema = null, dagNu = null;
 // Aan de beurt is de dag na die van je laatste training.
 const aanDeBeurt = () => { const laatste = metingen?.kracht?.[0] ? schemaDag(metingen.kracht[0]) : -1; return laatste < 0 ? null : (laatste + 1) % schema.dagen.length; };
+// De losse sets van een oefening. Zijn er alleen totalen, dan is dit een schatting: één lichtere opwarmset en de rest op het hoogste gewicht.
+function setsOfSchatting({ reeksen: losse, sets, herhalingen, kilo: gewicht, volume }) {
+  if (losse) return losse;
+  const keer = Math.floor(herhalingen / sets), eerste = herhalingen - keer * (sets - 1), opwarm = (volume - keer * (sets - 1) * gewicht) / eerste;
+  return sets > 1 && opwarm > 0 && opwarm <= gewicht ? [{ keer: eerste, kilo: Math.round(opwarm * 2) / 2 }, ...Array(sets - 1).fill({ keer, kilo: gewicht })] : null;
+}
+// Het doel voor de volgende keer: eerst meer herhalingen op hetzelfde gewicht, en pas zwaarder als elke zware set de bovengrens haalt.
+// Zo schuift het doel mee met wat je echt deed. van, tot en stap (in kilo's) staan per oefening in schema.json.
+function doelVan({ garmin, doel }) {
+  if (!doel) return null;
+  const { van, tot, stap } = doel, kracht = ({ keer, kilo: gewicht }) => gewicht * (1 + keer / 30); // schatting van je maximum (formule van Epley)
+  const keren = (metingen?.kracht ?? []).filter(herkend).flatMap(({ datum, oefeningen }) => oefeningen.filter(({ oefening }) => garmin.includes(oefening)).map((een) => ({ datum, geschat: !een.reeksen, sets: setsOfSchatting(een) }))).filter(({ sets }) => sets).slice(0, 3)
+    .map((keer) => ({ ...keer, top: keer.sets.filter((set) => set.keer >= 5 && set.kilo).sort((a, b) => kracht(b) - kracht(a))[0] })).filter(({ top }) => top);
+  if (!keren.length) return null;
+  // Testte je je maximum (1 tot 4 herhalingen op het zwaarste gewicht)? Dan zegt die dag weinig over je gewone sets en telt je beste van de laatste 3 keer.
+  const getest = keren[0].sets.some((set) => set.keer < 5 && set.kilo > keren[0].top.kilo);
+  const basis = getest ? keren.reduce((beste, keer) => kracht(keer.top) > kracht(beste.top) ? keer : beste) : keren[0], { sets, top, datum } = basis;
+  const zwaar = (gewicht) => (set) => set.kilo >= gewicht * .95, opGewicht = (set, gewicht) => set.kilo === gewicht ? set.keer : Math.max(1, Math.floor(30 * (kracht(set) / gewicht - 1) + 1e-6));
+  const metGewicht = (gewicht, keer) => sets.map((set) => zwaar(Math.min(gewicht, top.kilo))(set) ? { keer: keer(set), kilo: gewicht } : set);
+  if (basis !== keren[0]) return { sets: metGewicht(top.kilo, (set) => opGewicht(set, top.kilo)), uitleg: `eerst terug naar je niveau van ${kortDag(datum)}` };
+  if (top.keer < van) {
+    const lichter = Math.min(top.kilo, Math.max(stap, Math.floor(kracht(top) / (1 + van / 30) / stap) * stap));
+    return { sets: metGewicht(lichter, () => van), uitleg: lichter < top.kilo ? `lichter, maar wel ${van} goede herhalingen` : `${van} herhalingen halen` };
+  }
+  const werk = sets.filter(zwaar(top.kilo)), geschat = basis.geschat ? ", geschat uit je totalen" : "";
+  if (werk.every((set) => opGewicht(set, top.kilo) >= tot)) return { sets: metGewicht(top.kilo + stap, () => van), uitleg: `${cijfer(stap)} kg zwaarder${geschat}` };
+  return { sets: metGewicht(top.kilo, (set) => Math.min(tot, opGewicht(set, top.kilo) + 1)), uitleg: `1 herhaling erbij per zware set${geschat}` };
+}
 function toonSchema() {
   if (!schema) return vind("s-oefeningen").replaceChildren(maak("li", { textContent: lees(SLEUTEL) ? "Je schema laden lukt niet." : "Koppel eerst je Garmin in het ochtendrapport." })), vind("s-dagen").replaceChildren();
   const beurt = aanDeBeurt(), dag = dagNu ?? beurt ?? 0;
   knoppen("s-dagen", schema.dagen.map(({ naam }, i) => naam + (i === beurt ? ", aan de beurt" : "")), dag, (i) => { dagNu = i; toonSchema(); });
-  vind("s-oefeningen").replaceChildren(...schema.dagen[dag].oefeningen.map(({ naam, sets, tip, garmin }) => {
-    const vorige = vorigeKeer(garmin);
-    return maak("li", {}, maak("b", { textContent: naam }, ...tip ? [maak("small", { textContent: tip })] : []), maak("span", { textContent: `${sets} sets` }),
-      maak("span", { textContent: vorige?.tekst ?? "" }, maak("small", { className: "mono", textContent: vorige ? kortDag(vorige.datum) : "Niet in je laatste trainingen." })));
+  vind("s-uitleg").hidden = !schema.dagen[dag].oefeningen.some(({ doel }) => doel);
+  vind("s-oefeningen").replaceChildren(...schema.dagen[dag].oefeningen.map((oefening) => {
+    const { naam, sets, tip, garmin } = oefening, vorige = vorigeKeer(garmin), doel = doelVan(oefening);
+    return maak("li", { className: doel ? "metdoel" : "" }, maak("b", { textContent: naam }, ...tip ? [maak("small", { textContent: tip })] : []), doel ? maak("span", { textContent: doel.sets.map(setTekst).join(", ") }, maak("small", { className: "mono", textContent: `doel: ${doel.uitleg}` })) : maak("span", { textContent: `${sets} sets` }),
+      maak("span", { textContent: vorige?.tekst ?? "" }, maak("small", { className: "mono", textContent: vorige ? `vorige keer: ${kortDag(vorige.datum)}` : "Niet in je laatste trainingen." })));
   }));
 }
 // Deze gebruiken de cijfers én de namen uit het schema.
@@ -498,7 +527,7 @@ function overlegTekst(vraag) {
     delen.push("Weekrapport van vorige week:\n" + [...goed.map((tekst) => "- goed: " + tekst), ...beter.map((tekst) => "- moet beter: " + tekst)].join("\n"));
     delen.push("Verbanden in mijn cijfers (geen bewezen oorzaak):\n" + verbanden().map(({ naam, punten, conclusie, vergelijk }) => `- ${naam}, ${punten.length} metingen: ${[conclusie, ...vergelijk].join(" ")}`).join("\n"));
   }
-  if (schema) delen.push(`Mijn eigen schema. Pas het niet aan, tenzij ik erom vraag:\n` + schema.dagen.map((dag) => `- ${dag.naam}: ` + dag.oefeningen.map((een) => `${een.naam} ${een.sets} sets`).join("; ")).join("\n"));
+  if (schema) delen.push(`Mijn eigen schema. Pas het niet aan, tenzij ik erom vraag:\n` + schema.dagen.map((dag) => `- ${dag.naam}: ` + dag.oefeningen.map((een) => `${een.naam} ${een.sets} sets${doelVan(een) ? `, doel volgende keer ${doelVan(een).sets.map(setTekst).join(", ")}` : ""}`).join("; ")).join("\n"));
   return [...delen, "Mijn vraag: " + vraag].join("\n\n");
 }
 async function overleg(gebeurtenis) {

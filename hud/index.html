@@ -266,6 +266,9 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #m-tabel thead th { position: sticky; top: 0; background: var(--vlak); color: var(--zacht); font-weight: 500; }
 #s-oefeningen { margin: 0; padding: 0; list-style: none; }
 #s-oefeningen li { display: grid; grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1.6fr); gap: 2px 16px; align-items: baseline; padding: 10px 4px; border-top: 1px solid var(--dof); }
+#s-oefeningen .metdoel { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.4fr); }
+#s-oefeningen .metdoel span:nth-child(2) { color: var(--a); }
+#s-uitleg { margin-top: 12px; }
 #s-oefeningen li:first-child { border-top: 0; }
 #s-oefeningen li:only-child:not(:has(span)) { display: block; }
 #s-oefeningen b { font: 500 16px var(--kop); }
@@ -553,7 +556,7 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
     <section class="paneel breed" aria-labelledby="t-trends" data-cijfers hidden><div class="titel"><h2 id="t-trends">Je cijfers over tijd</h2></div><div class="filters" id="m-periode"></div><ul class="kaarten" id="m-trends"></ul>
       <details><summary>Alle dagen als tabel</summary><div class="rol" tabindex="0" role="region" aria-labelledby="t-trends"><table id="m-tabel"></table></div></details>
     </section>
-    <section class="paneel ruim" aria-labelledby="t-schema"><div class="titel"><h2 id="t-schema">Jouw upper en lower</h2></div><div class="filters" id="s-dagen"></div><ol id="s-oefeningen"></ol></section>
+    <section class="paneel ruim" aria-labelledby="t-schema"><div class="titel"><h2 id="t-schema">Jouw upper en lower</h2></div><div class="filters" id="s-dagen"></div><ol id="s-oefeningen"></ol><p class="mono" id="s-uitleg" hidden>De doelen schuiven mee met je laatste training. Lichte sets blijven gelijk. Stop een set als je techniek slordig wordt. Pijn? Stop de oefening en ga naar een fysio of huisarts.</p></section>
     <div class="kolom">
     <section class="paneel" aria-labelledby="t-overleg"><div class="titel"><h2 id="t-overleg">Overleg met MIMIR</h2><span class="stand">via Claude</span></div>
       <form id="overleg">
