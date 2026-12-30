@@ -119,11 +119,18 @@ function zetStand(stand, tekst = STANDEN[stand]) {
   tekenBol();
 }
 
-function maakPaneel({ naam, tekst, beeld }, soort = "") {
-  const vlak = maak("article", { className: "paneel" }, maak("h3", { textContent: naam }));
-  if (beeld) vlak.append(maak("img", { alt: "", referrerPolicy: "no-referrer", onerror: ({ target }) => target.remove(), src: beeld }));
-  if (tekst) vlak.append(maak("p", { textContent: tekst.join(" ") }));
-  return maak("li", { className: soort }, vlak);
+// Een plek is een vaste plaats in de ruimte: 0 = hoofdplaat, 1 = weetjes, 2 t/m 6 = de rest. Zie index.html.
+function maakPlaat(plek, ...inhoud) {
+  const plaat = maak("li", { className: plek ? "" : "hoofd", tabIndex: 0 }, maak("article", {}, ...inhoud));
+  plaat.dataset.plek = plek;
+  plaat.style.setProperty("--plek", plek);
+  return plaat;
+}
+function maakPaneel({ naam, tekst, beeld }, plek) {
+  const inhoud = [maak("h3", { textContent: naam })];
+  if (beeld) inhoud.push(maak("img", { alt: "", referrerPolicy: "no-referrer", onerror: ({ target }) => target.remove(), src: beeld }));
+  inhoud.push(maak("p", { textContent: tekst.join(" ") }));
+  return maakPlaat(plek, ...inhoud);
 }
 
 function belicht(paneel) {
@@ -136,8 +143,9 @@ function belicht(paneel) {
 // Zet de volgende panelen klaar en geeft de functie terug die ze één voor één voorleest.
 function zetKlaar(mijn) {
   const [nu, later] = volgende(artikel.rest);
-  const panelen = nu.map((deel) => maakPaneel(deel));
+  const panelen = nu.map((deel, i) => maakPaneel(deel, i + 2));
   artikel.rest = later;
+  vind("j-panelen").querySelectorAll('li:not([data-plek="0"], [data-plek="1"])').forEach((oud) => oud.remove()); // hun plek is weer nodig
   vind("j-panelen").append(...panelen);
   return async () => {
     for (const [i, { tekst }] of nu.entries()) {
@@ -189,8 +197,8 @@ async function beantwoord(vraag) {
     return;
   }
   artikel = gevonden;
-  const { hoofd, feiten, link } = artikel, groot = maakPaneel(hoofd, "hoofd");
-  const weetjes = feiten.length && maak("li", {}, maak("article", { className: "paneel" }, maak("h3", { textContent: "Key facts" }), maak("dl", {}, ...feiten.flatMap(([kop, waarde]) => [maak("dt", { textContent: kop }), maak("dd", { textContent: waarde })]))));
+  const { hoofd, feiten, link } = artikel, groot = maakPaneel(hoofd, 0);
+  const weetjes = feiten.length && maakPlaat(1, maak("h3", { textContent: "Key facts" }), maak("dl", {}, ...feiten.flatMap(([kop, waarde]) => [maak("dt", { textContent: kop }), maak("dd", { textContent: waarde })])));
   vind("j-panelen").append(groot, ...weetjes ? [weetjes] : []);
   vind("j-bron").hidden = false;
   vind("j-link").href = link;
@@ -279,6 +287,12 @@ function startJarvis() {
     gebeurtenis.preventDefault();
     beantwoord(vind("j-vraag").value);
     vind("j-form").reset();
+  };
+  // De platen draaien iets mee met je muis. Zo zie je de diepte.
+  vind("jarvis").onpointermove = ({ clientX, clientY, pointerType }) => {
+    if (pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    vind("j-panelen").style.setProperty("--kx", (clientX / innerWidth * 2 - 1).toFixed(3));
+    vind("j-panelen").style.setProperty("--ky", (clientY / innerHeight * 2 - 1).toFixed(3));
   };
   vind("j-stem").onchange = ({ target }) => {
     localStorage.setItem(STEM, target.value);

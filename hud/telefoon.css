@@ -121,10 +121,6 @@ h2 { font-size: 16px; color: color-mix(in srgb, var(--a) 65%, var(--tekst)); }
 
 /* ---------- Tab Experimenteel Jarvis ---------- */
 header .lang { display: none; }
-#j-panelen { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; padding: 0; }
-#j-panelen .hoofd { grid-area: auto; }
-#j-panelen .nu { scale: 1.02; }
-#j-panelen .nu .paneel { background: var(--vlak); border-color: var(--a); }
 #j-panelen li { scroll-margin-bottom: 250px; }
 #j-tekst { font-size: 17px; }
 #jarvis.antwoord #j-bol { right: 12px; bottom: calc(var(--balk) + 26px); width: 84px; }
