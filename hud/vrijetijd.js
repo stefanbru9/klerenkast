@@ -1,5 +1,5 @@
 // De tab Vrije tijd: Spotify bedienen, evenementen in Breda en je kijk- en gamelijst met releasedatums.
-// Gebruikt vind, maak, lees, klokTijd, datumDeel, dagNaam en dagSleutel uit index.html.
+// Gebruikt vind, maak, lees, klokTijd, datumDeel, dagNaam, dagSleutel, haalPrive en SLEUTEL uit index.html.
 const leesJson = (naam, anders) => { try { return JSON.parse(lees(naam)) ?? anders; } catch { return anders; } };
 const buiten = (link, eigen, ...kinderen) => maak("a", { href: link?.startsWith("https://") ? link : "#", target: "_blank", rel: "noopener", ...eigen }, ...kinderen);
 const vrijOpen = () => document.body.dataset.scherm === "vrijetijd" && !document.hidden;
@@ -343,12 +343,53 @@ async function kijkLijstNa() {
   }
 }
 
+/* ---------- Aanbevolen ---------- */
+// hud-prive maakt elke nacht aanbevolen.json uit je Letterboxd, Netflix en Steam. Wat je afwijst, onthoudt deze browser.
+const AFGEWEZEN = "hud-afgewezen", BEHEER = "https://github.com/stefanbru9/hud-prive/", GEHEIM = BEHEER + "settings/secrets/actions/new";
+const HULP = {
+  tmdb: ["Films en series: maak een gratis sleutel bij ", ["TMDB", "https://www.themoviedb.org/settings/api"], " en bewaar hem ", ["als secret TMDB_TOKEN", GEHEIM], "."],
+  steam: ["Games: maak een sleutel bij ", ["Steam", "https://steamcommunity.com/dev/apikey"], " en bewaar hem ", ["als secret STEAM_API_KEY", GEHEIM], "."],
+};
+let tips = null, gekozenTip = "Alles", tipFout = false;
+
+// Zonder wat je hebt afgewezen of al op je kijk- en gamelijst staat. Bij Alles om en om: film, serie, game.
+function kiesTips(items, soort, weg, titels) {
+  const over = items.filter(({ link, titel }) => !weg.includes(link) && !titels.includes(titel.toLowerCase()));
+  if (soort !== "Alles") return over.filter((item) => item.soort === soort);
+  const teller = {};
+  return over.map((item) => ({ item, rang: teller[item.soort] = (teller[item.soort] ?? 0) + 1 })).sort((a, b) => a.rang - b.rang).map(({ item }) => item).slice(0, 12);
+}
+
+function toonAanbevolen() {
+  const { items = [], mist = [], fouten = {}, opgehaald } = tips ?? {}, soorten = SOORTEN.filter((soort) => items.some((item) => item.soort === soort));
+  if (!soorten.includes(gekozenTip)) gekozenTip = "Alles";
+  vind("a-stand").textContent = tipFout ? "laden lukt niet" : opgehaald ? "van " + datumDeel(new Date(opgehaald), { day: "numeric", month: "short" }) : "niet gekoppeld";
+  vind("a-stand").classList.toggle("let", tipFout || !opgehaald);
+  vind("a-soort").replaceChildren(...(soorten.length > 1 ? ["Alles", ...soorten] : []).map((soort) => { const knop = maak("button", { type: "button", textContent: soort, onclick: () => { gekozenTip = soort; toonAanbevolen(); } }); knop.setAttribute("aria-pressed", soort === gekozenTip); return knop; }));
+  const weg = leesJson(AFGEWEZEN, []), lijst = kiesTips(items, gekozenTip, weg, leesLijst().map(({ titel }) => titel.toLowerCase()));
+  vind("a-kaarten").replaceChildren(...lijst.map(({ soort, titel, datum, tekst, cijfer, foto, link, waar, omdat }) => maak("li", {},
+    buiten(link, {}, ...foto?.startsWith("https://") ? [maak("img", { alt: "", loading: "lazy", referrerPolicy: "no-referrer", onerror: ({ target }) => target.remove(), src: foto })] : [],
+      maak("span", { className: "mono" }, maak("b", { textContent: soort }), " " + [datum?.slice(0, 4), soort === "Game" ? `${cijfer}% positief` : `${String(cijfer).replace(".", ",")} van 10`, ...soort === "Game" ? [] : waar].filter(Boolean).join(", ")),
+      maak("h3", { textContent: titel }), maak("p", { className: "omdat", textContent: `Past bij ${omdat.join(" en ")}` }), maak("p", { textContent: tekst, title: tekst })),
+    maak("div", { className: "doe" },
+      maak("button", { type: "button", textContent: "Op mijn lijst", ariaLabel: `Zet ${titel} op mijn lijst`, onclick: () => { bewaarLijst([...leesLijst(), { soort, titel, link, datum, waar: soort === "Game" ? "" : waar.join(", ") }]); toonAanbevolen(); } }),
+      maak("button", { type: "button", textContent: "Niet voor mij", ariaLabel: `${titel} is niet voor mij`, onclick: () => { localStorage.setItem(AFGEWEZEN, JSON.stringify([...leesJson(AFGEWEZEN, []), link])); toonAanbevolen(); } })))));
+  const regel = (delen) => maak("li", {}, ...delen.map((deel) => Array.isArray(deel) ? buiten(deel[1], { textContent: deel[0] }) : deel));
+  vind("a-hulp").replaceChildren(...!tips ? [regel([tipFout ? "Je aanbevelingen laden lukt nu niet." : lees(SLEUTEL) ? "Er zijn nog geen aanbevelingen gemaakt, of je leessleutel werkt niet." : "Vul eerst je leessleutel in bij het ochtendrapport op Overzicht."])]
+    : [...mist.filter((bron) => HULP[bron]).map((bron) => regel(HULP[bron])), ...Object.values(fouten).map((fout) => regel([`Let op: ${fout}.`])), ...items.length && !lijst.length ? [regel(["Je hebt alles gehad. Morgenvroeg kijkt de HUD opnieuw."])] : []]);
+}
+
+async function laadAanbevolen() {
+  try { tips = lees(SLEUTEL) ? await haalPrive("aanbevolen.json") : null; tipFout = false; } catch (fout) { console.error(fout); tipFout = !tips; }
+  toonAanbevolen();
+}
+
 /* ---------- Starten ---------- */
 let vrijGestart = false;
 function toonVrijetijd() {
   if (!vrijOpen()) return;
   openSpotify();
-  toonEvenementen(); toonLijst(); kijkLijstNa();
+  toonEvenementen(); toonLijst(); kijkLijstNa(); laadAanbevolen();
   if (!vrijGestart || !agendaBreda) laadEvenementen();
   vrijGestart = true;
 }

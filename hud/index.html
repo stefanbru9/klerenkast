@@ -353,6 +353,21 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 .weg { width: 40px; height: 40px; border: 0; background: none; color: var(--zacht); font-size: 22px; }
 .weg:hover { color: var(--tekst); }
 #l-gezien { margin-top: 10px; }
+#a-kaarten { margin-top: 6px; }
+#a-kaarten:empty { display: none; }
+#a-kaarten > li { display: flex; flex-direction: column; padding: 0; background: var(--dof); }
+#a-kaarten a { flex: 1; height: auto; background: none; border: 0; }
+#a-kaarten a:hover h3 { text-decoration: underline; }
+#a-kaarten h3 { margin: 0 14px; color: var(--tekst); }
+#a-kaarten a span b { font: inherit; color: var(--a); }
+#a-kaarten .omdat { color: var(--tekst); -webkit-line-clamp: 2; }
+#a-kaarten .doe { display: flex; border-top: 1px solid var(--lijn); }
+#a-kaarten .doe button { flex: 1; min-height: 44px; border: 0; background: none; color: var(--a); font: 500 14px var(--kop); }
+#a-kaarten .doe button + button { border-left: 1px solid var(--lijn); color: var(--zacht); }
+#a-kaarten .doe button:hover { background: var(--lijn); color: var(--tekst); }
+#a-hulp { margin-top: 10px; }
+#a-hulp li { padding: 8px 4px; border-top: 1px solid var(--dof); }
+#a-hulp li a { display: inline; padding: 0; border: 0; background: none; color: var(--a); text-decoration: underline; }
 #e-dagen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 20px; margin-top: 6px; }
 #e-dagen li a { display: flex; gap: 12px; padding: 10px 4px; }
 #e-dagen img { flex: 0 0 104px; width: 104px; height: 78px; object-fit: cover; background: var(--dof); }
@@ -626,6 +641,12 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
       <details id="l-gezien" hidden><summary></summary><ul></ul></details>
       <p class="mono bronnen">Datums van <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> en <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a>, elke 12 uur nagekeken.</p>
     </section>
+    <section class="paneel breed" aria-labelledby="t-aanbevolen"><div class="titel"><h2 id="t-aanbevolen">Aanbevolen</h2><span class="stand" id="a-stand" role="status"></span></div>
+      <div class="filters" id="a-soort" role="group" aria-label="Soort"></div>
+      <ul class="kaarten" id="a-kaarten"></ul>
+      <ul id="a-hulp"></ul>
+      <p class="mono bronnen">Films en series: <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Waar je kunt kijken: <a href="https://www.justwatch.com/nl" target="_blank" rel="noopener">JustWatch</a>. Games: <a href="https://store.steampowered.com" target="_blank" rel="noopener">Steam</a>.</p>
+    </section>
     <section class="paneel breed" aria-labelledby="t-breda"><div class="titel"><h2 id="t-breda">Te doen in Breda</h2><span class="stand" id="e-stand" role="status"></span></div>
       <div class="filters" id="e-periode" role="group" aria-label="Periode"></div>
       <div id="e-dagen"></div>
@@ -839,9 +860,9 @@ vind("oefening").onsubmit = (gebeurtenis) => {
   vind("oefening").reset();
   vind("o-naam").focus();
 };
-vind("koppel").onsubmit = (gebeurtenis) => { gebeurtenis.preventDefault(); localStorage.setItem(SLEUTEL, vind("sleutel").value.trim()); vind("sleutel").value = ""; laadSlaap(); laadAgenda(); laadLog(); laadSchema(); };
+vind("koppel").onsubmit = (gebeurtenis) => { gebeurtenis.preventDefault(); localStorage.setItem(SLEUTEL, vind("sleutel").value.trim()); vind("sleutel").value = ""; laadAanbevolen(); laadSlaap(); laadAgenda(); laadLog(); laadSchema(); };
 vind("m-ververs").onclick = () => ververs();
-vind("ontkoppel").onclick = () => { localStorage.removeItem(SLEUTEL); laadSlaap(); laadAgenda(); laadLog(); laadSchema(); };
+vind("ontkoppel").onclick = () => { localStorage.removeItem(SLEUTEL); laadAanbevolen(); laadSlaap(); laadAgenda(); laadLog(); laadSchema(); };
 
 const dagNaam = (dag, nu = new Date()) => {
   const verschil = Math.round((new Date(dag).setHours(12, 0, 0, 0) - new Date(nu).setHours(12, 0, 0, 0)) / 86400000);

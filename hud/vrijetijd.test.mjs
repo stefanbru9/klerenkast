@@ -39,3 +39,9 @@ test("telt af in dagen", () => {
 test("toont geen verzonnen tijd als de agenda er geen heeft", () => {
   assert.deepEqual([["2027-01-02T23:59", "2027-01-02T23:59"], ["2027-01-02T21:00", "2027-01-03T02:00"], ["2027-01-02T20:30", "2027-01-02T20:30"]].map(([van, tot]) => pagina.tijdVan({ van, tot })), ["hele dag", "21:00–02:00", "20:30"]);
 });
+
+test("toont tips om en om, zonder wat je afwees of al op je lijst hebt", () => {
+  const items = ["Film a", "Film b", "Film c", "Serie d", "Game e"].map((naam) => ({ soort: naam.split(" ")[0], titel: naam.toUpperCase(), link: naam }));
+  assert.deepEqual(Array.from(pagina.kiesTips(items, "Alles", ["Film a"], ["film c"]), ({ link }) => link), ["Film b", "Serie d", "Game e"]);
+  assert.deepEqual(Array.from(pagina.kiesTips(items, "Film", [], []), ({ link }) => link), ["Film a", "Film b", "Film c"]);
+});
