@@ -181,6 +181,11 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #health > *, #vrijetijd > * { grid-column: span 4; }
 #health > .ruim, #vrijetijd > .ruim { grid-column: span 8; }
 #health > .breed, #vrijetijd > .breed { grid-column: 1 / -1; }
+#m-ververs { flex: none; min-height: 28px; padding: 2px 10px; font-size: 13px; }
+#m-ververs:disabled { opacity: .5; cursor: progress; }
+#m-verversstand { margin: 0 0 12px; }
+#m-verversstand a { color: var(--a); text-decoration: underline; }
+#m-verversstand:empty { display: none; }
 #health h3 { margin: 0; font: 500 16px/1.25 var(--kop); }
 #health details { margin-top: 14px; }
 #health summary { min-height: 28px; cursor: pointer; color: var(--a); }
@@ -441,7 +446,7 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
           <div class="voet"><span class="mono">uit je Garmin</span><button class="tekst" id="ontkoppel" type="button">ontkoppel</button></div>
         </div>
         <form id="koppel" hidden>
-          <p>Maak een <a href="https://github.com/settings/personal-access-tokens/new?name=HUD+slaap&target_name=stefanbru9&expires_in=365&contents=read" target="_blank" rel="noopener">leessleutel bij GitHub</a>. Kies bij Repository access alleen hud-prive, en controleer dat bij Permissions “Contents: Read-only” staat. De sleutel blijft in deze browser.</p>
+          <p>Maak een <a href="https://github.com/settings/personal-access-tokens/new?name=HUD+slaap&target_name=stefanbru9&expires_in=365&contents=read&actions=write" target="_blank" rel="noopener">leessleutel bij GitHub</a>. Kies bij Repository access alleen hud-prive, en controleer dat bij Permissions “Contents: Read-only” en “Actions: Read and write” staan. Dat laatste is voor de knop Ververs in Health. De sleutel blijft in deze browser.</p>
           <label for="sleutel">Leessleutel</label>
           <input id="sleutel" type="password" autocomplete="off" required>
           <button class="knop">Koppel</button>
@@ -527,7 +532,8 @@ if (performance.getEntriesByType("navigation")[0]?.type === "navigate" && !locat
   </main>
   <main id="health" hidden>
     <section class="paneel" id="h-advies" aria-labelledby="t-advies"><div class="titel"><h2 id="t-advies">MIMIR, advies voor vandaag</h2></div><p id="m-oordeel"></p><div class="briefing" id="m-briefing">Cijfers laden…</div><p class="mono">Vaste regels op je Garmin-cijfers, geen medisch advies. Bij pijn, een blessure of klachten: ga naar je huisarts of fysio.</p></section>
-    <section class="paneel" id="h-energie" aria-labelledby="t-energie" data-cijfers hidden><div class="titel"><h2 id="t-energie">Energie en herstel</h2><span class="stand" id="m-wanneer"></span></div>
+    <section class="paneel" id="h-energie" aria-labelledby="t-energie" data-cijfers hidden><div class="titel"><h2 id="t-energie">Energie en herstel</h2><span class="stand" id="m-wanneer"></span><button class="knop" id="m-ververs" type="button">Ververs</button></div>
+      <p id="m-verversstand" role="status"></p>
       <div id="m-energie">
         <div class="reactor" id="m-accu"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="streep" cx="100" cy="100" r="95" stroke-width="7" stroke-dasharray="1.500 6"/><circle cx="100" cy="100" r="80" stroke-width="11"/><circle class="boog" cx="100" cy="100" r="80" stroke-width="11" pathLength="100"/><circle class="streep" cx="100" cy="100" r="66" stroke-dasharray="60 20"/></svg><b></b><span>Body Battery</span></div>
         <dl class="cijfers" id="m-nu"></dl>
@@ -834,6 +840,7 @@ vind("oefening").onsubmit = (gebeurtenis) => {
   vind("o-naam").focus();
 };
 vind("koppel").onsubmit = (gebeurtenis) => { gebeurtenis.preventDefault(); localStorage.setItem(SLEUTEL, vind("sleutel").value.trim()); vind("sleutel").value = ""; laadSlaap(); laadAgenda(); laadLog(); laadSchema(); };
+vind("m-ververs").onclick = () => ververs();
 vind("ontkoppel").onclick = () => { localStorage.removeItem(SLEUTEL); laadSlaap(); laadAgenda(); laadLog(); laadSchema(); };
 
 const dagNaam = (dag, nu = new Date()) => {

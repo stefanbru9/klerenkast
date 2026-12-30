@@ -81,6 +81,8 @@ h2 { font-size: 16px; color: color-mix(in srgb, var(--a) 65%, var(--tekst)); }
 #s-oefeningen span + span { grid-column: 1 / -1; }
 #vraag { border-radius: 10px; font-size: 16px; }
 #overleg .knop { justify-content: center; width: 100%; clip-path: none; }
+#m-wanneer { flex: none; }
+#m-ververs { min-height: 44px; padding: 0 12px; clip-path: none; letter-spacing: .04em; }
 
 /* ---------- Tabs Nieuws en Sport ---------- */
 .krantkop h2 { font-size: 24px; }
