@@ -92,7 +92,7 @@ test("doel: eerst herhalingen, dan gewicht, en een maximale test telt niet", () 
   assert.equal(doel([set(10, 40), set(8, 60), set(7, 60)]), "10×40 9×60 8×60");
   assert.equal(doel([set(10, 40), set(10, 60), set(6, 60)]), "10×40 10×60 7×60");
   assert.equal(doel([set(10, 40), set(10, 60), set(11, 60)]), "10×40 6×62,5 6×62,5");
-  assert.equal(doel([set(10, 40), set(8, 60), set(1, 90)], [set(10, 40), set(8, 80), set(5, 82.5)]), "10×40 8×80 5×82,5");
+  assert.equal(doel([set(10, 40), set(8, 60), set(1, 90)], [set(10, 40), set(8, 80), set(5, 82.5)]), "10×40 8×80 6×80");
   assert.equal(doel([set(10, 40), set(10, 60), set(5, 70)]), "10×40 10×60 6×70");
   assert.equal(doel([set(10, 40), set(5, 60)], [set(5, 60)]), "10×40 6×60");
   assert.equal(doel({ sets: 3, herhalingen: 28, kilo: 60, volume: 1480 }), "10×40 10×60 10×60");

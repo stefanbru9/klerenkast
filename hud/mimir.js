@@ -481,7 +481,11 @@ function doelVan({ garmin, doel }) {
   const basis = getest ? keren.reduce((beste, keer) => kracht(keer.top) > kracht(beste.top) ? keer : beste) : keren[0], { sets, top, datum } = basis;
   const zwaar = (gewicht) => (set) => set.kilo >= gewicht * .95, opGewicht = (set, gewicht) => set.kilo === gewicht ? set.keer : Math.max(1, Math.floor(30 * (kracht(set) / gewicht - 1) + 1e-6));
   const metGewicht = (gewicht, keer) => sets.map((set) => zwaar(Math.min(gewicht, top.kilo))(set) ? { keer: keer(set), kilo: gewicht } : set);
-  if (basis !== keren[0]) return { sets, uitleg: `eerst terug naar je niveau van ${kortDag(datum)}` };
+  if (getest) {
+    // Volume in plaats van een piek: sets zwaarder dan je zwaarste set binnen het bereik gaan naar dat gewicht, met meer herhalingen.
+    const plafond = Math.max(...sets.filter((set) => set.keer >= van).map((set) => set.kilo ?? 0));
+    return { sets: sets.map((set) => plafond > 0 && set.kilo > plafond ? { keer: Math.min(tot, Math.max(van, opGewicht(set, plafond))), kilo: plafond } : set), uitleg: `volume in plaats van je maximum, op basis van ${kortDag(datum)}` };
+  }
   const lichter = Math.floor(kracht(top) / (1 + van / 30) / stap) * stap;
   if (top.keer < van - 1 && lichter > 0 && lichter < top.kilo) return { sets: metGewicht(lichter, () => van), uitleg: `lichter, maar wel ${van} goede herhalingen` };
   const werk = sets.filter(zwaar(top.kilo)), geschat = basis.geschat ? ", geschat uit je totalen" : "";
