@@ -113,6 +113,10 @@ h2 { font-size: 16px; color: color-mix(in srgb, var(--a) 65%, var(--tekst)); }
 #vrijetijd summary { line-height: 44px; }
 #e-dagen img { border-radius: 10px; }
 #sp-volume { min-height: 44px; }
+/* Opzij vegen, anders is het vak twaalf kaarten hoog. */
+#a-kaarten { display: flex; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
+#a-kaarten > li { flex: 0 0 82%; overflow: hidden; border-radius: var(--rond); scroll-snap-align: start; }
+#a-kaarten a { border-radius: 0; }
 
 /* ---------- Groter voor je duim ---------- */
 .filters { gap: 6px; }
