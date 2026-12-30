@@ -294,23 +294,38 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #oefening input { min-height: 36px; padding: 0 10px; border: 1px solid var(--lijn); background: var(--grond); }
 
 /* ---------- Tab Experimenteel Jarvis ---------- */
-#jarvis { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
-#t-jarvis { align-self: flex-start; color: var(--zacht); }
-#j-bol { width: min(440px, 80vw); margin: auto 0 0; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--a) 13%, transparent), transparent 68%); }
+#jarvis { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+#j-kop { display: flex; align-items: center; gap: 14px; align-self: stretch; }
+#j-kop h2 { color: var(--zacht); }
+#j-open { margin-left: auto; }
+#j-bol { position: relative; width: min(440px, 80vw); margin: auto 0 0; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--a) 13%, transparent), transparent 68%); }
 #j-bol canvas { display: block; width: 100%; aspect-ratio: 1; }
-#j-onder { display: grid; justify-items: center; gap: 8px; margin-bottom: auto; text-align: center; }
+/* Twee meetringen om de bol. */
+#j-bol::before, #j-bol::after { content: ""; position: absolute; inset: 1%; border-radius: 50%; border: 2px solid transparent; border-block-color: color-mix(in srgb, var(--a) 55%, transparent); animation: draai 24s linear infinite; }
+#j-bol::after { inset: -4%; border: 5px dotted color-mix(in srgb, var(--a) 26%, transparent); animation: draai 90s linear infinite reverse; }
+[data-stand="denkt"] #j-bol::before { animation-duration: 1.6s; }
+#j-onder { display: grid; justify-items: center; gap: 8px; margin: 14px 0 auto; text-align: center; }
 #j-tekst { max-width: 70ch; font-size: 20px; text-wrap: balance; }
-#j-tekst:empty { display: none; }
+#j-tekst:empty, #j-stemstand:empty, #jarvis.antwoord :is(#j-voorbeelden, #j-stemstand) { display: none; }
+#j-voorbeelden { justify-content: center; margin: 0; }
+#j-voorbeelden button { min-height: 34px; padding: 0 12px; }
+#j-bron a, #j-instellingen a { color: var(--a); text-decoration: underline; }
+#j-instellingen { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); padding: 0 18px 18px; border: 1px solid var(--a); background: var(--vlak); color: var(--tekst); }
+#j-instellingen::backdrop { background: rgb(0 0 0 / .7); }
+#j-instellingen h3 { margin: 18px 0 8px; font: 500 16px/1.25 var(--kop); color: var(--a); }
+#j-instellingen :is(input, select) { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--lijn); background: var(--grond); color: inherit; font: inherit; }
+#j-instellingen form { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 10px 0; }
+#j-claudeform input { grid-column: 1 / -1; }
+#j-instellingen summary { min-height: 32px; margin-top: 10px; cursor: pointer; color: var(--a); }
+#j-instellingen :is(p, button) ~ p, #j-openrouter { margin-top: 10px; }
+#j-instellingen label { display: block; margin-bottom: 6px; }
 #j-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; width: min(100%, 560px); }
-#j-form input, #j-stem { min-height: 40px; padding: 0 10px; border: 1px solid var(--lijn); background: var(--grond); color: inherit; font: inherit; }
-#j-stem { max-width: 260px; }
-#j-voet { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 24px; }
-#j-voet a { color: var(--a); text-decoration: underline; }
+#j-form input { min-height: 40px; padding: 0 10px; border: 1px solid var(--lijn); background: var(--grond); }
 #j-panelen:empty { display: none; }
 /* Losse hologramplaten: elke plek heeft een eigen hoek (--draai), diepte (--diep) en breedte. */
 #j-panelen { --kx: 0; --ky: 0; --voor: 25px; position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 22px; width: 100%; padding: 14px 0; }
-#j-panelen li { --draai: 9deg; --diep: 0px; width: 88%; outline: 0; animation: zweef 8s ease-in-out infinite alternate; scroll-margin: 20px; }
-#j-panelen li:nth-child(even) { --draai: -9deg; align-self: flex-end; animation-duration: 10s; animation-delay: -5s; }
+#j-panelen > li { --draai: 9deg; --diep: 0px; width: 88%; outline: 0; animation: zweef 8s ease-in-out infinite alternate; scroll-margin: 20px; }
+#j-panelen > li:nth-child(even) { --draai: -9deg; align-self: flex-end; animation-duration: 10s; animation-delay: -5s; }
 @keyframes zweef { from { translate: 0 -6px; } to { translate: 4px 7px; } }
 @keyframes projecteer { from { opacity: 0; scale: .2; filter: brightness(4); } }
 #j-panelen article { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; border: 1px solid color-mix(in srgb, var(--a) 45%, transparent); border-radius: 3px;
@@ -321,18 +336,34 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #j-panelen article::before { content: ""; position: absolute; top: -4px; left: 14px; width: 54px; height: 7px; background: var(--a); }
 #j-panelen .gezien article { opacity: .78; }
 #jarvis[data-stand="rust"] #j-panelen article { opacity: 1; }
-#j-panelen li:is(.nu, :focus-visible, [data-stand="rust"] :hover) { z-index: 9; }
-#j-panelen li:is(.nu, :focus-visible, [data-stand="rust"] :hover) article { --draai: 0deg; --diep: var(--voor); opacity: 1; border-color: var(--a); box-shadow: 0 0 44px color-mix(in srgb, var(--a) 50%, transparent), 0 50px 50px -20px #000, inset 0 0 30px color-mix(in srgb, var(--a) 14%, transparent); }
+#j-panelen > li:is(.nu, :focus-visible, [data-stand="rust"] :hover) { z-index: 9; }
+#j-panelen > li:is(.nu, :focus-visible, [data-stand="rust"] :hover) article { --draai: 0deg; --diep: var(--voor); opacity: 1; border-color: var(--a); box-shadow: 0 0 44px color-mix(in srgb, var(--a) 50%, transparent), 0 50px 50px -20px #000, inset 0 0 30px color-mix(in srgb, var(--a) 14%, transparent); }
 #j-panelen h3 { margin: 0; font: 500 16px/1.25 var(--kop); letter-spacing: .04em; text-transform: uppercase; color: var(--a); }
-#j-panelen img { width: 100%; height: 150px; object-fit: contain; }
+#j-panelen img { order: 1; width: 100%; height: 150px; object-fit: contain; }
+#j-panelen article > :is(p, ul, dl) { order: 2; }
+#j-panelen p:empty { display: none; }
+#j-panelen article ul { display: grid; gap: 6px; }
+#j-panelen article li { padding-left: 10px; border-left: 2px solid var(--lijn); font-size: 14px; }
 #j-panelen .hoofd h3 { font-size: 24px; }
 #j-panelen .hoofd img { height: 260px; }
 #j-panelen p { display: block; }
 #j-panelen dt { font: 500 12px var(--kop); text-transform: uppercase; color: var(--zacht); }
 #j-panelen dd { margin-bottom: 8px; font: 500 15px/1.3 var(--mono); }
+/* Smaller dan een laptop: slides om opzij te vegen. De stippen komen van ::scroll-marker. */
+@media (max-width: 1099px) {
+  #j-panelen { flex-direction: row; gap: 14px; height: max(360px, calc(100dvh - 380px)); padding: 12px 7%; margin-inline: -16px; width: calc(100% + 32px); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-marker-group: after; }
+  #j-panelen > li, #j-panelen > li:nth-child(even) { --draai: 0deg; flex: 0 0 100%; align-self: stretch; scroll-snap-align: center; scroll-snap-stop: always; animation: none; }
+  #j-panelen article { height: 100%; overflow-y: auto; overscroll-behavior-y: contain; }
+  #j-panelen > li:nth-child(n) { --voor: 0px; }
+  #j-panelen img, #j-panelen .hoofd img { flex: 1 1 0; min-height: 120px; height: 0; }
+  #j-panelen p { font-size: 17px; line-height: 1.45; }
+  #j-panelen::scroll-marker-group { display: flex; justify-content: center; gap: 8px; height: 10px; }
+  #j-panelen > li::scroll-marker { content: ""; flex: none; width: 8px; height: 8px; border-radius: 8px; background: var(--lijn); }
+  #j-panelen > li::scroll-marker:target-current { width: 22px; background: var(--a); }
+}
 @media (min-width: 1100px) {
-  #j-panelen { --voor: 90px; display: block; height: max(640px, calc(100vh - 290px)); padding: 0; }
-  #j-panelen li, #j-panelen li:nth-child(even) { position: absolute; left: var(--x); top: var(--y); width: var(--b); }
+  #j-panelen { --voor: 90px; display: block; height: max(560px, calc(100vh - 350px)); padding: 0; }
+  #j-panelen > li, #j-panelen > li:nth-child(even) { position: absolute; left: var(--x); top: var(--y); width: var(--b); }
   #j-panelen [data-plek="0"] { --x: 29%; --y: 11%; --b: 28%; --draai: 4deg; --diep: -40px; z-index: 1; }
   #j-panelen [data-plek="1"] { --x: 3%; --y: 3%; --b: 18%; --draai: 24deg; --diep: 40px; z-index: 3; }
   #j-panelen [data-plek="2"] { --x: 11%; --y: 46%; --b: 19%; --draai: 15deg; --diep: 80px; z-index: 5; }
@@ -340,14 +371,13 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
   #j-panelen [data-plek="4"] { --x: 81%; --y: 9%; --b: 17%; --draai: -26deg; --diep: -20px; z-index: 2; }
   #j-panelen [data-plek="5"] { --x: 54%; --y: 50%; --b: 18%; --draai: -5deg; --diep: 90px; z-index: 6; }
   #j-panelen [data-plek="6"] { --x: 76%; --y: 55%; --b: 18%; --draai: -19deg; --diep: 50px; z-index: 4; }
-  #j-panelen li:nth-child(3n) { animation-duration: 11s; animation-delay: -7s; }
+  #j-panelen > li:nth-child(3n) { animation-duration: 11s; animation-delay: -7s; }
   /* Lange tekst past niet op een zwevende plaat; hij klapt open zodra de plaat naar voren komt. */
-  #j-panelen li:not(.nu, :focus-visible, [data-stand="rust"] :hover) p { display: -webkit-box; -webkit-line-clamp: 3; }
+  #j-panelen > li:not(.nu, :focus-visible, [data-stand="rust"] :hover) p { display: -webkit-box; -webkit-line-clamp: 3; }
 }
-@media (prefers-reduced-motion: reduce) { #j-panelen li, #j-panelen article { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { #j-panelen > li, #j-panelen article { animation: none; transition: none; } }
 #jarvis.antwoord #j-bol { position: fixed; z-index: 3; right: 24px; bottom: 24px; width: 104px; margin: 0; background-color: #06121a; }
 #jarvis.antwoord #j-onder { position: sticky; z-index: 2; bottom: 0; width: 100%; margin: 0; padding: 12px 140px; background: linear-gradient(transparent, var(--grond) 30%); }
-#jarvis.antwoord #j-voet { padding: 0 140px; }
 
 /* ---------- Tab Vrije tijd ---------- */
 #vrijetijd h3 { margin: 0 0 6px; font: 500 16px/1.25 var(--kop); color: var(--a); }
@@ -723,20 +753,40 @@ addEventListener("click", ({ target }) => {
     </section>
   </main>
   <main id="jarvis" data-stand="rust" aria-labelledby="t-jarvis" hidden>
-    <h2 id="t-jarvis">Experimenteel Jarvis</h2>
-    <ul id="j-panelen"></ul>
+    <div id="j-kop"><h2 id="t-jarvis"><span class="lang">Experimenteel </span>Jarvis</h2><span class="stand" id="j-ai"></span><button class="tekst" id="j-open" type="button">Instellingen</button></div>
+    <ul id="j-panelen" lang="en"></ul>
     <button id="j-bol" type="button"><canvas aria-hidden="true"></canvas></button>
     <div id="j-onder">
       <p id="j-tekst" lang="en"></p>
       <p class="mono" id="j-stand" role="status"></p>
       <button class="knop" id="j-verder" type="button" hidden>Ga verder</button>
     </div>
-    <form id="j-form"><input id="j-vraag" aria-label="Typ je vraag in het Engels" placeholder="Of typ: Who is Batman?" maxlength="200" autocomplete="off" required><button class="knop">Vraag</button></form>
-    <div id="j-voet">
-      <p class="mono" id="j-bron" hidden>Bron: <a id="j-link" target="_blank" rel="noopener"></a>, Wikipedia (tekst CC BY-SA)</p>
-      <label id="j-stemvak" hidden>Stem <select id="j-stem"></select></label>
-      <p class="mono">Geen AI: Jarvis leest voor uit de Engelse Wikipedia. Chrome stuurt je ingesproken vraag naar Google om hem te verstaan.</p>
-    </div>
+    <div class="filters" id="j-voorbeelden" role="group" aria-label="Voorbeeldvragen" lang="en"><button type="button">Good evening, Jarvis</button><button type="button">Who is Batman?</button><button type="button">How tall is the Eiffel Tower?</button></div>
+    <form id="j-form"><input id="j-vraag" aria-label="Typ je vraag in het Engels" placeholder="Of typ je vraag in het Engels" maxlength="300" autocomplete="off" enterkeyhint="send" required><button class="knop">Vraag</button></form>
+    <p class="mono" id="j-stemstand" role="status"></p>
+    <button class="tekst" id="j-haalstem" type="button" hidden>Haal de natuurlijke stem op (65 MB)</button>
+    <p class="mono" id="j-bron" hidden>Bron: <a id="j-link" target="_blank" rel="noopener"></a>, Wikipedia (tekst CC BY-SA)</p>
+    <dialog id="j-instellingen" aria-labelledby="t-instellingen">
+      <div class="titel"><h2 id="t-instellingen">Instellingen</h2><button class="knop" id="j-dicht" type="button">Sluit</button></div>
+      <h3>Stem</h3>
+      <label for="j-stem">Kies een stem. Je hoort hem meteen.</label>
+      <select id="j-stem"></select>
+      <details><summary>ElevenLabs gebruiken</summary>
+        <p>Heb je een account bij <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener">ElevenLabs</a>, plak dan je sleutel. Gebruik via de sleutel kost tegoed. Veel stemmen werken alleen met een betaald account.</p>
+        <form id="j-elevenform"><input id="j-elevensleutel" type="password" aria-label="Sleutel van ElevenLabs" autocomplete="off" required><button class="knop">Koppel</button></form>
+        <p class="mono" id="j-elevenstand" role="status"></p>
+      </details>
+      <h3>AI</h3>
+      <p id="j-aistand" role="status"></p>
+      <button class="knop" id="j-openrouter" type="button">Koppel gratis AI</button>
+      <button class="tekst" id="j-ontkoppel" type="button" hidden>ontkoppel</button>
+      <p class="mono">Je logt in bij OpenRouter. Gratis: tot 50 vragen per dag. Aanbieders van gratis modellen mogen je vragen bewaren en ervan leren, dus vraag niets privés.</p>
+      <details><summary>Liever Claude, met een eigen sleutel</summary>
+        <p>Maak een sleutel in de <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>. Je betaalt per vraag, los van een Claude-abonnement.</p>
+        <form id="j-claudeform"><input id="j-claudesleutel" type="password" aria-label="Sleutel van Claude" autocomplete="off"><select id="j-claudemodel" aria-label="Model"><option value="claude-opus-5-6">Opus 5.6, slimst</option><option value="claude-haiku-5-5">Haiku 5.5, goedkoopst</option></select><button class="knop">Koppel</button></form>
+      </details>
+      <p class="mono">Foto's komen van Wikipedia. Sleutels blijven in deze browser. Vragen over je slaap, agenda en taken gaan niet naar een AI of ElevenLabs. Chrome stuurt je ingesproken vraag naar Google om hem te verstaan.</p>
+    </dialog>
   </main>
   <nav class="balk" aria-label="Menu onderaan">
     <a href="#nieuws"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7 9h10M7 12h5M7 15h5M15 12h2v3h-2z"/></svg>Nieuws</a>
@@ -953,6 +1003,7 @@ const dagNaam = (dag, nu = new Date()) => {
   return verschil === 0 ? "vandaag" : verschil === 1 ? "morgen" : datumDeel(new Date(dag), { weekday: "short", day: "numeric", month: "short" });
 };
 
+let agendaNu = null, weerNu = null; // ook voor Jarvis
 async function laadAgenda() {
   const lijst = vind("agenda").querySelector("ul"), hulp = vind("agendahulp");
   const stand = (tekst, waarschuw = false, aantal = "–") => { vind("n-agenda").textContent = aantal; vind("agendastand").textContent = tekst; vind("agendastand").classList.toggle("let", waarschuw); };
@@ -964,6 +1015,7 @@ async function laadAgenda() {
       hulp.replaceChildren("Bewaar de geheime iCal-link van je agenda ", maak("a", { href: "https://github.com/stefanbru9/hud-prive/settings/secrets/actions/new", target: "_blank", rel: "noopener", textContent: "als secret AGENDA_URLS" }), ". De leessleutel van het ochtendrapport werkt ook voor je agenda.");
       return stand("niet gekoppeld", true);
     }
+    agendaNu = afspraken;
     const nu = Date.now(), komend = afspraken.filter(({ eind }) => eind > nu);
     lijst.replaceChildren(...komend.slice(0, 5).map(({ titel, plek, start, eind, heleDag }) => {
       const bezig = start <= nu && !heleDag;
@@ -1028,7 +1080,7 @@ function wissel() {
   vind("health").hidden = !health;
   vind("vrijetijd").hidden = !vrij;
   vind("jarvis").hidden = !jarvis;
-  if (jarvis) tekenBol(); else stopJarvis();
+  if (jarvis) { tekenBol(); bereidStemVoor(); } else stopJarvis();
   if (health || krant || vrij || jarvis) scrollTo(0, 0);
   if (terug) laadWeer(); // je plaats kan in de kledingkast veranderd zijn
   // De telefoon toont één scherm tegelijk, de pc alles naast elkaar.
@@ -1051,6 +1103,7 @@ async function laadWeer() {
     const antwoord = await fetch("https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({ latitude: plaats.lat, longitude: plaats.lon, timezone: "auto", forecast_days: 2, current: "temperature_2m,apparent_temperature,weather_code", hourly: "temperature_2m,precipitation_probability", daily: "temperature_2m_max,temperature_2m_min,precipitation_probability_max" }), { signal: AbortSignal.timeout(12000) });
     if (!antwoord.ok) throw new Error("status " + antwoord.status);
     const { current, hourly, daily } = await antwoord.json();
+    weerNu = { plaats: plaats.naam, current, daily };
     const graden = `${Math.round(current.temperature_2m)}°`, lucht = WEER.find(([code]) => current.weather_code <= code)?.[1] ?? "onbekend", kans = `${daily.precipitation_probability_max[0] ?? 0}%`;
     vind("weerplaats").textContent = plaats.naam;
     vind("graden").textContent = graden;
@@ -1076,6 +1129,8 @@ async function laadWeer() {
   <script src="mimir.js"></script>
   <script src="wedstrijden.js"></script>
   <script src="vrijetijd.js"></script>
+  <script src="jarvis-brein.js"></script>
+  <script src="jarvis-stem.js"></script>
   <script src="jarvis.js"></script>
   <script>
 vind("overleg").onsubmit = overleg;
