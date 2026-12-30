@@ -1,117 +1,10 @@
-// De tab Experimenteel Jarvis: stel hardop een vraag, en een stem legt het uit terwijl er panelen met beeld oplichten.
-// Geen AI: de uitleg komt uit de Engelse Wikipedia, de stem en de spraakherkenning uit je browser. Dus geen sleutel nodig.
-// Gebruikt vind, maak en lees uit index.html en haalOpen uit vrijetijd.js.
-const WIKI = "https://en.wikipedia.org", PER_KEER = 5, STEM = "hud-jarvis-stem";
-const OVERSLAAN = /^(references|notes|see also|external links|further reading|bibliography|sources|citations|footnotes|explanatory notes|works cited|gallery|contents)\b/i;
-
-/* ---------- Van vraag naar uitleg ---------- */
-function onderwerp(vraag) {
-  return vraag.trim().replace(/[?!.\s]+$/, "")
-    .replace(/^((hey|hi|hello|ok|okay|hé)\s+)?jarvis\b[,\s]*/i, "")
-    .replace(/^(please\s+)?(can|could|would) you\s+(please\s+)?/i, "")
-    .replace(/^(please\s+)?(what (can|do) you (know|tell me) about|what do you know about|(tell|teach) me (more |something )?about|tell me who|tell me what|explain( to me)?|vertel( me| mij)?( iets| meer)? over|leg uit)\s+/i, "")
-    .replace(/^(who|what|where|wie|wat|waar)('s|\s+(is|are|was|were|zijn|waren))\s+/i, "")
-    .replace(/^(who|what)\s+(?=.+\s(is|are|was|were)$)/i, "").replace(/(\s+really)?(\s+(is|are|was|were))?$/i, "")
-    .replace(/^(a|an|the|een|de|het)\s+(?=\S)/i, "").trim();
-}
-
-// Splitst in zinnen, maar niet na afkortingen en voorletters zoals "Dr." en "J.".
-function zinnen(tekst) {
-  const uit = [];
-  let vast = false;
-  for (const { segment } of new Intl.Segmenter("en", { granularity: "sentence" }).segment(tekst)) {
-    if (vast) uit[uit.length - 1] += segment; else uit.push(segment);
-    vast = /(\b[A-Z]|\b(Dr|Mr|Mrs|Ms|Prof|St|Sr|Jr|No|vs|c|ca|e\.g|i\.e))\.\s*$/.test(segment);
-  }
-  return uit.map((zin) => zin.trim()).filter(Boolean);
-}
-
-// Wat tussen haakjes staat is vaak uitspraak of een jaartal: goed om te lezen, vervelend om te horen.
-function spreektekst(zin) {
-  const uit = zin.replace(/\s*[([][^()[\]]*[)\]]/g, "");
-  return uit === zin ? zin.trim() : spreektekst(uit); // nog eens, voor haakjes in haakjes
-}
-
-// Alleen beeld van Wikipedia zelf. De grootste maat uit srcset, want zelf een maat verzinnen weigert Wikipedia soms.
-function beeldVan(img) {
-  const bron = img && [img.getAttribute("src"), ...(img.getAttribute("srcset") ?? "").split(/,\s+/).map((deel) => deel.trim().split(/\s+/)[0])].filter(Boolean).at(-1);
-  if (!bron || Number(img.getAttribute("width")) < 80) return null;
-  const adres = new URL(bron, WIKI);
-  return adres.protocol === "https:" && adres.hostname === "upload.wikimedia.org" ? adres.href : null;
-}
-
-// Loopt de pagina van boven naar beneden door: eerst de inleiding, daarna per kop de eerste twee zinnen en de eerste foto.
-function leesArtikel({ title, text }) {
-  const pagina = new DOMParser().parseFromString(text, "text/html");
-  pagina.querySelectorAll("style, script, sup.reference, .noprint, .IPA, .navbox, .hatnote, .mw-empty-elt").forEach((el) => el.remove());
-  const schoon = (el) => el.textContent.replace(/\[(\d+|[a-z]|citation needed)\]/g, "").replace(/\(\s*[;,]*\s*/g, "(").replace(/\s*\(\)/g, "").replace(/\s+/g, " ").trim();
-  const info = pagina.querySelector("table.infobox"), hoofd = { naam: title, tekst: [], beeld: null }, delen = [hoofd];
-  let deel = hoofd, dicht = false;
-  for (const el of pagina.querySelectorAll("h2, h3, p, figure, .thumb")) {
-    if (el.closest("table, blockquote, li")) continue;
-    if (/^H/.test(el.tagName)) {
-      const naam = schoon(el);
-      if (el.tagName === "H2") dicht = OVERSLAAN.test(naam);
-      deel = { naam, tekst: [], beeld: null };
-      if (!dicht) delen.push(deel);
-    } else if (el.tagName === "P") {
-      if (deel.tekst.length < (deel === hoofd ? 3 : 2)) deel.tekst.push(...zinnen(schoon(el)));
-    } else deel.beeld ??= beeldVan(el.querySelector("img"));
-  }
-  for (const dit of delen) dit.tekst = dit.tekst.slice(0, dit === hoofd ? 3 : 2);
-  hoofd.beeld = [...info?.querySelectorAll("img") ?? []].map(beeldVan).find(Boolean) ?? hoofd.beeld;
-  info?.querySelectorAll("br, li + li").forEach((el) => el.before(", "));
-  const feiten = [...info?.querySelectorAll("tr") ?? []].map((rij) => [rij.querySelector(":scope > th"), rij.querySelector(":scope > td")]).filter(([kop, cel]) => kop && cel)
-    .map((paar) => paar.map((el) => schoon(el).replace(/( ?, ?)+/g, ", ").replace(/^, |, $/g, ""))).filter(([kop, waarde]) => kop && waarde && waarde.length < 90).slice(0, 4);
-  return { hoofd, feiten, rest: delen.slice(1).filter(({ tekst }) => tekst.length) };
-}
-
-// Kiest de volgende panelen: liefst met foto, in de volgorde van het artikel.
-function volgende(rest) {
-  const keus = [...rest.filter(({ beeld }) => beeld), ...rest.filter(({ beeld }) => !beeld)].slice(0, PER_KEER);
-  return [rest.filter((deel) => keus.includes(deel)), rest.filter((deel) => !keus.includes(deel))];
-}
-
-async function zoekArtikel(zoek) {
-  const vraag = (velden) => haalOpen(`${WIKI}/w/api.php?` + new URLSearchParams({ format: "json", formatversion: 2, origin: "*", ...velden }));
-  const { query } = await vraag({ action: "query", generator: "search", gsrsearch: zoek, gsrlimit: 5, prop: "pageprops", ppprop: "disambiguation" });
-  const beste = (query?.pages ?? []).sort((a, b) => a.index - b.index).find(({ pageprops }) => pageprops?.disambiguation === undefined);
-  if (!beste) return null;
-  const { parse } = await vraag({ action: "parse", pageid: beste.pageid, prop: "text", disableeditsection: 1, disabletoc: 1 });
-  if (!parse) throw new Error("geen artikel in het antwoord");
-  return { ...leesArtikel(parse), link: `${WIKI}/?curid=${beste.pageid}` };
-}
-
-/* ---------- Stem ---------- */
-// Een kalme Britse mannenstem. Welke er is, verschilt per browser en toestel; daarom kun je zelf kiezen.
-const VOORKEUR = [/Ryan.*Natural/i, /Thomas.*Natural/i, /Google UK English Male/i, /Daniel/i, /George/i, /en-gb-x-(rjs|gbb|gbd)/i];
-const engels = () => (window.speechSynthesis?.getVoices() ?? []).filter(({ lang }) => /^en/i.test(lang));
-function kiesStem(stemmen, eigen) {
-  const brits = stemmen.filter(({ lang }) => /^en[-_]GB/i.test(lang));
-  return stemmen.find(({ voiceURI }) => voiceURI === eigen) ?? VOORKEUR.map((naam) => brits.find((stem) => naam.test(stem.name))).find(Boolean) ?? brits[0] ?? stemmen[0];
-}
-function toonStemmen() {
-  const stemmen = engels(), gekozen = kiesStem(stemmen, lees(STEM));
-  vind("j-stem").replaceChildren(...stemmen.map((stem) => maak("option", { value: stem.voiceURI, textContent: `${stem.name} (${stem.lang})`, selected: stem === gekozen })));
-  vind("j-stemvak").hidden = !stemmen.length;
-}
-
-let beurt = 0, artikel = null, luistert = null, spraak = null; // spraak vasthouden: Chrome ruimt hem anders op vóór "end"
-const pauze = (ms) => new Promise((klaar) => setTimeout(klaar, ms));
-// Spreekt één zin uit en laat hem als ondertitel zien. Per zin, want Chrome kapt lange teksten af.
-async function zeg(tekst, mijn) {
-  if (mijn !== beurt) return;
-  const hoorbaar = spreektekst(tekst), stem = kiesStem(engels(), lees(STEM));
-  vind("j-tekst").textContent = hoorbaar;
-  if (!stem) return pauze(900 + hoorbaar.length * 55); // geen stem op dit toestel: leestijd
-  await Promise.race([pauze(4000 + hoorbaar.length * 130), new Promise((klaar) => { // soms komt "end" nooit
-    spraak = Object.assign(new SpeechSynthesisUtterance(hoorbaar), { voice: stem, lang: stem.lang, rate: 1.02, pitch: .85, onend: klaar, onerror: klaar });
-    speechSynthesis.speak(spraak);
-  })]);
-}
+// De tab Experimenteel Jarvis: stel hardop een vraag en een stem legt het uit, terwijl er platen met beeld oplichten.
+// Het antwoord komt uit jarvis-brein.js, het geluid uit jarvis-stem.js. Gebruikt vind, maak en lees uit index.html.
+let beurt = 0, breker = null, luistert = null, gesprek = [], restant = [], volgt = true;
+const PLAATVOLGORDE = [0, 2, 3, 4, 5, 6, 1]; // plaatsen in de ruimte, zie index.html: 0 = hoofdplaat, 1 = weetjes
 
 /* ---------- Scherm ---------- */
-const STANDEN = { rust: "Klik op de bol en stel je vraag in het Engels", luistert: "Ik luister…", denkt: "Zoeken…", spreekt: "Klik op de bol om te stoppen" };
+const STANDEN = { rust: "Tik op de bol en praat Engels", luistert: "Ik luister…", denkt: "Even denken…", spreekt: "Tik op de bol om te stoppen" };
 function zetStand(stand, tekst = STANDEN[stand]) {
   vind("jarvis").dataset.stand = stand;
   vind("j-stand").textContent = tekst;
@@ -119,122 +12,192 @@ function zetStand(stand, tekst = STANDEN[stand]) {
   tekenBol();
 }
 
-// Een plek is een vaste plaats in de ruimte: 0 = hoofdplaat, 1 = weetjes, 2 t/m 6 = de rest. Zie index.html.
-function maakPlaat(plek, ...inhoud) {
-  const plaat = maak("li", { className: plek ? "" : "hoofd", tabIndex: 0 }, maak("article", {}, ...inhoud));
+function maakPlaat(plek, { naam, tekst = [], beeld, lijst, feiten }) {
+  const vlak = maak("article", {}, maak("h3", { textContent: naam }), maak("p", { textContent: tekst.join(" ") }));
+  if (lijst?.length) vlak.append(maak("ul", {}, ...lijst.map((regel) => maak("li", { textContent: regel }))));
+  if (feiten) vlak.append(maak("dl", {}, ...feiten.flatMap(({ kop, waarde }) => [maak("dt", { textContent: kop }), maak("dd", { textContent: waarde })])));
+  const plaat = maak("li", { className: plek ? "" : "hoofd", tabIndex: 0 }, vlak);
   plaat.dataset.plek = plek;
   plaat.style.setProperty("--plek", plek);
+  zetBeeld(plaat, beeld);
+  vind("j-panelen").append(plaat);
   return plaat;
 }
-function maakPaneel({ naam, tekst, beeld }, plek) {
-  const inhoud = [maak("h3", { textContent: naam })];
-  if (beeld) inhoud.push(maak("img", { alt: "", referrerPolicy: "no-referrer", onerror: ({ target }) => target.remove(), src: beeld }));
-  inhoud.push(maak("p", { textContent: tekst.join(" ") }));
-  return maakPlaat(plek, ...inhoud);
+function zetBeeld(plaat, beeld) {
+  if (beeld) plaat.firstChild.prepend(maak("img", { alt: "", referrerPolicy: "no-referrer", onerror: ({ target }) => target.remove(), src: beeld }));
 }
 
-function belicht(paneel) {
-  for (const ander of vind("j-panelen").children) ander.classList.toggle("nu", ander === paneel);
-  if (!paneel) return;
-  paneel.classList.add("gezien");
-  paneel.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+function belicht(plaat) {
+  for (const ander of vind("j-panelen").children) ander.classList.toggle("nu", ander === plaat);
+  if (!plaat) return;
+  plaat.classList.add("gezien");
+  if (volgt) plaat.scrollIntoView({ block: "nearest", inline: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
-// Zet de volgende panelen klaar en geeft de functie terug die ze één voor één voorleest.
-function zetKlaar(mijn) {
-  const [nu, later] = volgende(artikel.rest);
-  const panelen = nu.map((deel, i) => maakPaneel(deel, i + 2));
-  artikel.rest = later;
-  vind("j-panelen").querySelectorAll('li:not([data-plek="0"], [data-plek="1"])').forEach((oud) => oud.remove()); // hun plek is weer nodig
-  vind("j-panelen").append(...panelen);
-  return async () => {
-    for (const [i, { tekst }] of nu.entries()) {
-      if (mijn !== beurt) return;
-      belicht(panelen[i]);
-      for (const zin of tekst) await zeg(zin, mijn);
-    }
-    if (mijn !== beurt) return;
-    belicht(null);
-    vind("j-verder").hidden = !later.length;
-    await zeg(later.length ? `Shall I go further into ${volgende(later)[0][0].naam}?` : "That is all I have on this subject.", mijn);
-    if (mijn === beurt) zetStand("rust");
-  };
-}
-
-async function gaVerder() {
-  const mijn = stop();
-  vind("j-verder").hidden = true;
-  zetStand("spreekt");
-  await zetKlaar(mijn)();
-}
-
-async function beantwoord(vraag) {
-  const antwoord = vraag.trim().replace(/[.!?]+$/, "");
-  if (artikel?.rest.length && /^(yes|yeah|yep|sure|go on|go ahead|continue|please do|ja|ga door|ga verder)( please)?$/i.test(antwoord)) return gaVerder();
-  const zoek = onderwerp(vraag);
-  if (!zoek) return;
-  const mijn = stop();
-  artikel = null;
-  vind("j-verder").hidden = true;
-  vind("j-panelen").replaceChildren();
-  vind("j-bron").hidden = true;
-  vind("jarvis").classList.remove("antwoord");
-  zetStand("denkt");
-  const begin = zeg("Certainly. One moment.", mijn); // vult de wachttijd
-  let gevonden;
-  try { gevonden = await zoekArtikel(zoek); } catch (fout) {
-    console.error(fout);
-    await begin;
-    await zeg("I am afraid I cannot reach my sources.", mijn);
-    if (mijn === beurt) zetStand("rust", "Wikipedia laden lukt niet. Probeer het opnieuw.");
-    return;
-  }
-  await begin;
-  if (mijn !== beurt) return;
-  if (!gevonden) {
-    await zeg(`I am afraid I found nothing on ${zoek}.`, mijn);
-    if (mijn === beurt) zetStand("rust", "Niets gevonden. Probeer een naam of een korter onderwerp.");
-    return;
-  }
-  artikel = gevonden;
-  const { hoofd, feiten, link } = artikel, groot = maakPaneel(hoofd, 0);
-  const weetjes = feiten.length && maakPlaat(1, maak("h3", { textContent: "Key facts" }), maak("dl", {}, ...feiten.flatMap(([kop, waarde]) => [maak("dt", { textContent: kop }), maak("dd", { textContent: waarde })])));
-  vind("j-panelen").append(groot, ...weetjes ? [weetjes] : []);
-  vind("j-bron").hidden = false;
-  vind("j-link").href = link;
-  vind("j-link").textContent = hoofd.naam;
-  vind("jarvis").classList.add("antwoord");
-  zetStand("spreekt");
-  const vervolg = zetKlaar(mijn);
-  for (const [i, zin] of hoofd.tekst.entries()) {
-    if (mijn !== beurt) return;
-    belicht(i === 1 && weetjes || groot);
-    await zeg(zin, mijn);
-  }
-  await vervolg();
-}
-
-// Breekt praten en luisteren af en geeft het nummer van de nieuwe beurt; alles van een oude beurt houdt vanzelf op.
+/* ---------- Een beurt ---------- */
+// Breekt praten, denken en luisteren af en geeft het nummer van de nieuwe beurt; alles van een oude beurt houdt vanzelf op.
 function stop() {
-  window.speechSynthesis?.cancel();
+  beurt++;
+  stopGeluid();
+  breker?.abort();
   luistert?.abort();
   luistert = null;
   vind("j-tekst").textContent = "";
   belicht(null);
-  return ++beurt;
+  return beurt;
 }
 function stopJarvis() {
   if (vind("jarvis").dataset.stand === "rust") return;
   stop();
-  vind("j-verder").hidden = !artikel?.rest.length;
+  vind("j-verder").hidden = !restant.length;
   zetStand("rust");
 }
 
+// Leest de rij zinnen voor. De rij mag nog groeien; rij.klaar zegt dat er niets meer bij komt.
+async function leesVoor(rij, mijn) {
+  for (let i = 0; mijn === beurt; i++) {
+    while (!rij[i] && !rij.klaar && mijn === beurt) await pauze(40);
+    if (!rij[i] || mijn !== beurt) return;
+    const { plaat, zin } = rij[i], maakKlaar = (nr) => rij[nr] && (rij[nr].geluid ??= maakGeluid(rij[nr].zin, rij[nr - 1]?.zin));
+    const buffer = await maakKlaar(i);
+    if (mijn !== beurt) return;
+    if (vind("jarvis").dataset.stand !== "spreekt") zetStand("spreekt");
+    if (plaat) belicht(plaat);
+    vind("j-tekst").textContent = spreektekst(zin);
+    const klaar = spreek(zin, buffer);
+    maakKlaar(i + 1); // de volgende alvast maken, dan valt er geen gat
+    await klaar;
+  }
+}
+
+function leegScherm() {
+  vind("j-panelen").replaceChildren();
+  vind("j-verder").hidden = vind("j-bron").hidden = true;
+  vind("jarvis").classList.remove("antwoord");
+}
+function toonAntwoord(link) {
+  vind("jarvis").classList.add("antwoord");
+  vind("j-bron").hidden = !link;
+  if (link) Object.assign(vind("j-link"), link);
+}
+const zinnenVan = (plaat, tekst) => tekst.map((zin) => ({ plaat, zin }));
+
+// Elk antwoord vult de rij en zet daarna rij.klaar. Een antwoord dat niet lukt, gooit een fout.
+function antwoordUitHud(platen, rij) {
+  prive = true;
+  toonAntwoord();
+  platen.forEach((deel, i) => rij.push(...zinnenVan(maakPlaat(PLAATVOLGORDE[i], deel), deel.tekst)));
+}
+
+async function antwoordUitAi(vraag, rij, mijn) {
+  breker = new AbortController();
+  const klok = setTimeout(() => breker.abort(), 30000), berichten = [...gesprek, { role: "user", content: metNaslag(vraag, await naslag(vraag)) }], platen = [];
+  let tekst = "";
+  const verwerk = (klaar) => leesPlaten(tekst, klaar).forEach(({ naam, artikel, tekst: nieuw }, i) => {
+    if (!platen[i]) {
+      if (!i) toonAntwoord();
+      const plaat = i < PLAATVOLGORDE.length ? maakPlaat(PLAATVOLGORDE[i], { naam }) : platen.at(-1).plaat;
+      platen[i] = { plaat, aantal: 0 };
+      if (artikel && i < PLAATVOLGORDE.length) fotoVan(artikel).then((beeld) => zetBeeld(plaat, beeld));
+    }
+    const deel = platen[i], erbij = nieuw.slice(deel.aantal);
+    if (!erbij.length) return;
+    deel.aantal = nieuw.length;
+    deel.plaat.querySelector("p").append(`${erbij.join(" ")} `);
+    rij.push(...zinnenVan(deel.plaat, erbij));
+  });
+  try {
+    for await (const stuk of praatMetAi(berichten, breker.signal)) {
+      if (mijn !== beurt) return;
+      clearTimeout(klok); // de tijd geldt tot het eerste woord
+      tekst += stuk;
+      verwerk(false);
+    }
+    verwerk(true);
+  } catch (fout) {
+    if (!rij.length) throw fout; // nog niets gezegd: dan neemt Wikipedia het over
+    console.error(fout);
+  } finally { clearTimeout(klok); }
+  if (!rij.length) throw new Error("AI gaf een leeg antwoord");
+  gesprek = [...gesprek, { role: "user", content: vraag }, { role: "assistant", content: tekst }].slice(-8);
+}
+
+function zetRestantKlaar(rij) {
+  const [nu, later] = volgende(restant);
+  vind("j-panelen").querySelectorAll(':scope > li:not([data-plek="0"], [data-plek="1"])').forEach((oud) => oud.remove()); // hun plek is weer nodig
+  const platen = nu.map((deel, i) => maakPlaat(i + 2, deel));
+  nu.forEach((deel, i) => rij.push(...zinnenVan(platen[i], deel.tekst)));
+  restant = later;
+  rij.push({ plaat: null, zin: later.length ? `Shall I go further into ${volgende(later)[0][0].naam}?` : "That is all I have on this subject." });
+}
+async function antwoordUitWiki(vraag, rij, mijn) {
+  const artikel = await zoekArtikel(vraag);
+  if (mijn !== beurt) return;
+  if (!artikel) return void rij.push({ plaat: null, zin: `I am afraid I found nothing on ${onderwerp(vraag)}.` });
+  const direct = kiesAntwoord(vraag, artikel), { hoofd, feiten, rest, link } = artikel;
+  toonAntwoord({ href: link, textContent: hoofd.naam });
+  const groot = maakPlaat(0, direct ?? hoofd), weetjes = feiten.length ? maakPlaat(1, { naam: "Key facts", feiten: feiten.slice(0, 4) }) : groot;
+  if (direct) {
+    rij.push(...zinnenVan(groot, direct.tekst), { plaat: null, zin: `Shall I tell you more about ${hoofd.naam}?` });
+    restant = [{ ...hoofd, naam: "Overview" }, ...rest];
+    return;
+  }
+  rij.push(...hoofd.tekst.map((zin, i) => ({ plaat: i === 1 ? weetjes : groot, zin })));
+  restant = rest;
+  zetRestantKlaar(rij);
+}
+
+// Voert één beurt uit: eerst een antwoord maken, en tegelijk voorlezen wat er al is.
+async function beurtVan(maakAntwoord, viaStem) {
+  const mijn = stop(), rij = [];
+  volgt = true;
+  kiesMotor();
+  zetStand("denkt");
+  const voorlezen = leesVoor(rij, mijn);
+  let melding;
+  try { melding = await maakAntwoord(rij, mijn); } catch (fout) {
+    console.error(fout);
+    melding = "Wikipedia laden lukt niet. Controleer je internet.";
+    rij.push({ plaat: null, zin: "I am afraid I cannot reach my sources." });
+  }
+  rij.klaar = true;
+  await voorlezen;
+  if (mijn !== beurt) return;
+  belicht(null);
+  vind("j-verder").hidden = !restant.length;
+  zetStand("rust", melding);
+  if (viaStem && rij.at(-1)?.zin.endsWith("?")) luister(true); // Jarvis stelde een vraag, dus hij luistert
+}
+const gaVerder = (viaStem) => beurtVan((rij) => { vind("j-verder").hidden = true; zetRestantKlaar(rij); }, viaStem);
+
+function beantwoord(vraag, viaStem = false) {
+  const kort = zonderAanhef(vraag).replace(/[.!?]+$/, "");
+  if (!kort) return;
+  if (restant.length && /^(yes|yeah|yep|sure|go on|go ahead|continue|please do|tell me more|ja|ga door|ga verder)( please)?$/i.test(kort)) return gaVerder(viaStem);
+  const einde = /^(no|nope|no thanks|no thank you|thanks|thank you|that('s| is| will be) all|stop|goodbye|bye|nee)( jarvis)?$/i.test(kort);
+  return beurtVan(async (rij, mijn) => {
+    if (einde) return void rij.push({ plaat: null, zin: /thank/i.test(kort) ? "My pleasure." : "Very well." });
+    restant = [];
+    leegScherm();
+    const platen = vraagHud(vraag, { nu: new Date(), weer: weerNu, agenda: agendaNu, taken: leesTaken(), gezondheid: metingen, koppen, wedstrijden });
+    if (platen) return antwoordUitHud(platen, rij);
+    let melding;
+    if (leesAi()) try { return await antwoordUitAi(vraag, rij, mijn); } catch (fout) {
+      if (mijn !== beurt) return;
+      console.error(fout);
+      melding = fout.uitleg ?? "De AI antwoordt nu niet. Dit komt van Wikipedia.";
+      leegScherm();
+    }
+    await antwoordUitWiki(vraag, rij, mijn);
+    return melding;
+  }, viaStem);
+}
+
 /* ---------- Luisteren ---------- */
-const FOUTEN = { "not-allowed": "Geef de HUD toestemming voor je microfoon, of typ je vraag.", "no-speech": "Ik hoorde niets. Klik op de bol en probeer het opnieuw.", "audio-capture": "Geen microfoon gevonden. Typ je vraag.", network: "Spraakherkenning lukt nu niet. Typ je vraag." };
-function luister() {
+const FOUTEN = { "not-allowed": "Geef de HUD toestemming voor je microfoon, of typ je vraag.", "no-speech": "Ik hoorde niets. Tik op de bol en probeer het opnieuw.", "audio-capture": "Geen microfoon gevonden. Typ je vraag.", network: "Spraakherkenning lukt nu niet. Typ je vraag." };
+function luister(vanzelf = false) {
   const Herkenning = window.SpeechRecognition ?? window.webkitSpeechRecognition;
-  if (!Herkenning) { zetStand("rust", "Deze browser verstaat geen spraak. Gebruik Chrome of Edge, of typ je vraag."); return vind("j-vraag").focus(); }
+  if (!Herkenning) { if (!vanzelf) { zetStand("rust", "Deze browser verstaat geen spraak. Gebruik Chrome of Edge, of typ je vraag."); vind("j-vraag").focus(); } return; }
   stop();
   const oor = luistert = Object.assign(new Herkenning(), { lang: "en-US", interimResults: true });
   let gehoord = "", fout = "";
@@ -243,8 +206,9 @@ function luister() {
   oor.onend = () => {
     if (oor !== luistert) return; // zelf gestopt
     luistert = null;
-    if (gehoord && !fout) { zetStand("rust"); return beantwoord(gehoord); }
-    zetStand("rust", FOUTEN[fout] ?? FOUTEN["no-speech"]);
+    if (gehoord && !fout) { zetStand("rust"); return beantwoord(gehoord, true); }
+    vind("j-verder").hidden = !restant.length;
+    zetStand("rust", vanzelf ? undefined : FOUTEN[fout] ?? FOUTEN["no-speech"]);
   };
   zetStand("luistert");
   oor.start();
@@ -256,7 +220,7 @@ const PUNTEN = Array.from({ length: 1100 }, (_, i) => {
   const y = 1 - 2 * (i + .5) / 1100, straal = Math.sqrt(1 - y * y), hoek = i * 2.39996, ver = .62 + .42 * Math.random() ** 1.8;
   return { bol: [Math.cos(hoek) * straal, y, Math.sin(hoek) * straal], ring: [Math.cos(hoek) * ver, Math.sin(hoek) * ver, 0], fase: Math.random() * 6.28 };
 });
-let vorm = 0, frame = 0;
+let vorm = 0, frame = 0, hard = 0;
 function tekenBol(tijd = performance.now()) {
   cancelAnimationFrame(frame);
   const doek = vind("j-bol").firstElementChild, breed = doek.clientWidth * Math.min(devicePixelRatio, 2);
@@ -265,7 +229,7 @@ function tekenBol(tijd = performance.now()) {
   const pen = doek.getContext("2d"), { stand } = vind("jarvis").dataset, stil = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const doel = stand === "rust" && !vind("jarvis").classList.contains("antwoord") ? 0 : 1, t = stil ? 0 : tijd / 1000;
   vorm = stil ? doel : vorm + (doel - vorm) * .07;
-  const draai = t * (stand === "denkt" ? 2.2 : .5), klop = stand === "spreekt" ? .05 * Math.sin(t * 9) * Math.sin(t * 3.7) : stand === "luistert" ? .04 * Math.sin(t * 5) : 0;
+  const draai = t * (stand === "denkt" ? 2.2 : .5), klop = stand === "spreekt" ? .16 * (hard += (volume() - hard) * .35) : stand === "luistert" ? .04 * Math.sin(t * 5) : 0;
   const r = breed * .4 * (1 - .12 * vorm + klop), stip = Math.max(breed / 210, 1.3);
   pen.clearRect(0, 0, breed, breed);
   pen.globalCompositeOperation = "lighter";
@@ -280,27 +244,61 @@ function tekenBol(tijd = performance.now()) {
   if (!stil && !document.hidden) frame = requestAnimationFrame(tekenBol);
 }
 
-function startJarvis() {
-  vind("j-bol").onclick = () => vind("jarvis").dataset.stand === "rust" ? luister() : stopJarvis();
-  vind("j-verder").onclick = gaVerder;
+/* ---------- Instellingen ---------- */
+function toonAi() {
+  const ai = leesAi();
+  vind("j-ai").textContent = ai ? "AI aan" : "zonder AI";
+  vind("j-aistand").textContent = !ai ? "Nog geen AI gekoppeld. Jarvis zoekt nu op Wikipedia." : ai.soort === "claude" ? "Claude is gekoppeld." : "OpenRouter is gekoppeld, met gratis modellen.";
+  vind("j-ontkoppel").hidden = !ai;
+  vind("j-openrouter").hidden = Boolean(ai);
+  if (ai?.model) vind("j-claudemodel").value = ai.model;
+}
+
+async function startJarvis() {
+  const venster = vind("j-instellingen");
+  vind("j-bol").onclick = () => { wekGeluid(); if (vind("jarvis").dataset.stand === "rust") luister(); else stopJarvis(); };
+  vind("j-verder").onclick = () => { wekGeluid(); gaVerder(); };
   vind("j-form").onsubmit = (gebeurtenis) => {
     gebeurtenis.preventDefault();
+    wekGeluid();
     beantwoord(vind("j-vraag").value);
     vind("j-form").reset();
+    vind("j-vraag").blur(); // anders blijft het toetsenbord voor de platen staan
   };
+  for (const knop of vind("j-voorbeelden").children) knop.onclick = () => { wekGeluid(); beantwoord(knop.textContent); };
   // De platen draaien iets mee met je muis. Zo zie je de diepte.
   vind("jarvis").onpointermove = ({ clientX, clientY, pointerType }) => {
     if (pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     vind("j-panelen").style.setProperty("--kx", (clientX / innerWidth * 2 - 1).toFixed(3));
     vind("j-panelen").style.setProperty("--ky", (clientY / innerHeight * 2 - 1).toFixed(3));
   };
-  vind("j-stem").onchange = ({ target }) => {
+  vind("j-panelen").ontouchmove = () => { volgt = false; }; // zelf vegen: dan springt het beeld niet meer weg
+
+  vind("j-open").onclick = () => venster.showModal();
+  vind("j-dicht").onclick = () => venster.close();
+  vind("j-haalstem").onclick = () => laadPhonon();
+  vind("j-stem").onchange = async ({ target }) => {
     localStorage.setItem(STEM, target.value);
-    stopJarvis();
-    zeg("Good day. How may I be of service?", stop());
+    wekGeluid();
+    if (target.value.startsWith("phonon:")) { traag = 0; await laadPhonon(); }
+    beurtVan((rij) => void rij.push({ plaat: null, zin: "Good day. All systems are operational. How may I be of service?" }));
   };
+  vind("j-elevenform").onsubmit = (gebeurtenis) => { gebeurtenis.preventDefault(); localStorage.setItem(ELEVEN, vind("j-elevensleutel").value.trim()); vind("j-elevenform").reset(); laadEleven(); };
+  vind("j-openrouter").onclick = koppelOpenrouter;
+  vind("j-claudeform").onsubmit = (gebeurtenis) => {
+    gebeurtenis.preventDefault();
+    const sleutel = vind("j-claudesleutel").value.trim() || (leesAi()?.soort === "claude" ? leesAi().sleutel : "");
+    if (!sleutel) return vind("j-claudesleutel").focus();
+    localStorage.setItem(AI, JSON.stringify({ soort: "claude", sleutel, model: vind("j-claudemodel").value }));
+    vind("j-claudesleutel").value = "";
+    toonAi();
+  };
+  vind("j-ontkoppel").onclick = () => { localStorage.removeItem(AI); gesprek = []; toonAi(); };
   window.speechSynthesis?.addEventListener("voiceschanged", toonStemmen); // Chrome laadt de stemmen later
   document.addEventListener("visibilitychange", () => tekenBol());
-  toonStemmen();
   zetStand("rust");
+  toonAi();
+  laadEleven();
+  const melding = await rondAiAf();
+  if (melding) { toonAi(); wissel(); zetStand("rust", melding); }
 }
