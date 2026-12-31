@@ -1,6 +1,6 @@
 // "Hey Jarvis": luistert mee zolang de tab Jarvis open staat, tot je zijn naam zegt. Uit tot je hem zelf aanzet.
 // Gebruikt vind en lees uit index.html en beantwoord, luister, zetStand uit jarvis.js.
-const WAAK = "hud-jarvis-waak", NAUWKEURIG = "hud-jarvis-nauwkeurig";
+const WAAK = "hud-jarvis-waak", NAUWKEURIG = "hud-jarvis-nauwkeurig", PROEF = "hud-jarvis-proef";
 let waker = null, wekker = 0, wachttijd = 400, lokaal = false;
 const waakAan = () => ["aan", "lokaal"].includes(lees(WAAK)); // "lokaal": het geluid mag het toestel niet uit
 
@@ -77,12 +77,17 @@ function waak() {
 // Chrome en Edge op een pc kunnen op het toestel zelf luisteren. Dan gaat er geen geluid naar buiten.
 async function zoekLokaal(magLaden) {
   const Herkenning = window.SpeechRecognition ?? window.webkitSpeechRecognition, soort = { langs: ["en-US"], processLocally: true };
+  lokaal = false;
+  // In sommige browsers laat available() de hele pagina crashen. Staat de proef nog open, dan ging het vorige keer mis: niet nog eens.
+  if (!Herkenning?.available || lees(PROEF)) return;
   try {
-    const stand = await Herkenning?.available?.(soort);
+    localStorage.setItem(PROEF, "bezig");
+    const stand = await Herkenning.available(soort);
+    localStorage.removeItem(PROEF);
     lokaal = stand === "available" && lees(NAUWKEURIG) !== "ja";
     vind("j-nauwkeurig").parentElement.hidden = !stand || stand === "unavailable";
     if (stand === "downloadable" && magLaden && lees(NAUWKEURIG) !== "ja") { vind("j-stand").textContent = "Engels taalpakket laden, eenmalig…"; lokaal = await Herkenning.install(soort); }
-  } catch (fout) { console.error(fout); lokaal = false; }
+  } catch (fout) { console.error(fout); lokaal = false; localStorage.removeItem(PROEF); }
 }
 function toonWaak() {
   vind("j-waak").setAttribute("aria-pressed", waakAan());
@@ -109,7 +114,8 @@ async function startWaak() {
   // Zonder klik mag een pagina geen geluid maken. De eerste klik, waar dan ook, is genoeg.
   document.addEventListener("click", () => { wekGeluid(); toonWaak(); if (vind("jarvis").dataset.stand === "rust" && waakAan()) vind("j-stand").textContent = STANDEN.rust; }, { once: true, capture: true });
   document.addEventListener("visibilitychange", planWaak);
-  await zoekLokaal(false);
+  vind("j-nauwkeurig").parentElement.hidden = lees(NAUWKEURIG) !== "ja";
+  if (lees(WAAK) === "lokaal") await zoekLokaal(false);
   if (lees(WAAK) === "lokaal" && !lokaal) return zetWaak(false, "Meeluisteren op je eigen toestel kan nu niet. Zet Hey Jarvis opnieuw aan.");
   planWaak();
 }
