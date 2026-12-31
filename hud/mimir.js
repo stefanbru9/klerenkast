@@ -379,6 +379,11 @@ function toonMimir(gezondheid) {
   const vandaag = new Date().toLocaleDateString("sv-SE"), stand = vandaag + JSON.stringify(gezondheid);
   if (metingen && stand === getoond) return; // niets nieuws: laat staan wat je aan het bekijken bent
   getoond = stand;
+  if (!metingen) {
+    vind("m-ververs").hidden = false;
+    vind("m-sleutel").hidden = true;
+    vind("m-verversstand").textContent = "Haalt alle cijfers op deze pagina opnieuw op bij Garmin.";
+  }
   // Vóór de eerste ophaalbeurt met een hele week staat alleen gisteren in het bestand.
   metingen = { ...gezondheid, dagen: gezondheid.dagen ?? (gezondheid.gisteren ? [gezondheid.gisteren] : []) };
   for (const vak of document.querySelectorAll("[data-cijfers]")) vak.hidden = false;
@@ -405,6 +410,11 @@ function toonMimir(gezondheid) {
 }
 
 const adviesRegel = ({ ernst, tekst }) => maak("p", { className: ["", "let", "rust"][ernst], textContent: tekst });
+// Toont in Health een vak voor een nieuwe GitHub-sleutel, met de reden.
+function vraagSleutel(reden, na = "") {
+  vind("m-sleutel").hidden = false;
+  vind("m-verversstand").replaceChildren(reden + " ", maak("a", { href: vind("koppel").querySelector("a").href, target: "_blank", rel: "noopener", textContent: "Maak een nieuwe sleutel bij GitHub" }), `, kies alleen hud-prive en plak hem hieronder.${na}`);
+}
 // Laat GitHub nu nieuwe cijfers bij Garmin ophalen. Dat mag alleen als de sleutel ook het recht "Actions: Read and write" heeft.
 async function ververs() {
   const knop = vind("m-ververs"), meld = (...tekst) => vind("m-verversstand").replaceChildren(...tekst);
@@ -435,9 +445,7 @@ async function ververs() {
   } catch (fout) {
     console.error(fout);
     if ([401, 403, 404].includes(fout.status)) {
-      vind("m-sleutel").hidden = false;
-      return meld(fout.status === 401 ? "De sleutel in deze browser is verlopen of ingetrokken. " : magLezen ? "De sleutel in deze browser mag Actions alleen lezen, niet starten. " : "De sleutel in deze browser heeft geen recht op Actions. Dat kan een andere sleutel zijn dan die je hebt aangepast. ",
-        maak("a", { href: vind("koppel").querySelector("a").href, target: "_blank", rel: "noopener", textContent: "Maak een nieuwe sleutel" }), `, kies alleen hud-prive en plak hem hieronder. (GitHub gaf code ${fout.status}.)`);
+      return vraagSleutel(fout.status === 401 ? "De sleutel in deze browser is verlopen of ingetrokken." : magLezen ? "De sleutel in deze browser mag Actions alleen lezen, niet starten." : "De sleutel in deze browser heeft geen recht op Actions. Dat kan een andere sleutel zijn dan die je hebt aangepast.", ` (GitHub gaf code ${fout.status}.)`);
     }
     if (fout.status) return meld(`GitHub weigerde het verzoek met code ${fout.status}. Probeer het later opnieuw.`);
     meld("GitHub is niet bereikbaar. Probeer het later opnieuw.");
@@ -470,9 +478,10 @@ function mimirZonderData(gekoppeld) {
   for (const vak of document.querySelectorAll("[data-cijfers]")) vak.hidden = true;
   toonSchema();
   vind("m-oordeel").textContent = "";
-  const uitleg = gekoppeld ? "Je cijfers laden lukt niet. MIMIR probeert het over 10 minuten opnieuw." : "Koppel eerst je Garmin in het ochtendrapport";
-  vind("m-kort").textContent = uitleg; // dit vak is zelf al een link
-  vind("m-briefing").replaceChildren(gekoppeld ? uitleg : maak("a", { href: "#gezondheid", textContent: uitleg }));
+  vind("m-ververs").hidden = true;
+  if (!gekoppeld) vraagSleutel(lees(SLEUTEL) ? "GitHub weigert de sleutel in deze browser, dus je cijfers zijn niet te lezen." : "Er staat nog geen sleutel van GitHub in deze browser, dus je cijfers zijn niet te lezen.");
+  const uitleg = gekoppeld ? "Je cijfers laden lukt niet. MIMIR probeert het over 10 minuten opnieuw." : "Vul eerst je sleutel van GitHub in, bovenaan Health.";
+  vind("m-kort").textContent = vind("m-briefing").textContent = uitleg;
 }
 
 // De beginlijst staat in hud-prive. Wat je hier toevoegt of weghaalt, bewaart deze browser en gaat vóór op die lijst.
@@ -531,7 +540,7 @@ function doelVan({ garmin, doel }) {
   return { sets: nieuw, uitleg: (getest ? `volume in plaats van je maximum, op basis van ${kortDag(datum)}` : [...gedaan].join("; ")) + (basis.geschat ? "; geschat uit je totalen" : "") };
 }
 function toonSchema() {
-  if (!schema) return vind("s-oefeningen").replaceChildren(maak("li", { textContent: lees(SLEUTEL) ? "Je schema laden lukt niet." : "Koppel eerst je Garmin in het ochtendrapport." })), vind("s-dagen").replaceChildren();
+  if (!schema) return vind("s-oefeningen").replaceChildren(maak("li", { textContent: "Je schema verschijnt hier zodra het laden lukt." })), vind("s-dagen").replaceChildren();
   const beurt = aanDeBeurt(), dag = dagNu ?? beurt ?? 0;
   knoppen("s-dagen", schema.dagen.map(({ naam }, i) => naam + (i === beurt ? ", aan de beurt" : "")), dag, (i) => { dagNu = i; toonSchema(); });
   vind("s-uitleg").hidden = !schema.dagen[dag].oefeningen.some(({ doel }) => doel);
