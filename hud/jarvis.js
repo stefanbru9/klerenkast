@@ -10,6 +10,7 @@ function zetStand(stand, tekst = STANDEN[stand]) {
   vind("j-stand").textContent = tekst;
   vind("j-bol").setAttribute("aria-label", stand === "rust" ? "Stel een vraag met je stem" : "Stop");
   tekenBol();
+  if (stand === "rust") planWaak(); else stopWaak();
 }
 
 function maakPlaat(plek, { naam, tekst = [], beeld, lijst, feiten }) {
@@ -38,6 +39,7 @@ function belicht(plaat) {
 // Breekt praten, denken en luisteren af en geeft het nummer van de nieuwe beurt; alles van een oude beurt houdt vanzelf op.
 function stop() {
   beurt++;
+  stopWaak();
   stopGeluid();
   breker?.abort();
   luistert?.abort();
@@ -47,6 +49,7 @@ function stop() {
   return beurt;
 }
 function stopJarvis() {
+  stopWaak();
   if (vind("jarvis").dataset.stand === "rust") return;
   stop();
   vind("j-verder").hidden = !restant.length;
@@ -200,6 +203,7 @@ function luister(vanzelf = false) {
   if (!Herkenning) { if (!vanzelf) { zetStand("rust", "Deze browser verstaat geen spraak. Gebruik Chrome of Edge, of typ je vraag."); vind("j-vraag").focus(); } return; }
   stop();
   const oor = luistert = Object.assign(new Herkenning(), { lang: "en-US", interimResults: true });
+  if (lokaal) oor.processLocally = true;
   let gehoord = "", fout = "";
   oor.onresult = ({ results }) => { if (oor === luistert) vind("j-tekst").textContent = gehoord = [...results].map(([keus]) => keus.transcript).join(""); };
   oor.onerror = ({ error }) => { fout = error; };
@@ -255,6 +259,7 @@ function toonAi() {
 }
 
 async function startJarvis() {
+  startWaak();
   const venster = vind("j-instellingen");
   vind("j-bol").onclick = () => { wekGeluid(); if (vind("jarvis").dataset.stand === "rust") luister(); else stopJarvis(); };
   vind("j-verder").onclick = () => { wekGeluid(); gaVerder(); };

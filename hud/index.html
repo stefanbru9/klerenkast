@@ -298,6 +298,8 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #j-kop { display: flex; align-items: center; gap: 14px; align-self: stretch; }
 #j-kop h2 { color: var(--zacht); }
 #j-open { margin-left: auto; }
+#j-waak { min-height: 32px; background: none; white-space: nowrap; cursor: pointer; }
+#j-waak[aria-pressed="true"] { background: var(--a); color: var(--grond); }
 #j-bol { position: relative; width: min(440px, 80vw); margin: auto 0 0; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--a) 13%, transparent), transparent 68%); }
 #j-bol canvas { display: block; width: 100%; aspect-ratio: 1; }
 /* Twee meetringen om de bol. */
@@ -753,7 +755,7 @@ addEventListener("click", ({ target }) => {
     </section>
   </main>
   <main id="jarvis" data-stand="rust" aria-labelledby="t-jarvis" hidden>
-    <div id="j-kop"><h2 id="t-jarvis"><span class="lang">Experimenteel </span>Jarvis</h2><span class="stand" id="j-ai"></span><button class="tekst" id="j-open" type="button">Instellingen</button></div>
+    <div id="j-kop"><h2 id="t-jarvis"><span class="lang">Experimenteel </span>Jarvis</h2><span class="stand" id="j-ai"></span><button class="stand" id="j-waak" type="button" aria-pressed="false"></button><button class="tekst" id="j-open" type="button">Instellingen</button></div>
     <ul id="j-panelen" lang="en"></ul>
     <button id="j-bol" type="button"><canvas aria-hidden="true"></canvas></button>
     <div id="j-onder">
@@ -785,7 +787,7 @@ addEventListener("click", ({ target }) => {
         <p>Maak een sleutel in de <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>. Je betaalt per vraag, los van een Claude-abonnement.</p>
         <form id="j-claudeform"><input id="j-claudesleutel" type="password" aria-label="Sleutel van Claude" autocomplete="off"><select id="j-claudemodel" aria-label="Model"><option value="claude-opus-5-6">Opus 5.6, slimst</option><option value="claude-haiku-5-5">Haiku 5.5, goedkoopst</option></select><button class="knop">Koppel</button></form>
       </details>
-      <p class="mono">Foto's komen van Wikipedia. Sleutels blijven in deze browser. Vragen over je slaap, agenda en taken gaan niet naar een AI of ElevenLabs. Chrome stuurt je ingesproken vraag naar Google om hem te verstaan.</p>
+      <p class="mono">Foto's komen van Wikipedia. Sleutels blijven in deze browser. Vragen over je slaap, agenda en taken gaan niet naar een AI of ElevenLabs. Chrome stuurt je ingesproken vraag naar Google om hem te verstaan. Met Hey Jarvis aan luistert je microfoon zolang deze tab open is. Op een pc gebeurt dat op je eigen toestel als je browser dat kan, anders gaat het geluid naar de spraakdienst van je browser.</p>
     </dialog>
   </main>
   <nav class="balk" aria-label="Menu onderaan">
@@ -1080,7 +1082,7 @@ function wissel() {
   vind("health").hidden = !health;
   vind("vrijetijd").hidden = !vrij;
   vind("jarvis").hidden = !jarvis;
-  if (jarvis) { tekenBol(); bereidStemVoor(); } else stopJarvis();
+  if (jarvis) { tekenBol(); bereidStemVoor(); planWaak(); } else stopJarvis();
   if (health || krant || vrij || jarvis) scrollTo(0, 0);
   if (terug) laadWeer(); // je plaats kan in de kledingkast veranderd zijn
   // De telefoon toont één scherm tegelijk, de pc alles naast elkaar.
@@ -1131,6 +1133,7 @@ async function laadWeer() {
   <script src="vrijetijd.js"></script>
   <script src="jarvis-brein.js"></script>
   <script src="jarvis-stem.js"></script>
+  <script src="jarvis-waak.js"></script>
   <script src="jarvis.js"></script>
   <script>
 vind("overleg").onsubmit = overleg;
