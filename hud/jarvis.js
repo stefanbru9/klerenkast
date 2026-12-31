@@ -95,9 +95,9 @@ function antwoordUitHud(platen, rij) {
 }
 
 async function antwoordUitAi(vraag, rij, mijn, andere) {
-  const verder = isVervolg(vraag) || JA.test(vraag.replace(/[.!?]+$/, "")), over = verder ? `${onderwerp(thema)} ${/^(and|what about|how about)\b/i.test(vraag) ? onderwerp(vraag.replace(/^(and|(what|how) about)\s+/i, "")) : ""}`.trim() : onderwerp(vraag);
+  const ja = JA.test(vraag.replace(/[.!?]+$/, "")), verder = isVervolg(vraag) || ja, wat = ja && overWat(vraag, gesprek.at(-1)?.content ?? "", thema), over = wat ? wat.zoek : verder ? `${thema} ${/^(and|what about|how about)\b/i.test(vraag) ? onderwerp(vraag.replace(/^(and|(what|how) about)\s+/i, "")) : ""}`.trim() : onderwerp(vraag);
   breker = new AbortController();
-  const klok = setTimeout(() => breker.abort(), 30000), berichten = [...gesprek, { role: "user", content: metNaslag(vraag, over && await naslag(over), andere) }], platen = [];
+  const klok = setTimeout(() => breker.abort(), 30000), berichten = [...gesprek, { role: "user", content: metNaslag(vraag, over && await naslag(over, wat?.vraag || vraag), andere) }], platen = [];
   let tekst = "";
   const verwerk = (klaar) => leesPlaten(tekst, klaar).forEach(({ naam, artikel, tekst: nieuw }, i) => {
     if (!platen[i]) {
@@ -125,8 +125,8 @@ async function antwoordUitAi(vraag, rij, mijn, andere) {
     console.error(fout);
   } finally { clearTimeout(klok); }
   if (!rij.length) throw new Error("AI gaf een leeg antwoord");
-  gesprek = [...gesprek, { role: "user", content: vraag }, { role: "assistant", content: tekst }].slice(-8);
-  if (!verder) thema = vraag;
+  gesprek = [...gesprek, { role: "user", content: vraag }, { role: "assistant", content: tekst }].slice(-12);
+  thema = leesPlaten(tekst, true).find(({ artikel }) => artikel)?.artikel || (verder ? thema : onderwerp(vraag)); // zo weet hij bij "how old is he" over wie het nu gaat
 }
 
 // Legt een plaat op een plek en haalt weg wat daar lag.
