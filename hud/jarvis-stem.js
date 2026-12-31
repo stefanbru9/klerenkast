@@ -21,7 +21,7 @@ const EENHEDEN = [["km/h", "kilometres per hour"], ["mph", "miles per hour"], ["
 const UITSPRAAK = [
   [/\b(?:No|Nr)s?\.\s?(?=\d)|№\s?|#(?=\d)/gi, "number "], [/\bvs?\.(?=\s)/g, "versus"], [/\be\.g\.,?/gi, "for example"], [/\bi\.e\.,?/gi, "that is"], [/\betc\./gi, "et cetera"], [/\bapprox\./gi, "approximately"], [/\b(?:ca?|circa)\.\s?(?=\d)|[~≈]\s?(?=\d)/g, "around "],
   [/\bDr\.(?=\s[A-Z])/g, "Doctor"], [/\bMr\./g, "Mister"], [/\bMrs\./g, "Missus"], [/\bProf\./g, "Professor"], [/\bSt\.(?=\s[A-Z])/g, "Saint"], [/\bJr\./g, "Junior"], [/\bSr\./g, "Senior"], [/\bU\.S\.(?:A\.)?/g, "US"], [/\bU\.K\./g, "UK"],
-  [/(\d)\s?°\s?C\b/g, "$1 degrees Celsius"], [/(\d)\s?°\s?F\b/g, "$1 degrees Fahrenheit"], [/(\d)\s?°/g, "$1 degrees"], [/(\d)\s?%/g, "$1 percent"], [/\s?&\s?/g, " and "], [/(\d)\s?[×x]\s?(?=\d)/g, "$1 by "],
+  [/(\d)\s?°\s?C\b/g, "$1 degrees Celsius"], [/(\d)\s?°\s?F\b/g, "$1 degrees Fahrenheit"], [/(\d)\s?°\s?/g, "$1 degrees "], [/(\d)\s?%/g, "$1 percent"], [/\s?&\s?/g, " and "], [/(\d)\s?[×x]\s?(?=\d)/g, "$1 by "],
   [/(\d)\s?–\s?(?=[\d$€£])|\b(\d{4})-(?=\d{2,4}\b(?!-))/g, "$1$2 to "], [/\s[–—]\s|—/g, ", "],
   [/\b([A-Z][a-z]+) ([XVI]{2,5}|V)\b(?!\.\s[A-Z])/g, (alles, naam, cijfer) => (!ROMEINS[cijfer] ? alles : VORSTEN.test(naam) ? `${naam} the ${ROMEINS[cijfer][1]}` : `${naam} ${ROMEINS[cijfer][0]}`)],
   [/\b(World War|Part|Chapter|Type|Class|Phase|Act|Volume) I\b/g, "$1 one"],

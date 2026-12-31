@@ -9,7 +9,7 @@ const zonderAanhef = (vraag) => vraag.trim().replace(/^((hey|hi|hello|ok|okay|h�
 function onderwerp(vraag) {
   return zonderAanhef(vraag).replace(/[?!.\s]+$/, "")
     .replace(/^(please\s+)?(can|could|would) you\s+(please\s+)?/i, "")
-    .replace(/^(please\s+)?(what (can|do) you (know|tell me) about|what do you know about|(tell|teach) me (more |something )?about|tell me who|tell me what|explain( to me)?|vertel( me| mij)?( iets| meer)? over|leg uit)\s+/i, "")
+    .replace(/^(please\s+)?((give|show) me|what (can|do) you (know|tell me) about|what do you know about|(tell|teach) me (more |something )?about|tell me who|tell me what|explain( to me)?|vertel( me| mij)?( iets| meer)? over|leg uit)\s+/i, "")
     .replace(/^(who|what|where|wie|wat|waar)('s|\s+(is|are|was|were|zijn|waren))\s+/i, "")
     .replace(/^(who|what)\s+(?=.+\s(is|are|was|were)$)/i, "").replace(/(\s+really)?(\s+(is|are|was|were))?$/i, "")
     .replace(/^(a|an|the|een|de|het)\s+(?=\S)/i, "").trim();
@@ -38,38 +38,52 @@ function beeldVan(img) {
   return veiligBeeld([img.getAttribute("src"), ...(img.getAttribute("srcset") ?? "").split(/,\s+/).map((deel) => deel.trim().split(/\s+/)[0])].filter(Boolean).at(-1));
 }
 
+const FORMULE = "\u2060", WERKWOORD = /\b(is|are|was|were|has|have|had|became|can|will)\b/;
+// Houdt van een zin met een formule alleen het stuk ervoor over, als dat op zichzelf een zin is.
+function zonderFormule(zin) {
+  if (!zin.includes(FORMULE)) return zin;
+  const voor = zin.slice(0, zin.indexOf(FORMULE)), deel = voor.slice(0, Math.max(voor.lastIndexOf(", "), voor.lastIndexOf("; "), voor.lastIndexOf(": ")));
+  return deel.split(" ").length >= 7 && WERKWOORD.test(deel) ? `${deel.replace(/,? (that is|namely|such that|where|if|then)$/, "")}.` : "";
+}
 // Loopt de pagina van boven naar beneden door: eerst de inleiding, daarna per kop de eerste twee zinnen en de eerste foto.
 function leesArtikel({ title, text }) {
   const pagina = new DOMParser().parseFromString(text, "text/html");
-  pagina.querySelectorAll("style, script, sup.reference, .noprint, .IPA, .navbox, .hatnote, .mw-empty-elt").forEach((el) => el.remove());
+  pagina.querySelectorAll("style, script, sup.reference, .noprint, .IPA, .navbox, .hatnote, .mw-empty-elt, #coordinates, .plainlinks:has(.geo, .geo-dms), .geo-inline, .geo-default, .geo-nondefault, .geo").forEach((el) => el.remove());
+  pagina.querySelectorAll(".mwe-math-element, math, .texhtml").forEach((el) => el.replaceWith(FORMULE)); // een formule is niet voor te lezen
   const schoon = (el) => el.textContent.replace(/\[(\d+|[a-z]|citation needed)\]/g, "").replace(/\(\s*[;,]*\s*/g, "(").replace(/\s*\(\)/g, "").replace(/\s+/g, " ").trim();
-  const info = pagina.querySelector("table.infobox"), hoofd = { naam: title, tekst: [], beeld: null }, delen = [hoofd], alles = [];
+  const info = pagina.querySelector("table.infobox"), hoofd = { naam: title, tekst: [], beeld: null }, delen = [hoofd], alles = [], bron = new Map();
   let deel = hoofd, dicht = false;
   for (const el of pagina.querySelectorAll("h2, h3, p, figure, .thumb")) {
     if (el.closest("table, blockquote, li")) continue;
     if (/^H/.test(el.tagName)) {
       const naam = schoon(el);
       if (el.tagName === "H2") dicht = OVERSLAAN.test(naam);
-      deel = { naam, tekst: [], beeld: null };
+      deel = { naam, tekst: [], beeld: null, hoog: el.tagName === "H2" };
       if (!dicht) delen.push(deel);
     } else if (el.tagName === "P") {
-      const nieuw = dicht ? [] : zinnen(schoon(el));
+      const nieuw = dicht ? [] : zinnen(schoon(el)).map(zonderFormule).filter((zin) => zin && !/^[a-z]{2,}\s/.test(zin) && !(alles.length && zin.endsWith(":"))).map((zin) => zin.replace(/[\s,:;]+\.?$/, "."));
       deel.tekst.push(...nieuw);
       alles.push(...nieuw);
+      for (const zin of nieuw) bron.set(zin, deel);
     } else deel.beeld ??= beeldVan(el.querySelector("img"));
   }
   for (const dit of delen) [dit.vol, dit.tekst] = [dit.tekst, dit.tekst.slice(0, dit === hoofd ? 3 : 2)];
   hoofd.beeld = [...info?.querySelectorAll("img") ?? []].map(beeldVan).find(Boolean) ?? hoofd.beeld;
-  info?.querySelectorAll("br, li + li").forEach((el) => el.before(", "));
+  info?.querySelectorAll("br, li + li, div").forEach((el) => el.before(", "));
   // Een rij met alleen een kop ("Population") geldt voor de rijen eronder ("Total").
   const feiten = [];
-  let groep = "";
+  let groep = "", vorige = "", punten = false;
   for (const rij of info?.querySelectorAll("tr") ?? []) {
-    const [kop, waarde] = ["th", "td"].map((soort) => { const el = rij.querySelector(`:scope > ${soort}`); return el ? schoon(el).replace(/^[•\s]+/, "").replace(/( ?, ?)+/g, ", ").replace(/, \(/g, " (").replace(/^, |, $/g, "") : ""; });
-    if (kop && !waarde) groep = kop;
-    else if (kop && waarde && waarde.length < 90) feiten.push({ groep, kop, waarde });
+    const [kopRuw, waarde] = ["th", "td"].map((soort) => { const el = rij.querySelector(`:scope > ${soort}`); return el ? schoon(el).replace(/\s*,(\s*,)+\s*/g, ", ").replace(/\s+,/g, ",").replace(/, \(/g, " (").replace(/^, |[,/\s]+$/g, "") : ""; }), punt = /^[•·]/.test(kopRuw), kop = kopRuw.replace(/^[•·\s]+/, "");
+    if (!kop) continue;
+    // Regels met een punt ervoor horen bij de regel of kop erboven. Zonder punt begint er iets nieuws.
+    if (!waarde) [groep, vorige, punten] = [kop, "", false];
+    else {
+      if (punt) { if (vorige) groep = vorige; [vorige, punten] = ["", true]; } else { if (punten) groep = ""; [vorige, punten] = [kop, false]; }
+      if (waarde.length < 90) feiten.push({ groep, kop, waarde });
+    }
   }
-  return { hoofd, feiten, alles, rest: delen.slice(1).filter(({ tekst }) => tekst.length) };
+  return { hoofd, feiten, alles, bron, rest: delen.slice(1).filter(({ tekst }) => tekst.length) };
 }
 
 // Kiest de volgende platen: liefst met foto, in de volgorde van het artikel.
@@ -80,48 +94,78 @@ function volgende(rest) {
 
 // Welke regel uit het feitenvak hoort bij welke vraag?
 const EIGENSCHAP = [
-  [/how (tall|high)|height/, /height|elevation|architectural|tip\b|roof/], [/how old|when .*\bborn|birthday/, /^born|birth/], [/(when|where|how) .*\b(die|died)\b/, /^died|death/],
-  [/how many people|population|inhabitants/, /population|total/, /population/], [/how (big|large)|surface/, /area|size/], [/capital/, /^capital/], [/wife|husband|married|spouse/, /spouse|partner/],
-  [/president|prime minister|king|queen|leader|mayor/, /president|leader|monarch|minister|king|mayor/], [/who (founded|started|created|invented|made|wrote|directed|painted|designed|built|developed)/, /^(?!.*(date|year)).*(found|creat|invent|author|direct|artist|written|writer|develop|design|architect|builder)/],
-  [/when .*(built|founded|opened|released|established|formed|made|start)/, /built|founded|opened|release|established|formed|completed|date|started|first/], [/how fast|speed/, /speed/], [/how heavy|weigh/, /weight|mass/],
-  [/known for|famous for|for a living|occupation|\bjob\b/, /known for|occupation|profession/], [/how long/, /length|duration|running time/], [/how much .*(cost|make|earn)|price|budget/, /cost|price|budget|box office|revenue/], [/where .*(from|born)/, /^born|birthplace|origin/], [/where (is|are|was)/, /location|country|headquarters|place/],
+  [/how (tall|high)|height/, /^tip\b/], [/how (tall|high)|height/, /height|elevation|architectural|tip\b|roof/], [/how old|when .*\bborn|birthday/, /^born|birth/], [/(when|where) .*\b(die|died)\b/, /^died|death/], [/how .*\b(die|died)\b/, /cause of death/],
+  [/how many people|population|inhabitants/, /population|total/, /population/], [/how (big|large)|surface/, /area|size/], [/capital/, /^capital/], [/wife|wives|husband|married|spouse/, /spouse|partner/],
+  [/president|prime minister|king|queen|leader|mayor/, /president|leader|monarch|minister|king|mayor/], [/who (is behind|was behind|founded|started|created|invented|made|wrote|directed|painted|designed|built|developed)/, /^(?!.*(date|year)).*(found|creat|invent|author|direct|artist|written|writer|develop|design|architect|builder)/],
+  [/when .*(built|finished|completed)/, /^(built|completed|opened|opening|inaugurated|construction finished)/], [/when .*(built|founded|opened|released|established|formed|made|start)/, /built|founded|opened|release|established|formed|completed|date|started|first|appeared/], [/how fast|speed/, /speed/], [/how heavy|weigh/, /weight|mass/],
+  [/prizes?\b|awards?\b/, /award|prize/], [/\balive\b|\bdead\b/, /^died/], [/made (of|from|out of)/, /material/], [/(latest|newest|current) version/, /stable release|latest release|version/], [/known for|famous for|for a living|occupation|\bjob\b/, /known for|occupation|profession/], [/how long/, /length|duration|running time/], [/how much .*(cost|make|earn)|price|budget/, /cost|price|budget|box office|revenue/], [/where .*(from|born)/, /^born|birthplace|origin/], [/where (is|are|was)/, /location|country|headquarters|place/],
 ];
-const LEEG = new Set("the and for are was were who what when where why how does did has have with from that this many much which its his her their can you tell about into long tall high old big fast".split(" "));
-const stammen = (tekst) => (tekst.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter((woord) => !LEEG.has(woord)).map((woord) => woord.slice(0, 5));
+const LEEG = new Set("the and for are was were who what when where why how does did has have with from that this many much which its his her their can you tell about into like give show called call name named there live lives long tall high old big fast".split(" "));
+const stammen = (tekst) => (tekst.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter((woord) => !LEEG.has(woord)).map((woord) => (["ing", "ies", "ers", "er", "es", "ed", "s", "e", "y", "d"].map((eind) => woord.endsWith(eind) && woord.slice(0, -eind.length)).find((stam) => stam?.length > 2) ?? woord).slice(0, 5));
+// "the Eiffel Tower", maar "Batman".
+const metLidwoord = ({ naam, tekst }) => `${tekst[0]?.startsWith(`The ${naam}`) ? "the " : ""}${naam}`;
 // Maakt van een regel uit het feitenvak een gewone zin.
 const DATUM = /\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{3,4}|(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{3,4}/;
 function feitZin(vraag, wie, label, waarde) {
-  const klein = /^[A-Z][^A-Z]*$/.test(label) ? label.toLowerCase() : label, [datum] = DATUM.exec(waarde) ?? [], Wie = wie[0].toUpperCase() + wie.slice(1), leeg = zonderHaakjes(waarde).replace(/\s+,/g, ",");
-  if (/^born/.test(klein) && datum) {
+  const klein = /^[A-Z][^A-Z]*$/.test(label) ? label.toLowerCase() : label, [datum] = DATUM.exec(waarde) ?? [], Wie = wie[0].toUpperCase() + wie.slice(1), meervoud = /[^s]s$|\(s\)$/.test(klein), kaal = zonderHaakjes(waarde).replace(/\s+,/g, ",").replace(/; .*\bago$/, ""),
+    leeg = meervoud || klein === "known for" ? kaal.replace(/, (?=[^,]+$)/, " and ") : kaal;
+  if (/^(born|died)/.test(klein) && datum) {
+    const werk = klein.startsWith("born") ? "was born" : "died";
     const plaats = leeg.slice(leeg.indexOf(datum) + datum.length).replace(/^[\s,]+/, "");
-    return /^where/.test(vraag) && plaats ? `${Wie} was born in ${plaats}.` : `${Wie} was born on ${datum}${plaats ? `, in ${plaats}` : ""}.`;
+    return /^where/.test(vraag) && plaats ? `${Wie} ${werk} in ${plaats}.` : `${Wie} ${werk} on ${datum}${plaats ? `, in ${plaats}` : ""}.`;
   }
   if (/\bby(\(s\))?$/.test(klein)) return `${Wie} was ${klein.replace("(s)", "")} ${/ and /.test(leeg) ? leeg : leeg.replace(/, (?=[^,]+$)/, " and ")}.`;
   if (/^(opened|built|completed|founded|established|released|formed|died|introduced|constructed)$/.test(klein)) return `${Wie} ${klein === "died" ? "" : "was "}${klein} ${datum && leeg.startsWith(datum) ? "on" : /^\d/.test(leeg) ? "in" : ":"} ${leeg}.`.replace(" : ", ": ");
-  return `The ${klein.replace("(s)", "")} of ${wie} ${/[^s]s$|\(s\)$/.test(klein) && /,| and /.test(leeg) ? "are" : "is"} ${leeg}.`;
+  if (klein === "known for") return `${Wie} is best known for ${leeg}.`;
+  if (/^construction (started|finished)$/.test(klein)) return `Construction of ${wie} ${klein.split(" ")[1]} ${datum ? "on" : "in"} ${leeg}.`;
+  if (/^\d+$/.test(leeg) && (meervoud || klein === "children")) return `The number of ${klein.replace("(s)", "s")} of ${wie} is ${leeg}.`;
+  if (/ in$/.test(klein)) return `${Wie} ${klein} ${leeg}.`; // "Appeared in: 2009"
+  return `The ${klein.replace("(s)", "")} of ${wie} ${/[^s]s$/.test(klein) || (meervoud && /,| and /.test(leeg)) ? "are" : "is"} ${leeg}.`;
 }
 // Zoekt een direct antwoord: eerst in de feiten, anders de zin die het best op de vraag lijkt. Vindt hij niets goeds, dan null.
-function kiesAntwoord(vraag, { hoofd, feiten, alles }) {
-  const klein = zonderAanhef(vraag).toLowerCase(), wie = `${hoofd.tekst[0]?.startsWith(`The ${hoofd.naam}`) ? "the " : ""}${hoofd.naam}`, plaat = (zin, label = "") => ({ naam: hoofd.naam, tekst: [zin], beeld: hoofd.beeld, label });
+function kiesAntwoord(vraag, { hoofd, feiten, alles, bron }) {
+  const klein = zonderAanhef(vraag).toLowerCase(), wie = metLidwoord(hoofd), plaat = (zin, label = "") => ({ naam: hoofd.naam, tekst: [zin], beeld: hoofd.beeld, label });
   if (/^(who|what)('s| is| are| was| were) /.test(klein) && onderwerp(vraag).toLowerCase() === hoofd.naam.toLowerCase()) return null; // gewone uitleg
+  if (/^what (does|do|did) .* do$/.test(klein) && !stammen(klein).some((stam) => !stammen(hoofd.naam).includes(stam))) return { ...plaat(), tekst: vatSamen(hoofd.vol ?? hoofd.tekst, alles, 2) };
   if (/how old|what age/.test(klein)) for (const [regel, zin] of [[/^died/, "lived to the age of "], [/^born/, "is "]]) {
     const jaren = /\bage[d]?\s*(\d+)/.exec(feiten.find(({ kop }) => regel.test(kop.toLowerCase()))?.waarde)?.[1];
     if (jaren) return plaat(`${hoofd.naam} ${zin}${jaren}${zin === "is " ? " years old" : ""}.`, "born");
   }
+  // Op "who" past geen datum, en op "when" hoort juist een jaartal.
+  const past = feiten.filter(({ kop, waarde }) => (!/^who/.test(klein) || !(DATUM.test(waarde) || /^\d/.test(waarde))) && (!/^when|what year/.test(klein) || (/\b\d{3,4}\b/.test(waarde) && !/stable|preview|latest/i.test(kop))));
+  const titel = new Set(stammen(hoofd.naam)), inVraag = new Set(stammen(klein).filter((stam) => !titel.has(stam)));
+  const letterlijk = past.find(({ kop }) => { const woorden = stammen(kop.replace(/\b(count|number of|total|official)\b/gi, "")); return woorden.length && woorden.length <= 3 && woorden.every((stam) => inVraag.has(stam)); })
+    ?? past.find(({ kop }) => { const woorden = stammen(kop), gezocht = stammen(/^(?:what|which) (?:(?:is|are) the )?(\w+)/.exec(klein)?.[1] ?? "")[0]; return woorden.length === 2 && gezocht === woorden[1]; }); // "language" bij "Official languages"
+  if (letterlijk) return plaat(feitZin(klein, wie, letterlijk.kop, letterlijk.waarde), letterlijk.kop.toLowerCase());
   for (const [over, regel, moetIn] of EIGENSCHAP) {
     if (!over.test(klein)) continue;
-    const feit = feiten.find(({ groep, kop }) => regel.test(kop.toLowerCase()) && (!moetIn || moetIn.test(`${groep} ${kop}`.toLowerCase()))) ?? feiten.find(({ groep }) => regel.test(groep.toLowerCase()));
-    if (feit) { const label = feit.groep && regel.test(feit.groep.toLowerCase()) ? feit.groep : feit.kop; return plaat(feitZin(klein, wie, label, feit.waarde), label.toLowerCase()); }
+    const feit = past.find(({ groep, kop }) => regel.test(kop.toLowerCase()) && (!moetIn || moetIn.test(`${groep} ${kop}`.toLowerCase()))) ?? past.find(({ groep }) => regel.test(groep.toLowerCase()));
+    if (feit) { const label = feit.groep && (/^(tip|architectural|total)\b/i.test(feit.kop) || !regel.test(feit.kop.toLowerCase())) ? feit.groep : feit.kop; return plaat(feitZin(klein, wie, label, feit.waarde), label.toLowerCase()); }
   }
   if (!/^(how|when|where|why|which|did|does|is|are|was|who|what)\b/.test(klein)) return null;
-  const titel = new Set(stammen(hoofd.naam)), zoek = [...new Set(stammen(klein))].filter((stam) => !titel.has(stam)), cijfer = /^(how (many|much|old|tall|high|far|long|fast|big|large)|when|what year)/.test(klein);
-  if (!zoek.length) return null;
+  const waarom = /^why/.test(klein) ? /\b(named?|called)\b/.test(klein) ? /\bnamed (after|for|by)\b|\bnames? .*\b(from|after|deriv\w+|means?)\b|\bcalled .*\b(after|because)\b/i : /\b(because|due to|since|as a result|in order to|so that|reason|caused|owing to)\b/i : /\b(named?|called)\b/.test(klein) ? /\b(names?|named|called)\b/i : null;
+  // "Who invented it?" vraagt om "developed by Iemand", en "how many" om een getal vlak voor het woord.
+  const maker = /^who (?:(?:is|was) (behind)|(?:\w+ )?(invented|created|developed|designed|founded|made|started|discovered|wrote|directed|built|introduced))\b/.exec(klein)?.slice(1).find(Boolean);
+  if (maker) {
+    const door = new RegExp(`\\b(${/discovered|directed|wrote/.test(maker) ? maker.replace("wrote", "written") : "invented|created|developed|designed|founded|introduced|proposed|built"}) by (?:the )?[A-Z]`), zin = alles.slice(0, 40).find((een) => door.test(een) && !/["“]/.test(een));
+    return zin ? plaat(korter(zin)) : null;
+  }
+  const eis = /^who (?!(is|was|has|does)\b)\w+(s|ed)\b/.test(klein) ? new RegExp(`\\b${[...inVraag][0]}\\w* by\\b`, "i") : /used? for\b/.test(klein) ? /\b(used? (for|to|in|as)|uses include|applications?)\b/i : /^where (is|are|was)/.test(klein) ? /\b((located|based|situated|headquartered|found) (in|at|near|on the|between)|situated|lies (in|on|at))\b/ : /^where/.test(klein) ? /\b(in|at|near|on|from) (the )?[A-Z]/ : /^how many/.test(klein) ? new RegExp(`(\\d|\\b(one|two|three|four|five|six|seven|eight|nine|ten|dozen|hundred|thousand|million|billion))(?!.{0,9}\\byears?\\b)[^.]{0,16}\\b${stammen(klein.slice(8))[0] ?? ""}`, "i") : null;
+  const paren = klein.replace(/[^a-z0-9' ]/g, "").split(" ").map((woord, i, rij) => `${woord} ${rij[i + 1] ?? ""}`).filter((paar) => paar.length >= 8 && stammen(paar).length);
+  // In "what is the national anthem" moet het laatste woord raak zijn, niet alleen "national".
+  const kern = /^what (is|are|was|were) the /.test(klein) && [...inVraag].at(-1);
+  const zoek = [...inVraag], cijfer = /^(how (many|much|old|tall|high|far|long|fast|big|large)|when|what year)/.test(klein);
+  if (!zoek.length && !waarom) return null;
   let beste = null, hoogste = 0;
-  for (const zin of alles) {
-    const stam = new Set(stammen(zin)), score = zoek.filter((een) => stam.has(een)).length / zoek.length + (cijfer && /\d/.test(zin) ? .25 : 0) - (zin.length > 320 ? .2 : 0);
+  for (const [i, zin] of alles.entries()) {
+    if (/^of (these|those)\b/i.test(zin) || (waarom && !waarom.test(zin)) || (eis && !eis.test(korter(zin)))) continue;
+    const stam = new Set(stammen(zin)), raak = zoek.filter((een) => stam.has(een)).length;
+    if ((zoek.length && !raak) || (kern && !stam.has(kern))) continue;
+    // Een zin over het onderwerp zelf, vroeg in het artikel, wint van een toevallige zin verderop.
+    const score = (zoek.length ? raak / zoek.length : .6) + ([...titel].some((een) => stam.has(een)) ? .15 : 0) + (paren.some((paar) => zin.toLowerCase().includes(paar)) ? .2 : 0) - i / alles.length * .1 - (/^(he|she|they|his|her) |["“]/i.test(zin) ? .15 : 0) - (/^(this|these|those|such|but|also|however|as of) /i.test(zin) ? .3 : 0) + (cijfer && /\d/.test(zin) ? .25 : 0) - (zin.length > 320 ? .2 : 0);
     if (score > hoogste) [beste, hoogste] = [zin, score];
   }
-  return hoogste >= .6 ? plaat(korter(beste)) : null;
+  return hoogste >= .6 ? { ...plaat(korter(beste)), deel: bron?.get(beste) } : null;
 }
 
 /* ---------- Samenvatten ---------- */
@@ -129,16 +173,18 @@ function kiesAntwoord(vraag, { hoofd, feiten, alles }) {
 function korter(zin) {
   const kaal = zonderHaakjes(zin);
   if (kaal.split(" ").length <= 24) return kaal;
-  const knip = [...kaal.matchAll(/; |, (?=(?:which|who|whose|where|while|although|though|including|such as|making|as well as|with|but|and (?:is|was|has|he|she|it|they))\b)/g)].map(({ index }) => kaal.slice(0, index))
-    .filter((deel) => { const lang = deel.split(" ").length; return lang >= 7 && lang <= 26 && /\b(is|are|was|were|has|have|had|became|can|will)\b/.test(deel); }).at(-1);
-  return knip ? `${knip}.` : kaal;
+  const knip = [...kaal.matchAll(/; |: | such as |, that is, |, (?=(?:which|who|whose|where|while|although|though|including|making|as well as|with|but|and (?:is|was|has|he|she|it|they))\b)/g)].map(({ index }) => kaal.slice(0, index))
+    .filter((deel) => { const lang = deel.split(" ").length; return lang >= 7 && lang <= 26 && WERKWOORD.test(deel); }).at(-1);
+  return knip ? `${knip.replace(/[\s,;:]+$/, "")}.` : kaal;
 }
+const kaleLengte = (zin) => korter(zin).split(" ").length;
 // De eerste zin en de zinnen met de woorden die in het hele artikel het vaakst terugkomen, in hun eigen volgorde.
 function vatSamen(tekst, alles = tekst, aantal = 3) {
   const tel = {};
   for (const zin of alles) for (const stam of new Set(stammen(zin))) tel[stam] = (tel[stam] ?? 0) + 1;
-  const score = (zin) => { const stam = [...new Set(stammen(zin))]; return stam.reduce((som, een) => som + (tel[een] ?? 0), 0) / (stam.length + 3); };
-  const keus = tekst.slice(1).filter((zin) => zin.length > 30 && !/^(this|these|those|such|however|but|also|another|the (latter|former)|in addition|additionally|as a result|therefore)\b/i.test(zin)).sort((a, b) => score(b) - score(a)).slice(0, aantal - 1);
+  const score = (zin) => { const stam = [...new Set(stammen(zin))]; return stam.reduce((som, een) => som + (tel[een] ?? 0), 0) / (stam.length + 3) * (kaleLengte(zin) > 38 ? .5 : 1); };
+  const kern = tekst.map((zin, i) => [zin, score(zin) / (1 + i * .12)]); // het belangrijkste staat voorop
+  const keus = kern.slice(1).filter(([zin]) => zin.length > 30 && !/^(this|these|those|they|such|however|but|also|another|the (latter|former)|in addition|additionally|as a result|therefore|first(ly)?|second(ly)?|third(ly)?|finally|then|specifically|for (example|instance|a list)|similarly|meanwhile|if|to this end|in (january|february|march|april|may|june|july|august|september|october|november|december))\b/i.test(zin)).sort((a, b) => b[1] - a[1]).slice(0, aantal - 1).map(([zin]) => zin);
   return tekst.filter((zin, i) => !i || keus.includes(zin)).map(korter);
 }
 
@@ -148,22 +194,33 @@ const TERUG_WIJS = /\b(he|she|it|they|him|her|his|hers|its|their|theirs|them|tha
 function isVervolg(vraag) {
   const kaal = zonderAanhef(vraag);
   if (/^(and|but|so|also|why|how come|really|what about|how about)\b/i.test(kaal)) return true;
+  if (/^(give|show) me\b|^what does the\b|^who .*\b(it|him|her|them|that|there)$|^(when|who|where|how \w+)$/i.test(kaal.replace(/[?.!\s]+$/, ""))) return true;
+  // "What is the capital?" noemt geen naam (de microfoon schrijft die met een hoofdletter), dus het gaat over het vorige onderwerp.
+  if (!/\s(?!I\b)[A-Z]/.test(kaal) && !/\ban? /i.test(kaal) && /^((what|who|where)('s| is| are| was| were) the |how (many|much) |(what|which) \w+ (do|does|did|are|is|live)\b)/i.test(kaal)) return true;
   return TERUG_WIJS.test(kaal) && !/^(who|what|where)('s| is| are| was| were) (?!(he|she|it|they|his|her|its|their|that|this|those|these|there)\b)/i.test(kaal);
 }
 function metNaam(vraag, naam) {
-  return zonderAanhef(vraag).replace(/^(and|but|so|also)\s+/i, "").replace(/\b(his|her|its|their)(?=\s+\w)/gi, `${naam}'s`).replace(/\b(he|she|it|they|him|her|them)\b/gi, naam);
+  const kaal = zonderAanhef(vraag).replace(/^(and|but|so|also)\s+/i, ""), los = { when: "when was it started or born", who: "who created it", where: "where is it" }[kaal.toLowerCase().replace(/\W+$/, "")];
+  return (los ?? kaal).replace(/\b(his|her|its|their)(?=\s+\w)/gi, `${naam}'s`).replace(/\b(he|she|it|they|him|her|them)\b/gi, naam);
 }
 // "Tell me about his enemies" wijst een kop uit het vorige artikel aan.
-function zoekDeel(vraag, { rest }) {
-  const gevraagd = stammen(onderwerp(zonderAanhef(vraag).replace(/^(and|but|so|also)\s+/i, "").replace(/^(what|how) about\s+/i, "")).replace(new RegExp(TERUG_WIJS, "gi"), "")).sort().join();
-  return gevraagd ? rest.find(({ naam }) => stammen(naam).sort().join() === gevraagd) : undefined;
+function zoekDeel(ruw, { hoofd, rest }) {
+  const vraag = zonderAanhef(ruw).replace(/^(and|but|so|also)\s+/i, ""), titel = stammen(hoofd?.naam ?? "");
+  if (/^(how (many|much|old|tall|big|far|long)|when|who|where)\b/i.test(vraag)) return; // vraagt om een feit
+  if (/\bdied?\b/i.test(vraag)) return rest.find(({ naam }) => /\bdeath\b/i.test(naam));
+  const gevraagd = stammen(onderwerp(vraag.replace(/^(what|how) about\s+/i, "")).replace(new RegExp(TERUG_WIJS, "gi"), "")).sort().join();
+  if (!gevraagd) return;
+  const woorden = gevraagd.split(",");
+  if (woorden.every((een) => titel.includes(een))) return;
+  return rest.find(({ naam }) => stammen(naam).sort().join() === gevraagd) ?? rest.find(({ naam }) => { const kop = stammen(naam); return kop.length <= 3 && woorden.every((een) => kop.includes(een)); });
 }
 const LOGISCH = [
   [true, "Shall I tell you where they were born?", "where were they born", /^born|birthplace/], [true, "Would you like to know who they married?", "who is the spouse", /spouse|partner/], [true, "Shall I tell you what they are best known for?", "what are they known for", /known for|occupation|profession/],
   [false, "Would you like to know who was behind it?", "who created it", /creat|architect|design|author|direct|invent|develop|by$/], [false, "Would you like to know how tall it is?", "how tall is it", /height|architectural|tip|roof|elevation/], [false, "Shall I tell you how many people live there?", "how many people live there", /population|total/], [false, "Would you like to know when it dates from?", "when was it built", /^(opened|founded|established|released?|built|completed)/],
 ];
 // De logische vervolgvraag. Na een los feit nog een feit, na een samenvatting het volgende hoofdstuk. Alleen dingen waar het antwoord echt van is.
-function kiesAanbod(artikel, label) {
+const THEMA = [[/population|demonym/, /demograph|population/i], [/capital|area|city|location/, /geograph|location/i], [/monarch|minister|president|government|leader|mayor/, /politic|^government/i], [/currency|gdp|revenue/, /econom|financ/i], [/language/, /language|culture/i], [/spouse|partner|born/, /personal|life/i], [/found|creat|design|invent|develop|built|open/, /history|origin|construction|design|development/i], [/height/, /design|construction|structure/i]];
+function kiesAanbod(artikel, label, uit) {
   const { hoofd, feiten, rest } = artikel, persoon = feiten.some(({ kop }) => /^born/i.test(kop));
   artikel.gehad ??= new Set();
   for (const [van, zin, vraag, regel] of LOGISCH) {
@@ -172,9 +229,14 @@ function kiesAanbod(artikel, label) {
     const direct = kiesAntwoord(metNaam(vraag, hoofd.naam), artikel);
     if (direct?.label && regel.test(direct.label)) { artikel.gehad.add(vraag); return { zin, direct }; }
   }
-  if (!hoofd.gehad) return { zin: `Shall I give you a short summary of ${hoofd.naam}?`, deel: hoofd };
-  const over = rest.filter(({ gehad, naam }) => !gehad && !/etymology|^names?$|awards|legacy|popular culture|statistics|honou?rs|terminology/i.test(naam));
-  const deel = over.find(({ naam }) => /history|origin|background|early|career|life|design|discovery|construction|plot|character|cause|invention/i.test(naam)) ?? over.find(({ beeld }) => beeld) ?? over[0];
+  if (!hoofd.gehad && !hoofd.geboden) { hoofd.geboden = true; return { zin: `Shall I give you a short summary of ${metLidwoord(hoofd)}?`, deel: hoofd }; }
+  const over = rest.filter(({ gehad, geboden, naam }) => !gehad && !geboden && !/etymology|^names?$|awards|legacy|popular culture|statistics|honou?rs|terminology/i.test(naam));
+  const groot = over.filter(({ hoog }) => hoog), keuze = groot.length ? groot : over; // eerst de hoofdstukken, dan de paragrafen
+  // Eerst het hoofdstuk waar het antwoord uit kwam of dat bij het feit past. Wat hij al eens voorstelde, stelt hij niet nog eens voor.
+  const thema = label && THEMA.find(([regel]) => regel.test(label))?.[1], past = over.includes(uit) ? uit : thema && over.find(({ naam }) => thema.test(naam));
+  if (past) { past.geboden = true; return { zin: `Would you like to hear more about ${past.naam}?`, deel: past }; }
+  const deel = keuze.find(({ naam }) => /history|origin|background|early|career|life|design|discovery|construction|plot|character|cause|invention/i.test(naam)) ?? keuze.find(({ beeld }) => beeld) ?? keuze[0];
+  if (deel) deel.geboden = true;
   return deel ? { zin: /^(history|origins?|background|discovery|creation)$/i.test(deel.naam) ? "Would you like to hear how it all began?" : `Shall we look at ${deel.naam} next?`, deel } : null;
 }
 

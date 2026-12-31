@@ -136,9 +136,9 @@ function vervangPlaat(plek, deel) {
   return plaat;
 }
 // Sluit af met een logische vervolgvraag.
-function bied(rij, label) {
-  aanbod = kiesAanbod(laatst, label);
-  rij.push({ plaat: aanbod?.deel?.plaat ?? null, zin: aanbod?.zin ?? "That is the heart of it. What else would you like to know?" });
+function bied(rij, label, uit) {
+  aanbod = kiesAanbod(laatst, label, uit);
+  rij.push({ plaat: aanbod?.deel?.plaat ?? null, zin: aanbod?.zin ?? "What else would you like to know?" });
 }
 function vertelDeel(deel, rij) {
   deel.gehad = true;
@@ -150,7 +150,7 @@ function vertelDeel(deel, rij) {
 }
 function vertelDirect(direct, rij) {
   rij.push(...zinnenVan(vervangPlaat(0, direct), direct.tekst));
-  bied(rij, direct.label || "feit");
+  bied(rij, direct.label || "feit", direct.deel);
 }
 async function antwoordUitWiki(vraag, rij, mijn, andere) {
   let zoek = vraag;
@@ -163,13 +163,19 @@ async function antwoordUitWiki(vraag, rij, mijn, andere) {
       if (direct) return vertelDirect(direct, rij);
       if (ander) zoek = `${onderwerp(ander)} ${naam}`;
       else if (stammen(vraag).length < 3) {
-        rij.push({ plaat: null, zin: `I could not find that in what I have on ${naam}.` });
+        rij.push({ plaat: null, zin: `I could not find that in what I have on ${metLidwoord(laatst.hoofd)}.` });
         return bied(rij);
       }
     }
   }
   const artikel = await zoekArtikel(zoek, andere);
   if (mijn !== beurt) return;
+  // Niets nieuws gevonden? Misschien staat het in het artikel waar we het al over hadden.
+  if (laatst && (!artikel || artikel.link === laatst.link) && !stammen(laatst.hoofd.naam).every((stam) => stammen(vraag).includes(stam))) {
+    const direct = kiesAntwoord(vraag, laatst);
+    if (direct) return vertelDirect(direct, rij);
+    if (artikel) { rij.push({ plaat: null, zin: `I could not find that in what I have on ${metLidwoord(laatst.hoofd)}.` }); return bied(rij); }
+  }
   if (!artikel) return void rij.push({ plaat: null, zin: `I am afraid I found nothing on ${onderwerp(vraag)}. Could you say that another way?` });
   leegScherm();
   laatst = artikel;
@@ -196,6 +202,7 @@ async function beurtVan(maakAntwoord, viaStem) {
     rij.push({ plaat: null, zin: "I am afraid I cannot reach my sources." });
   }
   rij.klaar = true;
+  vorige = rij;
   await voorlezen;
   if (mijn !== beurt) return;
   belicht(null);
@@ -210,7 +217,8 @@ const gaVerder = (viaStem) => {
 };
 
 const JA = /^(yes|yeah|yep|yup|sure|ok|okay|go on|go ahead|continue|please( do)?|tell me( more)?|of course|absolutely|ja|ga door|ga verder)([, ]+(please|jarvis|do|sure|go on|go ahead|tell me( more)?|of course|i would|i do))*$/i;
-const NEE = /^(no|nope|nah|nee|not now|no,? not really)([, ]+jarvis)?$/i, EINDE = /^((no[, ]+)?(thanks|thank you)( very much| so much)?|that('s| is| will be) (all|it)|stop|goodbye|good night|bye)([, ]+jarvis)?$/i;
+const NEE = /^(no|nope|nah|nee|not now|no,? not really)([, ]+jarvis)?$/i, HERHAAL = /^((can|could) you )?(please )?(repeat( that| it)?|say (that|it) again|what did you say|pardon|come again)( please)?$/i, EINDE = /^((no|ok|okay|great|cool|nice)[, ]+)?((thanks|thank you)( very much| so much)?|that('s| is| will be) (all|it)|stop|goodbye|good night|bye)([, ]+jarvis)?$/i;
+let vorige = []; // de zinnen van het vorige antwoord, voor "repeat that"
 // andere = wat de microfoon ook gehoord kan hebben.
 function beantwoord(vraag, viaStem = false, andere = []) {
   const kort = zonderAanhef(vraag).replace(/[.!?]+$/, "");
@@ -218,6 +226,9 @@ function beantwoord(vraag, viaStem = false, andere = []) {
   if (viaStem) vind("j-vraag").value = vraag; // dan kun je een verkeerd woord verbeteren
   if (JA.test(kort) && aanbod) return gaVerder(viaStem);
   return beurtVan(async (rij, mijn) => {
+    if (HERHAAL.test(kort) && vorige.length) return void rij.push(...vorige.map(({ zin }) => ({ plaat: null, zin })));
+    const nog = !aanbod && /^(tell me more|go on|continue|ga (door|verder))$/i.test(kort) && laatst?.rest.find(({ gehad }) => !gehad);
+    if (nog) return vertelDeel(nog, rij);
     if (EINDE.test(kort)) { aanbod = null; return void rij.push({ plaat: null, zin: /thank/i.test(kort) ? "My pleasure." : "Very well." }); }
     if (NEE.test(kort) || (JA.test(kort) && !gesprek.length)) { aanbod = null; return void rij.push({ plaat: null, zin: `${NEE.test(kort) ? "Very well" : "Gladly"}. What would you like to know?` }); }
     aanbod = null;
