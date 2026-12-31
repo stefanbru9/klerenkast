@@ -10,9 +10,26 @@ const pauze = (ms) => new Promise((klaar) => setTimeout(klaar, ms));
 const meldStem = (tekst) => { vind("j-stemstand").textContent = tekst; };
 
 // Wat tussen haakjes staat is vaak uitspraak of een jaartal: goed om te lezen, vervelend om te horen.
-function spreektekst(zin) {
+function zonderHaakjes(zin) {
   const uit = zin.replace(/\s*[([][^()[\]]*[)\]]/g, "");
-  return uit === zin ? zin.trim() : spreektekst(uit); // nog eens, voor haakjes in haakjes
+  return uit === zin ? zin.trim() : zonderHaakjes(uit); // nog eens, voor haakjes in haakjes
+}
+// Schrijft uit wat een stem anders verkeerd zegt. Gewone getallen, bedragen en datums kan de stem zelf.
+const ROMEINS = { II: ["two", "second"], III: ["three", "third"], IV: ["four", "fourth"], V: ["five", "fifth"], VI: ["six", "sixth"], VII: ["seven", "seventh"], VIII: ["eight", "eighth"], IX: ["nine", "ninth"], X: ["ten", "tenth"], XI: ["eleven", "eleventh"], XII: ["twelve", "twelfth"], XIII: ["thirteen", "thirteenth"], XIV: ["fourteen", "fourteenth"], XV: ["fifteen", "fifteenth"], XVI: ["sixteen", "sixteenth"] };
+const VORSTEN = /^(Elizabeth|Charles|Henry|George|Edward|William|Louis|James|Richard|Philip|Paul|Benedict|Pius|Leo|Francis|Catherine|Frederick|Nicholas|Napoleon|Ramesses|Alexander|Peter|Ferdinand|Leopold|Wilhelm|Albert|Mary|Margaret|Ptolemy|Cleopatra|Harald|Christian|Gustav|Carl)$/;
+const EENHEDEN = [["km/h", "kilometres per hour"], ["mph", "miles per hour"], ["m/s", "metres per second"], ["km2", "square kilometres"], ["km²", "square kilometres"], ["m2", "square metres"], ["m²", "square metres"], ["sq mi", "square miles"], ["km", "kilometres"], ["cm", "centimetres"], ["mm", "millimetres"], ["m", "metres"], ["kg", "kilograms"], ["mg", "milligrams"], ["ft", "feet"], ["mi", "miles"], ["lb", "pounds"], ["lbs", "pounds"], ["GB", "gigabytes"], ["TB", "terabytes"], ["kW", "kilowatts"], ["MW", "megawatts"], ["GHz", "gigahertz"], ["Hz", "hertz"]];
+const UITSPRAAK = [
+  [/\b(?:No|Nr)s?\.\s?(?=\d)|№\s?|#(?=\d)/gi, "number "], [/\bvs?\.(?=\s)/g, "versus"], [/\be\.g\.,?/gi, "for example"], [/\bi\.e\.,?/gi, "that is"], [/\betc\./gi, "et cetera"], [/\bapprox\./gi, "approximately"], [/\b(?:ca?|circa)\.\s?(?=\d)|[~≈]\s?(?=\d)/g, "around "],
+  [/\bDr\.(?=\s[A-Z])/g, "Doctor"], [/\bMr\./g, "Mister"], [/\bMrs\./g, "Missus"], [/\bProf\./g, "Professor"], [/\bSt\.(?=\s[A-Z])/g, "Saint"], [/\bJr\./g, "Junior"], [/\bSr\./g, "Senior"], [/\bU\.S\.(?:A\.)?/g, "US"], [/\bU\.K\./g, "UK"],
+  [/(\d)\s?°\s?C\b/g, "$1 degrees Celsius"], [/(\d)\s?°\s?F\b/g, "$1 degrees Fahrenheit"], [/(\d)\s?°/g, "$1 degrees"], [/(\d)\s?%/g, "$1 percent"], [/\s?&\s?/g, " and "], [/(\d)\s?[×x]\s?(?=\d)/g, "$1 by "],
+  [/(\d)\s?–\s?(?=[\d$€£])|\b(\d{4})-(?=\d{2,4}\b(?!-))/g, "$1$2 to "], [/\s[–—]\s|—/g, ", "],
+  [/\b([A-Z][a-z]+) ([XVI]{2,5}|V)\b(?!\.\s[A-Z])/g, (alles, naam, cijfer) => (!ROMEINS[cijfer] ? alles : VORSTEN.test(naam) ? `${naam} the ${ROMEINS[cijfer][1]}` : `${naam} ${ROMEINS[cijfer][0]}`)],
+  [/\b(World War|Part|Chapter|Type|Class|Phase|Act|Volume) I\b/g, "$1 one"],
+];
+function spreektekst(zin) {
+  let uit = zonderHaakjes(zin).replace(new RegExp(`(\\d)[\\s-]?(${EENHEDEN.map(([kort]) => kort).sort((a, b) => b.length - a.length).join("|")})(?![\\w/²])`, "g"), (_, cijfer, kort) => `${cijfer} ${EENHEDEN.find(([een]) => een === kort)[1]}`);
+  for (const [zoek, zeg] of UITSPRAAK) uit = uit.replace(zoek, zeg);
+  return uit.replace(/\s+/g, " ").trim();
 }
 
 const engels = () => (window.speechSynthesis?.getVoices() ?? []).filter(({ lang }) => /^en/i.test(lang));

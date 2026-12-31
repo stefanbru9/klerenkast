@@ -41,8 +41,8 @@ const eiffel = {
   alles: ["The Eiffel Tower is a lattice tower.", "It was painted brown in 1968 by hand.", "Nearly six million people visited the tower in 2022."],
 };
 test("geeft een direct antwoord uit de feiten of uit de best passende zin", () => {
-  assert.equal(pagina.kiesAntwoord("How tall is the Eiffel Tower?", eiffel).tekst[0], "Height: 330 m (1,083 ft).");
-  assert.equal(pagina.kiesAntwoord("Where is the Eiffel Tower?", eiffel).tekst[0], "Location: Paris, France.");
+  assert.equal(pagina.kiesAntwoord("How tall is the Eiffel Tower?", eiffel).tekst[0], "The height of the Eiffel Tower is 330 m.");
+  assert.equal(pagina.kiesAntwoord("Where is the Eiffel Tower?", eiffel).tekst[0], "The location of the Eiffel Tower is Paris, France.");
   assert.equal(pagina.kiesAntwoord("How many people visited the Eiffel Tower?", eiffel).tekst[0], "Nearly six million people visited the tower in 2022.");
   assert.equal(pagina.kiesAntwoord("Tell me about the Eiffel Tower", eiffel), null);
   assert.equal(pagina.kiesAntwoord("Who is the Eiffel Tower dating?", eiffel), null); // niets goeds gevonden: geen onzin zeggen
@@ -75,4 +75,45 @@ test("wordt alleen wakker van zijn naam na een groet", () => {
     assert.equal(pagina.naWekwoord(gehoord), vraag, gehoord);
   assert.equal(pagina.voegSpraak(["hey", "hey Jarvis", "hey Jarvis who is", "Hey Jarvis who is Batman"]), "Hey Jarvis who is Batman");
   assert.equal(pagina.voegSpraak(["hey Jarvis", " who is Batman"]), "hey Jarvis who is Batman");
+});
+
+test("schrijft uit wat een stem verkeerd zegt", () => {
+  for (const [zin, klank] of [["He was No.1 and No. 2, then #3.", "He was number 1 and number 2, then number 3."], ["It is 330 m tall, 50 km/h & 20% off.", "It is 330 metres tall, 50 kilometres per hour and 20 percent off."],
+    ["World War II (1939–1945) ended.", "World War two ended."], ["From 1939–45, vs. Dr. No.", "From 1939 to 45, versus Doctor No."], ["Queen Elizabeth II and Rocky II", "Queen Elizabeth the second and Rocky two"], ["It was 21 °C on 2026-12-31.", "It was 21 degrees Celsius on 2026-12-31."],
+    ["Malcolm X met John V. Smith.", "Malcolm X met John V. Smith."], ["No. That is it.", "No. That is it."], ["I am in 5 minutes there", "I am in 5 minutes there"]])
+    assert.equal(pagina.spreektekst(zin), klank);
+});
+
+const bale = { hoofd: { naam: "Christian Bale", tekst: ["Christian Bale is an English actor."], vol: ["Christian Bale is an English actor."], beeld: null },
+  feiten: [{ groep: "", kop: "Born", waarde: "Christian Charles Philip Bale (1974-01-30) 30 January 1974 (age 52), Haverfordwest, Wales" }, { groep: "", kop: "Spouse", waarde: "Sibi Blažić (m. 2000)" }],
+  alles: ["Christian Bale is an English actor.", "He won an Academy Award for The Fighter in 2011."], rest: [{ naam: "Early life", vol: ["He was a child."] }, { naam: "Awards", vol: ["Many."] }] };
+test("je kunt doorvragen over het vorige antwoord", () => {
+  for (const vraag of ["How old is he?", "and his wife", "what about Robin", "why?", "Who is his wife?", "When did they meet?"]) assert.ok(pagina.isVervolg(vraag), vraag);
+  for (const vraag of ["Who is Robin?", "How tall is the Eiffel Tower?", "What is a black hole?"]) assert.ok(!pagina.isVervolg(vraag), vraag);
+  const zeg = (vraag) => pagina.kiesAntwoord(pagina.metNaam(vraag, "Christian Bale"), bale)?.tekst[0];
+  assert.equal(zeg("How old is he?"), "Christian Bale is 52 years old.");
+  assert.equal(zeg("Where was he born?"), "Christian Bale was born in Haverfordwest, Wales.");
+  assert.equal(zeg("Who is his wife?"), "The spouse of Christian Bale is Sibi Blažić.");
+  assert.equal(pagina.zoekDeel("tell me about his early life", bale).naam, "Early life");
+  assert.equal(pagina.zoekDeel("who is he?", bale), undefined);
+});
+
+test("stelt daarna een logische vraag waar hij het antwoord op heeft, en nooit twee keer dezelfde", () => {
+  const vragen = [], artikel = { ...bale, hoofd: { ...bale.hoofd }, rest: bale.rest.map((deel) => ({ ...deel })) };
+  for (let i = 0, label = "born"; i < 5; i++) { const aanbod = pagina.kiesAanbod(artikel, label); if (!aanbod) break; vragen.push(aanbod.zin); if (aanbod.deel) aanbod.deel.gehad = true; label = aanbod.direct?.label; }
+  assert.deepEqual(vragen, ["Would you like to know who they married?", "Shall I give you a short summary of Christian Bale?", "Shall we look at Early life next?"]);
+});
+
+test("vat samen in plaats van alles voor te lezen", () => {
+  const tekst = ["The tower is a lattice tower in Paris.", "This was unusual.", "It was built by the company of Gustave Eiffel for the World's Fair, which was held in 1889 to celebrate a hundred years since the start of the French Revolution in Paris.", "Pigeons like the tower a lot in general.", "The tower in Paris was criticised by artists."];
+  const kort = gewoon(pagina.vatSamen(tekst, [...tekst, "The tower was built for the fair in Paris by Eiffel."]));
+  assert.equal(kort.length, 3);
+  assert.equal(kort[0], tekst[0]);
+  assert.ok(kort.includes("It was built by the company of Gustave Eiffel for the World's Fair."));
+});
+
+test("houdt bij wat de microfoon ook gehoord kan hebben", () => {
+  const deel = (...tekst) => tekst.map((transcript) => ({ transcript }));
+  assert.deepEqual(gewoon(pagina.varianten([deel("who is", "who's"), deel(" bad man", " Batman")])), ["who is bad man", "who is Batman", "who's bad man"]);
+  assert.equal(pagina.naWekwoord("hey jar vis what time is it"), "what time is it");
 });
