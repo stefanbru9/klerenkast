@@ -101,6 +101,8 @@ test("doel: eerst herhalingen, dan gewicht, en een maximale test telt niet", () 
   assert.equal(doel([set(10, 40), set(10, 60), set(12, 60)]), "10×40 8×62,5 8×62,5");
   assert.equal(doel([set(10, 40), set(10, 60), set(10, 60), set(5, 70)]), "10×40 8×62,5 8×62,5 8×62,5"); // te zwaar gaat terug naar 8 herhalingen
   assert.equal(doel([set(10, 30), set(5, 60)]), "10×30 8×55");
+  assert.equal(doel([set(10, 40), set(10, 60), set(4, 70), set(8, 65)]), "10×40 8×62,5 8×62,5 9×65"); // 4 herhalingen is te zwaar, geen maximale test
+  assert.equal(doel([set(10, 32), set(6, 66)]), "10×32 8×61"); // omlaag in stappen vanaf het eigen gewicht
   assert.equal(doel([set(10, 40), set(8, 60), set(1, 90)], [set(10, 40), set(8, 80), set(5, 85)]), "10×40 8×80 8×77,5");
   assert.equal(doel({ sets: 3, herhalingen: 28, kilo: 60, volume: 1480 }), "10×40 10×60 10×60");
   assert.equal(doel({ sets: 3, herhalingen: 28, kilo: 60, volume: 900 }), "");
