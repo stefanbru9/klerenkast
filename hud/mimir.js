@@ -409,15 +409,18 @@ const adviesRegel = ({ ernst, tekst }) => maak("p", { className: ["", "let", "ru
 async function ververs() {
   const knop = vind("m-ververs"), meld = (...tekst) => vind("m-verversstand").replaceChildren(...tekst);
   const github = async (pad, opties) => {
-    const antwoord = await fetch(new URL("../actions/workflows/slaap.yml/" + pad, PRIVE), { cache: "no-store", headers: { Authorization: "Bearer " + lees(SLEUTEL), Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(12000), ...opties });
+    const antwoord = await fetch(new URL("../actions/workflows/slaap.yml/" + pad, PRIVE), { cache: "no-store", headers: { Authorization: "Bearer " + lees(SLEUTEL), Accept: "application/vnd.github+json", ...opties?.body && { "Content-Type": "application/json" } }, signal: AbortSignal.timeout(12000), ...opties });
     if (!antwoord.ok) throw Object.assign(new Error("status " + antwoord.status), { status: antwoord.status });
     return antwoord;
   };
   const laatste = async () => (await (await github("runs?event=workflow_dispatch&per_page=1")).json()).workflow_runs[0];
+  let magLezen = false;
+  vind("m-sleutel").hidden = true;
   knop.disabled = true;
   meld("Nieuwe cijfers ophalen bij Garmin…");
   try {
     const vorige = (await laatste())?.id;
+    magLezen = true;
     await github("dispatches", { method: "POST", body: JSON.stringify({ ref: "main" }) });
     const einde = Date.now() + 180000;
     let beurt;
@@ -428,10 +431,15 @@ async function ververs() {
     if (!beurt || beurt.id === vorige || beurt.status !== "completed") return meld("GitHub is nog bezig. Nieuwe cijfers verschijnen hier vanzelf als het klaar is.");
     if (beurt.conclusion !== "success") return meld("Ophalen bij Garmin is mislukt. Probeer het later opnieuw.");
     await laadSlaap();
-    meld(`Opgehaald om ${klokTijd(Date.now())}. Is je Body Battery ouder? Open dan Garmin Connect, zodat je horloge synchroniseert, en ververs opnieuw.`);
+    meld(`Alles opgehaald om ${klokTijd(Date.now())}. Is je Body Battery ouder? Open dan Garmin Connect, zodat je horloge synchroniseert, en ververs opnieuw.`);
   } catch (fout) {
     console.error(fout);
-    if ([401, 403, 404].includes(fout.status)) return meld("Je sleutel mag dit nog niet. Open ", maak("a", { href: "https://github.com/settings/personal-access-tokens", target: "_blank", rel: "noopener", textContent: "je sleutels bij GitHub" }), ", kies je HUD-sleutel, dan Edit, en zet bij Permissions “Actions” op “Read and write”.");
+    if ([401, 403, 404].includes(fout.status)) {
+      vind("m-sleutel").hidden = false;
+      return meld(fout.status === 401 ? "De sleutel in deze browser is verlopen of ingetrokken. " : magLezen ? "De sleutel in deze browser mag Actions alleen lezen, niet starten. " : "De sleutel in deze browser heeft geen recht op Actions. Dat kan een andere sleutel zijn dan die je hebt aangepast. ",
+        maak("a", { href: vind("koppel").querySelector("a").href, target: "_blank", rel: "noopener", textContent: "Maak een nieuwe sleutel" }), `, kies alleen hud-prive en plak hem hieronder. (GitHub gaf code ${fout.status}.)`);
+    }
+    if (fout.status) return meld(`GitHub weigerde het verzoek met code ${fout.status}. Probeer het later opnieuw.`);
     meld("GitHub is niet bereikbaar. Probeer het later opnieuw.");
   } finally { knop.disabled = false; }
 }
