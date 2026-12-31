@@ -141,3 +141,17 @@ test("houdt van een zin met een formule alleen het leesbare stuk over", () => {
   assert.equal(pagina.zonderFormule("A Hermitian matrix is a square matrix equal to its transpose, that is, \u2060 for all rows."), "A Hermitian matrix is a square matrix equal to its transpose.");
   assert.equal(pagina.zonderFormule("Here \u2060 is real."), "");
 });
+
+test("de AI krijgt de feiten en de zinnen uit het artikel die bij de vraag horen", () => {
+  const artikel = { hoofd: { naam: "Batman" }, feiten: [{ groep: "Publication", kop: "First appearance", waarde: "May 1939" }], rest: [{ naam: "Enemies", vol: ["The Joker is his greatest enemy."] }],
+    alles: ["Batman is a superhero.", "His parents were killed in an alley.", "The Joker is his greatest enemy."] };
+  const over = (vraag) => pagina.uitArtikel(vraag, artikel);
+  assert.match(over("what happened to his parents"), /Publication, First appearance: May 1939[^]*passages[^]*\nHis parents were killed in an alley\.$/);
+  assert.match(over("tell me about his enemies"), /\nThe Joker is his greatest enemy\.$/);
+  assert.doesNotMatch(over("who is Batman"), /passages/);
+});
+
+test("yes gaat over de vraag die Jarvis net stelde", () => {
+  assert.deepEqual(gewoon(pagina.overWat("yes", "# Batman | Batman\nHe is a hero. Shall I tell you how the Joker became his enemy?", "Batman")), { vraag: "Shall I tell you how the Joker became his enemy?", zoek: "Joker Batman" });
+  assert.deepEqual(gewoon(pagina.overWat("yes", "Good evening.", "Batman")), { vraag: "yes", zoek: "Batman" });
+});
