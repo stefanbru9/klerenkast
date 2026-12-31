@@ -534,15 +534,17 @@ function doelVan({ garmin, doel }) {
   const keren = (metingen?.kracht ?? []).filter(herkend).flatMap(({ datum, oefeningen }) => oefeningen.filter(({ oefening }) => garmin.includes(oefening)).map((een) => ({ datum, geschat: !een.reeksen, sets: setsOfSchatting(een) }))).filter(({ sets }) => sets).slice(0, 3)
     .map((keer) => ({ ...keer, top: keer.sets.filter((set) => set.keer >= 5 && set.kilo).sort((a, b) => b.kilo - a.kilo || b.keer - a.keer)[0] })).filter(({ top }) => top);
   if (!keren.length) return null;
-  // Testte je je maximum (1 tot 4 herhalingen op het zwaarste gewicht)? Dan zegt die dag weinig over je gewone sets en telt je beste van de laatste 3 keer.
-  const getest = keren[0].sets.some((set) => set.keer < 5 && set.kilo > keren[0].top.kilo);
+  // Testte je je maximum (1 tot 3 herhalingen op het zwaarste gewicht)? Dan zegt die dag weinig over je gewone sets en telt je beste van de laatste 3 keer.
+  const getest = keren[0].sets.some((set) => set.keer < 4 && set.kilo > keren[0].top.kilo);
   const basis = getest ? keren.reduce((beste, keer) => kracht(keer.top) > kracht(beste.top) ? keer : beste) : keren[0], { sets, top, datum } = basis;
   // Werksets: vanaf 85% van je zwaarste set binnen het bereik. Lichtere sets zijn opwarmsets en blijven gelijk.
   const ijk = Math.max(...sets.filter((set) => set.keer >= van && set.kilo).map((set) => set.kilo)), werk = sets.filter((set) => set.kilo >= (ijk >= top.kilo * .8 ? ijk : top.kilo) * .85);
   const gedaan = new Set(), doen = (wat, keer, gewicht) => { gedaan.add(wat); return { keer, kilo: gewicht }; };
+  // In hele stappen omlaag vanaf je eigen gewicht, zodat het op je apparaat te kiezen is.
+  const lichter = (set) => { const gewicht = set.kilo - Math.ceil((set.kilo - kracht(set) / (1 + van / 30)) / stap - 1e-6) * stap; return gewicht > 0 ? gewicht : set.kilo; };
   const nieuw = sets.map((set) => {
     if (!werk.includes(set)) return set;
-    if (set.keer < van - 1) return doen(`sets onder de ${van - 1}: lichter, voor ${van} herhalingen`, van, Math.floor(kracht(set) / (1 + van / 30) / stap) * stap || set.kilo);
+    if (set.keer < van - 1) return doen(`sets onder de ${van - 1}: lichter, voor ${van} herhalingen`, van, lichter(set));
     if (getest) return set;
     if (werk.every((ander) => ander.kilo !== set.kilo || ander.keer >= tot)) return doen(`${tot} gehaald: ${cijfer(stap)} kg erbij`, van, set.kilo + stap);
     return set.keer < tot ? doen("1 herhaling erbij", set.keer + 1, set.kilo) : { keer: tot, kilo: set.kilo };
