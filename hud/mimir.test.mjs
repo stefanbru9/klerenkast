@@ -102,9 +102,14 @@ test("doel: eerst herhalingen, dan gewicht, en een maximale test telt niet", () 
   assert.equal(doel([set(10, 40), set(10, 60), set(10, 60), set(5, 70)]), "10×40 8×62,5 8×62,5 8×62,5"); // te zwaar gaat terug naar 8 herhalingen
   assert.equal(doel([set(10, 30), set(5, 60)]), "10×30 8×55");
   assert.equal(doel([set(10, 40), set(10, 60), set(4, 70), set(8, 65)]), "10×40 8×62,5 8×62,5 9×65"); // 4 herhalingen is te zwaar, geen maximale test
-  assert.equal(doel([set(10, 32), set(6, 66)]), "10×32 8×61"); // omlaag in stappen vanaf het eigen gewicht
+  assert.equal(doel([set(10, 30), set(6, 62)]), "10×30 8×57"); // omlaag in stappen vanaf het eigen gewicht
   assert.equal(doel([set(10, 40), set(8, 60), set(1, 90)], [set(10, 40), set(8, 80), set(5, 85)]), "10×40 8×80 8×77,5");
   assert.equal(doel({ sets: 3, herhalingen: 28, kilo: 60, volume: 1480 }), "10×40 10×60 10×60");
   assert.equal(doel({ sets: 3, herhalingen: 28, kilo: 60, volume: 900 }), "");
   assert.equal(doel(), "");
+  // Een machine in pounds: 45 kg is 100 lb, een stap van 15 lb erbij is 115 lb en dat is 52 kg.
+  pagina.keren = [{ datum: "2026-12-09", oefeningen: [{ oefening: "ROW", reeksen: [set(10, 23), set(10, 45), set(6, 52)] }] }];
+  const pond = proef('metingen = { kracht: keren }; doelVan({ garmin: ["ROW"], doel: { van: 8, tot: 10, stap: 15, pond: true } })');
+  assert.equal(pond.sets.map(({ keer, kilo }) => `${keer}×${kilo}`).join(" "), "10×23 8×52 8×45");
+  assert.match(pond.uitleg, /15 lb erbij.*in pounds: 10×50, 8×115, 8×100$/);
 });
