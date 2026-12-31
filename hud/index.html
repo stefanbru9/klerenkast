@@ -318,6 +318,7 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #j-instellingen::backdrop { background: rgb(0 0 0 / .7); }
 #j-instellingen h3 { margin: 18px 0 8px; font: 500 16px/1.25 var(--kop); color: var(--a); }
 #j-instellingen :is(input, select) { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--lijn); background: var(--grond); color: inherit; font: inherit; }
+#j-instellingen input[type="checkbox"] { width: 20px; min-height: 20px; vertical-align: middle; }
 #j-instellingen form { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 10px 0; }
 #j-claudeform input { grid-column: 1 / -1; }
 #j-instellingen summary { min-height: 32px; margin-top: 10px; cursor: pointer; color: var(--a); }
@@ -784,8 +785,12 @@ addEventListener("click", ({ target }) => {
         <form id="j-elevenform"><input id="j-elevensleutel" type="password" aria-label="Sleutel van ElevenLabs" autocomplete="off" required><button class="knop">Koppel</button></form>
         <p class="mono" id="j-elevenstand" role="status"></p>
       </details>
+      <h3>Microfoon</h3>
+      <label hidden><input id="j-nauwkeurig" type="checkbox"> Hey Jarvis nauwkeuriger laten luisteren. Dan gaat het geluid ook tijdens het wachten naar de spraakdienst van je browser.</label>
+      <p>Praat rustig en wacht tot er "Ik luister" staat. Verkeerd verstaan? Je vraag staat daarna in het typvak, daar verbeter je hem.</p>
       <h3>AI</h3>
       <p id="j-aistand" role="status"></p>
+      <div id="j-pcvak" hidden><button class="knop" id="j-pc" type="button">Gebruik AI op deze pc</button><p class="mono">Gratis, zonder account, en je vraag blijft op je pc. Chrome haalt het model één keer op.</p></div>
       <button class="knop" id="j-openrouter" type="button">Koppel gratis AI</button>
       <button class="tekst" id="j-ontkoppel" type="button" hidden>ontkoppel</button>
       <p class="mono">Je logt in bij OpenRouter. Gratis: tot 50 vragen per dag. Aanbieders van gratis modellen mogen je vragen bewaren en ervan leren, dus vraag niets privés.</p>
@@ -793,7 +798,7 @@ addEventListener("click", ({ target }) => {
         <p>Maak een sleutel in de <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>. Je betaalt per vraag, los van een Claude-abonnement.</p>
         <form id="j-claudeform"><input id="j-claudesleutel" type="password" aria-label="Sleutel van Claude" autocomplete="off"><select id="j-claudemodel" aria-label="Model"><option value="claude-opus-5-6">Opus 5.6, slimst</option><option value="claude-haiku-5-5">Haiku 5.5, goedkoopst</option></select><button class="knop">Koppel</button></form>
       </details>
-      <p class="mono">Foto's komen van Wikipedia. Sleutels blijven in deze browser. Vragen over je slaap, agenda en taken gaan niet naar een AI of ElevenLabs. Chrome stuurt je ingesproken vraag naar Google om hem te verstaan. Met Hey Jarvis aan luistert je microfoon zolang deze tab open is. Op een pc gebeurt dat op je eigen toestel als je browser dat kan, anders gaat het geluid naar de spraakdienst van je browser.</p>
+      <p class="mono">Foto's komen van Wikipedia. Sleutels blijven in deze browser. Vragen over je slaap, agenda en taken gaan niet naar een AI of ElevenLabs. Chrome stuurt je ingesproken vraag naar Google om hem te verstaan. Met Hey Jarvis aan luistert je microfoon zolang deze tab open is. Op een pc gebeurt het wachten op zijn naam op je eigen toestel als je browser dat kan, anders gaat het geluid naar de spraakdienst van je browser.</p>
     </dialog>
   </main>
   <nav class="balk" aria-label="Menu onderaan">

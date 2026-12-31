@@ -1,6 +1,6 @@
 // "Hey Jarvis": luistert mee zolang de tab Jarvis open staat, tot je zijn naam zegt. Uit tot je hem zelf aanzet.
 // Gebruikt vind en lees uit index.html en beantwoord, luister, zetStand uit jarvis.js.
-const WAAK = "hud-jarvis-waak";
+const WAAK = "hud-jarvis-waak", NAUWKEURIG = "hud-jarvis-nauwkeurig";
 let waker = null, wekker = 0, wachttijd = 400, lokaal = false;
 const waakAan = () => ["aan", "lokaal"].includes(lees(WAAK)); // "lokaal": het geluid mag het toestel niet uit
 
@@ -12,9 +12,14 @@ function voegSpraak(delen) {
     return dit ? [...uit, dit] : uit;
   }, []).join(" ");
 }
+// Alles wat de microfoon gehoord kan hebben, het waarschijnlijkste eerst.
+function varianten(results) {
+  const delen = [...results].slice(-8), kies = (wissel, nr) => voegSpraak(delen.map((deel, i) => (i === wissel ? deel[nr] : deel[0]).transcript));
+  return [...new Set([kies(-1, 0), ...delen.flatMap((deel, i) => Array.from({ length: Math.max(deel.length - 1, 0) }, (_, nr) => kies(i, nr + 1))).reverse()])].filter(Boolean).slice(0, 4);
+}
 // Geeft wat er na "Hey Jarvis" komt, of null als zijn naam niet viel. "Good morning Jarvis" is zelf al de vraag.
 function naWekwoord(tekst) {
-  const [, groet, rest] = /.*\b(hey|hay|hi|hello|ok|okay|good (?:morning|afternoon|evening)),? (?:jarvis|jervis|javis|jarvas|travis)\b[,.!?\s]*(.*)$/i.exec(tekst) ?? [];
+  const [, groet, rest] = /.*\b(hey|hay|hi|hello|ok|okay|good (?:morning|afternoon|evening)),? (?:[jg]ar ?v[iaeu]s|charvis|jervis|javis|travis|jarvish)\b[,.!?\s]*(.*)$/i.exec(tekst) ?? [];
   return groet === undefined ? null : rest || (/^good/i.test(groet) ? groet : "");
 }
 
@@ -32,19 +37,21 @@ function planWaak() {
 function waak() {
   const Herkenning = window.SpeechRecognition ?? window.webkitSpeechRecognition;
   if (!Herkenning || (lees(WAAK) === "lokaal" && !lokaal) || document.hidden || vind("jarvis").hidden || vind("jarvis").dataset.stand !== "rust") return;
-  const oor = waker = Object.assign(new Herkenning(), { lang: "en-US", interimResults: true, continuous: true }), begin = Date.now();
-  if (lokaal) oor.processLocally = true;
-  let vraag = null, klaar = 0, fout = "";
+  const oor = waker = Object.assign(new Herkenning(), { lang: "en-US", interimResults: true, continuous: true, maxAlternatives: 4 }), begin = Date.now();
+  if (lokaal) { oor.processLocally = true; try { oor.phrases = [new SpeechRecognitionPhrase("hey Jarvis", 8)]; } catch { /* oudere browser: zonder hulp */ } }
+  let vraag = null, andere = [], klaar = 0, fout = "";
   const rondAf = () => {
     clearTimeout(klaar);
     if (oor !== waker) return;
     stopWaak();
-    if (vraag) beantwoord(vraag, true); else luister(true); // alleen zijn naam gehoord: nog één keer luisteren
+    if (vraag) beantwoord(vraag, true, andere); else luister(true); // alleen zijn naam gehoord: nog één keer luisteren
   };
   oor.onresult = ({ results }) => {
     if (oor !== waker) return;
-    const gehoord = naWekwoord(voegSpraak([...results].slice(-8).map(([keus]) => keus.transcript)));
-    if (gehoord === null) return;
+    const mogelijk = varianten(results).map(naWekwoord).filter((een) => een !== null);
+    if (!mogelijk.length) return;
+    const [gehoord] = mogelijk;
+    andere = [...new Set(mogelijk.slice(1))].filter((een) => een && een !== gehoord);
     if (vraag === null) { wachttijd = 400; vind("jarvis").dataset.stand = "luistert"; vind("j-stand").textContent = STANDEN.luistert; }
     vraag = gehoord;
     vind("j-tekst").textContent = vraag;
@@ -72,8 +79,9 @@ async function zoekLokaal(magLaden) {
   const Herkenning = window.SpeechRecognition ?? window.webkitSpeechRecognition, soort = { langs: ["en-US"], processLocally: true };
   try {
     const stand = await Herkenning?.available?.(soort);
-    lokaal = stand === "available";
-    if (stand === "downloadable" && magLaden) { vind("j-stand").textContent = "Engels taalpakket laden, eenmalig…"; lokaal = await Herkenning.install(soort); }
+    lokaal = stand === "available" && lees(NAUWKEURIG) !== "ja";
+    vind("j-nauwkeurig").parentElement.hidden = !stand || stand === "unavailable";
+    if (stand === "downloadable" && magLaden && lees(NAUWKEURIG) !== "ja") { vind("j-stand").textContent = "Engels taalpakket laden, eenmalig…"; lokaal = await Herkenning.install(soort); }
   } catch (fout) { console.error(fout); lokaal = false; }
 }
 function toonWaak() {
@@ -96,10 +104,12 @@ async function klikWaak() {
 async function startWaak() {
   toonWaak();
   vind("j-waak").onclick = klikWaak;
+  vind("j-nauwkeurig").checked = lees(NAUWKEURIG) === "ja";
+  vind("j-nauwkeurig").onchange = async ({ target }) => { localStorage.setItem(NAUWKEURIG, target.checked ? "ja" : "nee"); await zoekLokaal(true); if (waakAan()) zetWaak(true); };
   // Zonder klik mag een pagina geen geluid maken. De eerste klik, waar dan ook, is genoeg.
   document.addEventListener("click", () => { wekGeluid(); toonWaak(); if (vind("jarvis").dataset.stand === "rust" && waakAan()) vind("j-stand").textContent = STANDEN.rust; }, { once: true, capture: true });
   document.addEventListener("visibilitychange", planWaak);
-  if (waakAan()) await zoekLokaal(false);
+  await zoekLokaal(false);
   if (lees(WAAK) === "lokaal" && !lokaal) return zetWaak(false, "Meeluisteren op je eigen toestel kan nu niet. Zet Hey Jarvis opnieuw aan.");
   planWaak();
 }

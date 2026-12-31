@@ -1,6 +1,6 @@
 // De tab Experimenteel Jarvis: stel hardop een vraag en een stem legt het uit, terwijl er platen met beeld oplichten.
 // Het antwoord komt uit jarvis-brein.js, het geluid uit jarvis-stem.js. Gebruikt vind, maak en lees uit index.html.
-let beurt = 0, breker = null, luistert = null, gesprek = [], restant = [], volgt = true;
+let beurt = 0, breker = null, luistert = null, gesprek = [], laatst = null, aanbod = null, thema = "", volgt = true; // laatst = het artikel waar we het over hebben, aanbod = wat Jarvis net voorstelde
 const PLAATVOLGORDE = [0, 2, 3, 4, 5, 6, 1]; // plaatsen in de ruimte, zie index.html: 0 = hoofdplaat, 1 = weetjes
 
 /* ---------- Scherm ---------- */
@@ -52,7 +52,7 @@ function stopJarvis() {
   stopWaak();
   if (vind("jarvis").dataset.stand === "rust") return;
   stop();
-  vind("j-verder").hidden = !restant.length;
+  vind("j-verder").hidden = !aanbod;
   zetStand("rust");
 }
 
@@ -66,7 +66,7 @@ async function leesVoor(rij, mijn) {
     if (mijn !== beurt) return;
     if (vind("jarvis").dataset.stand !== "spreekt") zetStand("spreekt");
     if (plaat) belicht(plaat);
-    vind("j-tekst").textContent = spreektekst(zin);
+    vind("j-tekst").textContent = zonderHaakjes(zin);
     const klaar = spreek(zin, buffer);
     maakKlaar(i + 1); // de volgende alvast maken, dan valt er geen gat
     await klaar;
@@ -90,11 +90,14 @@ function antwoordUitHud(platen, rij) {
   prive = true;
   toonAntwoord();
   platen.forEach((deel, i) => rij.push(...zinnenVan(maakPlaat(PLAATVOLGORDE[i], deel), deel.tekst)));
+  aanbod = platen.vervolg ?? null;
+  rij.push({ plaat: null, zin: aanbod?.zin ?? "What else can I do for you?" });
 }
 
-async function antwoordUitAi(vraag, rij, mijn) {
+async function antwoordUitAi(vraag, rij, mijn, andere) {
+  const verder = isVervolg(vraag) || JA.test(vraag.replace(/[.!?]+$/, "")), over = verder ? `${onderwerp(thema)} ${/^(and|what about|how about)\b/i.test(vraag) ? onderwerp(vraag.replace(/^(and|(what|how) about)\s+/i, "")) : ""}`.trim() : onderwerp(vraag);
   breker = new AbortController();
-  const klok = setTimeout(() => breker.abort(), 30000), berichten = [...gesprek, { role: "user", content: metNaslag(vraag, await naslag(vraag)) }], platen = [];
+  const klok = setTimeout(() => breker.abort(), 30000), berichten = [...gesprek, { role: "user", content: metNaslag(vraag, over && await naslag(over), andere) }], platen = [];
   let tekst = "";
   const verwerk = (klaar) => leesPlaten(tekst, klaar).forEach(({ naam, artikel, tekst: nieuw }, i) => {
     if (!platen[i]) {
@@ -123,31 +126,60 @@ async function antwoordUitAi(vraag, rij, mijn) {
   } finally { clearTimeout(klok); }
   if (!rij.length) throw new Error("AI gaf een leeg antwoord");
   gesprek = [...gesprek, { role: "user", content: vraag }, { role: "assistant", content: tekst }].slice(-8);
+  if (!verder) thema = vraag;
 }
 
-function zetRestantKlaar(rij) {
-  const [nu, later] = volgende(restant);
-  vind("j-panelen").querySelectorAll(':scope > li:not([data-plek="0"], [data-plek="1"])').forEach((oud) => oud.remove()); // hun plek is weer nodig
-  const platen = nu.map((deel, i) => maakPlaat(i + 2, deel));
-  nu.forEach((deel, i) => rij.push(...zinnenVan(platen[i], deel.tekst)));
-  restant = later;
-  rij.push({ plaat: null, zin: later.length ? `Shall I go further into ${volgende(later)[0][0].naam}?` : "That is all I have on this subject." });
+// Legt een plaat op een plek en haalt weg wat daar lag.
+function vervangPlaat(plek, deel) {
+  const oud = vind("j-panelen").querySelector(`:scope > [data-plek="${plek}"]`), plaat = maakPlaat(plek, deel);
+  oud?.replaceWith(plaat); // op dezelfde plaats in de rij slides
+  return plaat;
 }
-async function antwoordUitWiki(vraag, rij, mijn) {
-  const artikel = await zoekArtikel(vraag);
-  if (mijn !== beurt) return;
-  if (!artikel) return void rij.push({ plaat: null, zin: `I am afraid I found nothing on ${onderwerp(vraag)}.` });
-  const direct = kiesAntwoord(vraag, artikel), { hoofd, feiten, rest, link } = artikel;
-  toonAntwoord({ href: link, textContent: hoofd.naam });
-  const groot = maakPlaat(0, direct ?? hoofd), weetjes = feiten.length ? maakPlaat(1, { naam: "Key facts", feiten: feiten.slice(0, 4) }) : groot;
-  if (direct) {
-    rij.push(...zinnenVan(groot, direct.tekst), { plaat: null, zin: `Shall I tell you more about ${hoofd.naam}?` });
-    restant = [{ ...hoofd, naam: "Overview" }, ...rest];
-    return;
+// Sluit af met een logische vervolgvraag.
+function bied(rij, label) {
+  aanbod = kiesAanbod(laatst, label);
+  rij.push({ plaat: aanbod?.deel?.plaat ?? null, zin: aanbod?.zin ?? "That is the heart of it. What else would you like to know?" });
+}
+function vertelDeel(deel, rij) {
+  deel.gehad = true;
+  const tekst = vatSamen(deel.vol, laatst.alles);
+  if (!deel.plaat?.isConnected) deel.plaat = vervangPlaat(deel === laatst.hoofd ? 0 : 6, deel);
+  deel.plaat.querySelector("p").textContent = tekst.join(" ");
+  rij.push(...zinnenVan(deel.plaat, tekst));
+  bied(rij);
+}
+function vertelDirect(direct, rij) {
+  rij.push(...zinnenVan(vervangPlaat(0, direct), direct.tekst));
+  bied(rij, direct.label || "feit");
+}
+async function antwoordUitWiki(vraag, rij, mijn, andere) {
+  let zoek = vraag;
+  if (laatst) {
+    const deel = zoekDeel(vraag, laatst), { naam } = laatst.hoofd;
+    if (deel) return vertelDeel(deel, rij);
+    if (isVervolg(vraag)) {
+      zoek = metNaam(vraag, naam);
+      const direct = kiesAntwoord(zoek, laatst), ander = /^(?:and|(?:and )?(?:what|how) about)\s+(.+)/i.exec(zonderAanhef(vraag))?.[1];
+      if (direct) return vertelDirect(direct, rij);
+      if (ander) zoek = `${onderwerp(ander)} ${naam}`;
+      else if (stammen(vraag).length < 3) {
+        rij.push({ plaat: null, zin: `I could not find that in what I have on ${naam}.` });
+        return bied(rij);
+      }
+    }
   }
-  rij.push(...hoofd.tekst.map((zin, i) => ({ plaat: i === 1 ? weetjes : groot, zin })));
-  restant = rest;
-  zetRestantKlaar(rij);
+  const artikel = await zoekArtikel(zoek, andere);
+  if (mijn !== beurt) return;
+  if (!artikel) return void rij.push({ plaat: null, zin: `I am afraid I found nothing on ${onderwerp(vraag)}. Could you say that another way?` });
+  leegScherm();
+  laatst = artikel;
+  const direct = kiesAntwoord(zoek, artikel), { hoofd, feiten, rest, link } = artikel;
+  toonAntwoord({ href: link, textContent: hoofd.naam });
+  if (!direct) hoofd.plaat = maakPlaat(0, hoofd);
+  if (feiten.length) maakPlaat(1, { naam: "Key facts", feiten: feiten.slice(0, 4) });
+  // De hoofdstukken hangen erbij om zelf te bekijken. Jarvis leest ze pas voor als je erom vraagt.
+  volgende(rest)[0].forEach((deel, i) => { deel.plaat = maakPlaat(i + 2, deel); });
+  if (direct) vertelDirect(direct, rij); else vertelDeel(hoofd, rij);
 }
 
 // Voert één beurt uit: eerst een antwoord maken, en tegelijk voorlezen wat er al is.
@@ -167,31 +199,38 @@ async function beurtVan(maakAntwoord, viaStem) {
   await voorlezen;
   if (mijn !== beurt) return;
   belicht(null);
-  vind("j-verder").hidden = !restant.length;
+  vind("j-verder").hidden = !aanbod;
   zetStand("rust", melding);
   if (viaStem && rij.at(-1)?.zin.endsWith("?")) luister(true); // Jarvis stelde een vraag, dus hij luistert
 }
-const gaVerder = (viaStem) => beurtVan((rij) => { vind("j-verder").hidden = true; zetRestantKlaar(rij); }, viaStem);
+const gaVerder = (viaStem) => {
+  const { vraag, deel, direct } = aanbod;
+  aanbod = null;
+  return vraag ? beantwoord(vraag, viaStem) : beurtVan((rij) => (deel ? vertelDeel(deel, rij) : vertelDirect(direct, rij)), viaStem);
+};
 
-function beantwoord(vraag, viaStem = false) {
+const JA = /^(yes|yeah|yep|yup|sure|ok|okay|go on|go ahead|continue|please( do)?|tell me( more)?|of course|absolutely|ja|ga door|ga verder)([, ]+(please|jarvis|do|sure|go on|go ahead|tell me( more)?|of course|i would|i do))*$/i;
+const NEE = /^(no|nope|nah|nee|not now|no,? not really)([, ]+jarvis)?$/i, EINDE = /^((no[, ]+)?(thanks|thank you)( very much| so much)?|that('s| is| will be) (all|it)|stop|goodbye|good night|bye)([, ]+jarvis)?$/i;
+// andere = wat de microfoon ook gehoord kan hebben.
+function beantwoord(vraag, viaStem = false, andere = []) {
   const kort = zonderAanhef(vraag).replace(/[.!?]+$/, "");
   if (!kort) return;
-  if (restant.length && /^(yes|yeah|yep|sure|go on|go ahead|continue|please do|tell me more|ja|ga door|ga verder)( please)?$/i.test(kort)) return gaVerder(viaStem);
-  const einde = /^(no|nope|no thanks|no thank you|thanks|thank you|that('s| is| will be) all|stop|goodbye|bye|nee)( jarvis)?$/i.test(kort);
+  if (viaStem) vind("j-vraag").value = vraag; // dan kun je een verkeerd woord verbeteren
+  if (JA.test(kort) && aanbod) return gaVerder(viaStem);
   return beurtVan(async (rij, mijn) => {
-    if (einde) return void rij.push({ plaat: null, zin: /thank/i.test(kort) ? "My pleasure." : "Very well." });
-    restant = [];
-    leegScherm();
+    if (EINDE.test(kort)) { aanbod = null; return void rij.push({ plaat: null, zin: /thank/i.test(kort) ? "My pleasure." : "Very well." }); }
+    if (NEE.test(kort) || (JA.test(kort) && !gesprek.length)) { aanbod = null; return void rij.push({ plaat: null, zin: `${NEE.test(kort) ? "Very well" : "Gladly"}. What would you like to know?` }); }
+    aanbod = null;
     const platen = vraagHud(vraag, { nu: new Date(), weer: weerNu, agenda: agendaNu, taken: leesTaken(), gezondheid: metingen, koppen, wedstrijden });
-    if (platen) return antwoordUitHud(platen, rij);
+    if (platen) { leegScherm(); return antwoordUitHud(platen, rij); }
     let melding;
-    if (leesAi()) try { return await antwoordUitAi(vraag, rij, mijn); } catch (fout) {
+    if (leesAi()) try { leegScherm(); await antwoordUitAi(vraag, rij, mijn, andere); laatst = null; return; } catch (fout) {
       if (mijn !== beurt) return;
       console.error(fout);
       melding = fout.uitleg ?? "De AI antwoordt nu niet. Dit komt van Wikipedia.";
       leegScherm();
     }
-    await antwoordUitWiki(vraag, rij, mijn);
+    await antwoordUitWiki(vraag, rij, mijn, andere);
     return melding;
   }, viaStem);
 }
@@ -201,20 +240,31 @@ const FOUTEN = { "not-allowed": "Geef de HUD toestemming voor je microfoon, of t
 function luister(vanzelf = false) {
   const Herkenning = window.SpeechRecognition ?? window.webkitSpeechRecognition;
   if (!Herkenning) { if (!vanzelf) { zetStand("rust", "Deze browser verstaat geen spraak. Gebruik Chrome of Edge, of typ je vraag."); vind("j-vraag").focus(); } return; }
+  const vraag = vind("j-tekst").textContent;
   stop();
-  const oor = luistert = Object.assign(new Herkenning(), { lang: "en-US", interimResults: true });
-  if (lokaal) oor.processLocally = true;
-  let gehoord = "", fout = "";
-  oor.onresult = ({ results }) => { if (oor === luistert) vind("j-tekst").textContent = gehoord = [...results].map(([keus]) => keus.transcript).join(""); };
+  if (vanzelf) vind("j-tekst").textContent = vraag; // laat staan wat Jarvis net vroeg
+  // Doorlopend luisteren: zo mag je even nadenken midden in een zin. Hij stopt als het echt stil is.
+  const oor = luistert = Object.assign(new Herkenning(), { lang: "en-US", interimResults: true, continuous: true, maxAlternatives: 4 });
+  let gehoord = [], fout = "", klok = 0;
+  const wacht = (ms) => { clearTimeout(klok); klok = setTimeout(() => { if (oor === luistert) oor.stop(); }, ms); };
+  oor.onaudiostart = () => { if (oor === luistert) vind("j-stand").textContent = STANDEN.luistert; };
+  oor.onresult = ({ results }) => {
+    if (oor !== luistert) return;
+    gehoord = varianten(results);
+    vind("j-tekst").textContent = gehoord[0] ?? "";
+    if (gehoord.length) wacht(results[results.length - 1].isFinal ? 1300 : 2200);
+  };
   oor.onerror = ({ error }) => { fout = error; };
   oor.onend = () => {
+    clearTimeout(klok);
     if (oor !== luistert) return; // zelf gestopt
     luistert = null;
-    if (gehoord && !fout) { zetStand("rust"); return beantwoord(gehoord, true); }
-    vind("j-verder").hidden = !restant.length;
+    if (gehoord.length) { const [vraag, ...andere] = gehoord; return beantwoord(vraag, true, andere); }
+    vind("j-verder").hidden = !aanbod;
     zetStand("rust", vanzelf ? undefined : FOUTEN[fout] ?? FOUTEN["no-speech"]);
   };
-  zetStand("luistert");
+  zetStand("luistert", "Microfoon start, wacht even…"); // wie nu al praat, mist zijn eerste woorden
+  wacht(9000);
   oor.start();
 }
 
@@ -252,7 +302,8 @@ function tekenBol(tijd = performance.now()) {
 function toonAi() {
   const ai = leesAi();
   vind("j-ai").textContent = ai ? "AI aan" : "zonder AI";
-  vind("j-aistand").textContent = !ai ? "Nog geen AI gekoppeld. Jarvis zoekt nu op Wikipedia." : ai.soort === "claude" ? "Claude is gekoppeld." : "OpenRouter is gekoppeld, met gratis modellen.";
+  pcStand().then((stand) => { vind("j-pcvak").hidden = stand === "unavailable" || ai?.soort === "pc"; });
+  vind("j-aistand").textContent = !ai ? "Nog geen AI gekoppeld. Jarvis zoekt nu op Wikipedia." : ai.soort === "pc" ? "De AI op deze pc is gekoppeld." : ai.soort === "claude" ? "Claude is gekoppeld." : "OpenRouter is gekoppeld, met gratis modellen.";
   vind("j-ontkoppel").hidden = !ai;
   vind("j-openrouter").hidden = Boolean(ai);
   if (ai?.model) vind("j-claudemodel").value = ai.model;
@@ -270,6 +321,7 @@ async function startJarvis() {
     vind("j-form").reset();
     vind("j-vraag").blur(); // anders blijft het toetsenbord voor de platen staan
   };
+  vind("j-vraag").onfocus = ({ target }) => target.select();
   for (const knop of vind("j-voorbeelden").children) knop.onclick = () => { wekGeluid(); beantwoord(knop.textContent); };
   // De platen draaien iets mee met je muis. Zo zie je de diepte.
   vind("jarvis").onpointermove = ({ clientX, clientY, pointerType }) => {
@@ -290,6 +342,14 @@ async function startJarvis() {
   };
   vind("j-elevenform").onsubmit = (gebeurtenis) => { gebeurtenis.preventDefault(); localStorage.setItem(ELEVEN, vind("j-elevensleutel").value.trim()); vind("j-elevenform").reset(); laadEleven(); };
   vind("j-openrouter").onclick = koppelOpenrouter;
+  vind("j-pc").onclick = async () => {
+    vind("j-aistand").textContent = "AI op je pc klaarzetten…";
+    try {
+      (await LanguageModel.create({ ...TALEN, monitor: (model) => model.addEventListener("downloadprogress", ({ loaded }) => { vind("j-aistand").textContent = `AI ophalen: ${Math.round(loaded * 100)}%, eenmalig. Laat Chrome open.`; }) })).destroy();
+      localStorage.setItem(AI, JSON.stringify({ soort: "pc" }));
+      toonAi();
+    } catch (fout) { console.error(fout); vind("j-aistand").textContent = "Klaarzetten lukt niet. Chrome wil 22 GB vrije ruimte en een sterke pc."; }
+  };
   vind("j-claudeform").onsubmit = (gebeurtenis) => {
     gebeurtenis.preventDefault();
     const sleutel = vind("j-claudesleutel").value.trim() || (leesAi()?.soort === "claude" ? leesAi().sleutel : "");
@@ -298,7 +358,7 @@ async function startJarvis() {
     vind("j-claudesleutel").value = "";
     toonAi();
   };
-  vind("j-ontkoppel").onclick = () => { localStorage.removeItem(AI); gesprek = []; toonAi(); };
+  vind("j-ontkoppel").onclick = () => { localStorage.removeItem(AI); gesprek = []; thema = ""; toonAi(); };
   window.speechSynthesis?.addEventListener("voiceschanged", toonStemmen); // Chrome laadt de stemmen later
   document.addEventListener("visibilitychange", () => tekenBol());
   zetStand("rust");
