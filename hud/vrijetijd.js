@@ -206,10 +206,9 @@ function toonEvenementen() {
 
 async function laadEvenementen() {
   const stand = vind("e-stand");
+  if (!agendaBreda && (agendaBreda = await bewaarde(EVENEMENTEN))) toonEvenementen();
   try {
-    const antwoord = await fetch(EVENEMENTEN, { signal: AbortSignal.timeout(12000) });
-    if (!antwoord.ok) throw new Error("status " + antwoord.status);
-    agendaBreda = await antwoord.json();
+    agendaBreda = await haalOpenbaar(EVENEMENTEN);
     const oud = Date.now() - agendaBreda.opgehaald > 2 * 86400000;
     stand.textContent = "van " + datumDeel(new Date(agendaBreda.opgehaald), { day: "numeric", month: "short" });
     stand.classList.toggle("let", oud);
@@ -380,7 +379,7 @@ function toonAanbevolen() {
 }
 
 async function laadAanbevolen() {
-  try { tips = lees(SLEUTEL) ? await haalPrive("aanbevolen.json") : null; tipFout = false; } catch (fout) { console.error(fout); tipFout = !tips; }
+  try { tips = lees(SLEUTEL) ? await haalPrive("aanbevolen.json") : null; tipFout = false; } catch (fout) { console.error(fout); tips ??= await bewaarde(PRIVE + "aanbevolen.json"); tipFout = !tips; }
   toonAanbevolen();
 }
 

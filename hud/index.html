@@ -46,7 +46,6 @@ main { flex: 1; display: grid; grid-template-columns: minmax(300px, 340px) minma
 .paneel::before { content: ""; position: absolute; inset: 1px; background: var(--vlak); clip-path: inherit; }
 .paneel > * { position: relative; }
 .paneel:target { background: var(--a); }
-.groei { flex: 1; }
 .titel { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; margin: 0 -15px 12px; padding: 0 15px; border-bottom: 1px solid var(--lijn); }
 h2 { font: 500 14px var(--kop); letter-spacing: .1em; text-transform: uppercase; }
 .stand { padding: 2px 7px; border: 1px solid var(--lijn); font: 500 12px var(--mono); text-transform: uppercase; color: var(--a); }
@@ -69,7 +68,10 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 .groot b { font: 500 32px/1 var(--mono); }
 #fases, #waarden { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 #nachtvak h3 { margin: 14px 0 8px; padding-top: 10px; border-top: 1px solid var(--lijn); font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--a); }
-#nachtvak h3:first-child { margin-top: 0; padding-top: 0; border: 0; }
+#nachtvak > h3 { margin-top: 0; padding-top: 0; border: 0; }
+#rapport { margin-top: 12px; }
+#rapport summary { min-height: 28px; cursor: pointer; font: 500 14px var(--kop); color: var(--a); }
+#rapport #fases { margin-top: 8px; }
 #fases dt, #waarden dt { font: 500 12px var(--kop); letter-spacing: .06em; text-transform: uppercase; color: var(--zacht); }
 #fases dd, #waarden dd { font: 500 15px var(--mono); }
 #fases i { display: block; height: 8px; margin-top: 5px; background: linear-gradient(90deg, var(--a) var(--deel), var(--dof) var(--deel)); -webkit-mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); }
@@ -102,9 +104,8 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 .groet p:first-child { font: 500 34px/1.15 var(--kop); }
 .groet em { font-style: normal; color: var(--a); }
 .groet b { font-weight: 500; color: var(--let); }
-#groetregel { font-size: 17px; color: color-mix(in srgb, var(--tekst) 80%, var(--a)); }
-.kern { flex: 1; display: grid; place-items: center; margin: 0 -20px; }
-.kern svg { width: 100%; max-height: 520px; overflow: visible; fill: none; stroke: var(--a); }
+.kern { flex: 1; overflow-x: clip; display: grid; place-items: center; margin: 0 -20px; }
+.kern svg { width: 100%; max-height: 410px; overflow: visible; fill: none; stroke: var(--a); }
 .kern text { fill: var(--zacht); stroke: none; font: 12px var(--mono); letter-spacing: .1em; }
 .kern #tijd { fill: var(--tekst); font: 500 46px var(--mono); letter-spacing: 0; }
 .uren path { fill: color-mix(in srgb, var(--a) 45%, #0b1820); stroke: none; }
@@ -285,9 +286,16 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #overlegstand a { color: var(--a); text-decoration: underline; }
 #overleg { display: grid; justify-items: start; gap: 8px; }
 #vraag { width: 100%; padding: 10px; border: 1px solid var(--lijn); background: var(--grond); font: inherit; color: inherit; resize: vertical; }
-#mimirkort { display: block; margin-bottom: 10px; }
-#mimirkort .briefing { font-size: 17px; }
-#mimirkort .briefing p { margin: 0; }
+#telt a, #mimirkort { display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: center; min-height: 46px; padding: 6px 4px; border-top: 1px solid var(--dof); }
+#telt li:first-child a { border-top: 0; }
+#telt .leeg { padding: 8px 4px; color: var(--zacht); }
+:is(#telt a, #mimirkort):hover { background: var(--dof); }
+#vandaag svg { width: 22px; height: 22px; fill: none; stroke: var(--kleur, var(--a)); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#vandaag p { display: block; margin: 0; padding: 0; border: 0; font-size: 17px; line-height: 1.25; }
+#vandaag small { display: block; font: 13px/1.35 var(--mono); color: var(--zacht); }
+#vandaag .let { color: var(--let); }
+#m-kort .rust { color: #ff8080; }
+#m-kort p + p { margin-top: 4px; color: var(--a); }
 #m-log li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 10px; min-height: 38px; padding: 4px; border-top: 1px solid var(--dof); }
 #m-log li:only-child:not(:has(p)) { display: block; }
 #m-log li:first-child { border-top: 0; }
@@ -471,7 +479,7 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 .bronnen a { text-decoration: underline; }
 @media (max-width: 1099px) { #vrijetijd > *, #vrijetijd > .ruim { grid-column: 1 / -1; } }
 iframe { flex: 1; width: 100%; min-height: calc(100vh - 59px); border: 0; }
-.balk, .kaartje, .vandaag, .terug { display: none; }
+.balk, .kaartje, .terug { display: none; }
 
 /* ---------- Openingsanimatie: de kern start op, daarna klappen de panelen open ---------- */
 .schok { display: none; }
@@ -490,7 +498,6 @@ iframe { flex: 1; width: 100%; min-height: calc(100vh - 59px); border: 0; }
 .start header { animation: s-balk .5s 2.3s ease-out both; }
 .start .groet { animation: s-groet .7s 2.2s ease-out both; }
 .start .paneel { animation: s-paneel .6s 2.4s cubic-bezier(.2, .8, .2, 1) both; }
-.start .paneel.groei { animation-delay: 2.65s; }
 .start .onder .paneel { animation-delay: 2.8s; }
 @keyframes s-kern { from { transform: scale(1.3); } }
 @keyframes s-aan { from { opacity: 0; } }
@@ -506,8 +513,7 @@ iframe { flex: 1; width: 100%; min-height: calc(100vh - 59px); border: 0; }
 @keyframes s-paneel { from { opacity: 0; filter: brightness(3); clip-path: polygon(0 0, 0 0, 0 0, 0 2px, 0 2px, 0 2px); }
   45% { opacity: 1; clip-path: polygon(0 0, calc(100% - var(--hoek)) 0, 100% 2px, 100% 2px, var(--hoek) 2px, 0 2px); } }
 
-/* Op de pc schuift een lange lijst in zijn eigen paneel, zodat de pagina niet te lang wordt. */
-@media (min-width: 1100px) { .groei { display: flex; flex-direction: column; } #h-recent { flex: 1; } #v-lijst { grid-template-columns: repeat(3, minmax(0, 1fr)); } .groei > ul { flex: 1 1 0; min-height: 230px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--lijn) transparent; } }
+@media (min-width: 1100px) { #h-recent { flex: 1; } #v-lijst { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 1099px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } .kern { margin: 0; } header { padding-inline: 16px; } .midden { order: -1; } #health > *, #health > .ruim { grid-column: 1 / -1; } .kaarten { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); } }
 @media (max-width: 699px) { .kern text:not(#tijd):not(.vast) { display: none; } }
   </style>
@@ -555,13 +561,16 @@ addEventListener("click", ({ target }) => {
         <div id="nachtvak" hidden>
           <h3>Slaap, <span id="nacht"></span></h3>
           <p class="groot"><b id="geslapen"></b><span class="mono" id="gemiddeld"></span></p>
+          <div id="energie"></div>
+          <details id="rapport"><summary>Hele rapport</summary>
           <dl id="fases"></dl>
-          <h3>Energie en herstel</h3>
+          <h3>Herstel</h3>
           <div id="herstel"></div>
           <h3>Wat je gisteren deed</h3>
           <ul id="gedaan"></ul>
           <dl id="waarden"></dl>
           <div class="voet"><span class="mono">uit je Garmin</span><button class="tekst" id="ontkoppel" type="button">ontkoppel</button></div>
+          </details>
         </div>
         <form id="koppel" hidden>
           <p>Maak een <a href="https://github.com/settings/personal-access-tokens/new?name=HUD+slaap&target_name=stefanbru9&expires_in=365&contents=read&actions=write" target="_blank" rel="noopener">leessleutel bij GitHub</a>. Kies bij Repository access alleen hud-prive, en controleer dat bij Permissions “Contents: Read-only” en “Actions: Read and write” staan. Dat laatste is voor de knop Ververs in Health. De sleutel blijft in deze browser.</p>
@@ -570,13 +579,13 @@ addEventListener("click", ({ target }) => {
           <button class="knop">Koppel</button>
         </form>
       </section>
-      <section class="paneel groei" id="nieuws" aria-labelledby="t-nieuws"><div class="titel"><h2 id="t-nieuws"><a href="#nieuws">Nieuws</a></h2><span class="stand"></span></div><div class="filters"></div><ul></ul></section>
+      <section class="paneel" id="nieuws" aria-labelledby="t-nieuws"><div class="titel"><h2 id="t-nieuws"><a href="#nieuws">Nieuws</a></h2><a class="stand" href="#nieuws" aria-label="Al het nieuws">Alles</a></div><ul></ul></section>
     </div>
     <div class="midden">
-      <div class="groet"><p id="groet"></p><p id="groetregel"></p></div>
+      <div class="groet"><p id="groet"></p></div>
       <div class="kern">
         <svg viewBox="0 0 680 480" role="img" aria-label="Klok">
-          <g stroke-opacity=".55"><path class="lijnen" pathLength="1" d="M0 70H130L176 116M680 70H550L504 116M0 330H80L134 276M680 330H600L546 276"/></g>
+          <g stroke-opacity=".55"><path class="lijnen" pathLength="1" d="M-900 70H130L176 116M1580 70H550L504 116M-900 330H80L134 276M1580 330H600L546 276"/></g>
           <text x="22" y="62">RAPPORT</text><text x="658" y="62" text-anchor="end">AGENDA</text><text x="22" y="322">NIEUWS</text><text x="658" y="322" text-anchor="end">SPORT</text>
           <circle cx="340" cy="240" r="222" stroke-opacity=".3"/>
           <circle class="ring terug" cx="340" cy="240" r="208" stroke-width="8" stroke-opacity=".5" stroke-dasharray="1.5 9.391"/>
@@ -595,16 +604,11 @@ addEventListener("click", ({ target }) => {
         <a class="kaartje links" href="#gezondheid"><span>Slaap</span><b id="k-score">–</b><small id="k-slaap"></small></a>
         <a class="kaartje rechts" href="#kledingkast/home"><span>Weer</span><b id="k-graden">–</b><small id="k-weer"></small></a>
       </div>
-      <section class="paneel vandaag" aria-label="Vandaag">
-        <a href="#agenda" style="--kleur:#3b9dff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><b id="n-agenda">–</b><span>Agenda</span><small>vandaag</small></a>
-        <a href="#taken" style="--kleur:#2fd08a"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><b id="n-taken">–</b><span>Taken</span><small id="n-telaat">open</small></a>
-        <a href="#nieuws" style="--kleur:#a77bff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7 9h10M7 12h5M7 15h5M15 12h2v3h-2z"/></svg><b id="n-nieuws">–</b><span>Nieuws</span><small>vandaag</small></a>
-        <a href="#sport" style="--kleur:#ffb347"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.600 5.600c4 3.500 4 9.300 0 12.800M18.400 5.600c-4 3.500-4 9.300 0 12.800"/></svg><b id="n-sport">–</b><span>Sport</span><small>vandaag</small></a>
+      <section class="paneel" id="vandaag" aria-labelledby="t-vandaag">
+        <div class="titel"><h2 id="t-vandaag">Vandaag telt</h2></div>
+        <ul id="telt"></ul>
+        <a id="mimirkort" href="#health"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><div id="m-kort">Cijfers laden…</div></a>
       </section>
-      <a class="paneel" id="mimirkort" href="#health">
-        <div class="titel"><h2>MIMIR</h2><span class="stand">Open</span></div>
-        <div class="briefing" id="m-kort">Cijfers laden…</div>
-      </a>
       <div class="onder">
         <section class="paneel" id="taken" aria-labelledby="t-taken">
           <div class="titel"><h2 id="t-taken">Taken en deadlines</h2><span class="stand" id="takenstand" role="status"></span></div>
@@ -629,7 +633,7 @@ addEventListener("click", ({ target }) => {
         <ul></ul>
         <p class="mono" id="agendahulp" hidden></p>
       </section>
-      <section class="paneel groei" id="sport" aria-labelledby="t-sport"><div class="titel"><h2 id="t-sport"><a href="#sport">Sport</a></h2><span class="stand"></span></div><div class="filters"></div><ul></ul></section>
+      <section class="paneel" id="sport" aria-labelledby="t-sport"><div class="titel"><h2 id="t-sport"><a href="#sport">Sport</a></h2><a class="stand" href="#sport" aria-label="Al het sportnieuws">Alles</a></div><ul></ul></section>
       <section class="paneel" id="weervak" aria-labelledby="t-weer">
         <div class="titel"><h2 id="t-weer">Weer</h2><span class="stand" id="weerplaats"></span></div>
         <p class="groot"><b id="graden"></b><span id="lucht"></span></p>
@@ -812,12 +816,27 @@ addEventListener("click", ({ target }) => {
   <script>
 // Een GitHub Action zet hier elk half uur de nieuwste koppen klaar (.github/workflows/nieuws.yml).
 const KOPPEN = "https://raw.githubusercontent.com/stefanbru9/klerenkast/nieuws/nieuws.json";
-const telefoon = matchMedia("(max-width: 699px)"), AANTAL = 12;
+const telefoon = matchMedia("(max-width: 699px)"), AANTAL = 5;
 const vind = (id) => document.getElementById(id);
 const maak = (soort, eigen, ...kinderen) => { const el = Object.assign(document.createElement(soort), eigen); el.append(...kinderen); return el; };
 const lees = (naam) => { try { return localStorage.getItem(naam); } catch { return null; } };
-const keuze = { nieuws: "Alles", sport: "Alles" };
-let koppen = null, geslapen = "";
+let koppen = null;
+
+// De laatst opgehaalde gegevens blijven in deze browser staan. Zo staat het scherm meteen vol en blijft het staan als een bron uitvalt.
+const BEWAARD = "hud-gegevens";
+async function bewaar(adres, tekst) {
+  try { await (await caches.open(BEWAARD)).put(adres, new Response(tekst)); } catch (fout) { console.error(fout); }
+}
+async function bewaarde(adres) {
+  try { return await (await caches.match(adres, { cacheName: BEWAARD }))?.json() ?? null; } catch (fout) { console.error(fout); return null; }
+}
+async function haalOpenbaar(adres) {
+  const antwoord = await fetch(adres, { signal: AbortSignal.timeout(12000) });
+  if (!antwoord.ok) throw new Error("status " + antwoord.status);
+  const tekst = await antwoord.text(), inhoud = JSON.parse(tekst);
+  bewaar(adres, tekst);
+  return inhoud;
+}
 
 const klokTijd = (tijd) => new Date(tijd).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
 const datumDeel = (nu, opties) => nu.toLocaleDateString("nl-NL", opties);
@@ -841,31 +860,14 @@ function klok() {
   document.querySelectorAll(".uren path").forEach((vak, i) => vak.classList.toggle("nu", i === uur % 12));
 }
 
-function regel() {
-  const telVandaag = (items) => items.filter(({ tijd }) => new Date(tijd).toDateString() === new Date().toDateString()).length;
-  const vandaag = koppen && telVandaag([...koppen.nieuws, ...koppen.sport]);
-  if (koppen) for (const naam of ["nieuws", "sport"]) vind("n-" + naam).textContent = telVandaag(uniek(koppen[naam]));
-  vind("groetregel").replaceChildren(...(geslapen ? [`Je sliep ${geslapen}. `] : []), ...(koppen ? [maak("b", { textContent: `${vandaag} koppen` }), " van vandaag."] : []));
-}
-
 const bericht = ({ soort, bron, kop, link }) => maak("li", {}, maak("a", { href: link.startsWith("https://") ? link : "#", target: "_blank", rel: "noopener", title: kop }, maak("span", {}, soort, maak("small", { textContent: bron ?? "" })), maak("p", { textContent: kop })));
 // Eén bericht kan in twee soorten staan; dan telt het één keer.
 const uniek = (items, gezien = new Set()) => items.filter(({ link }) => !gezien.has(link) && gezien.add(link));
 
+// Op Overzicht staan alleen de belangrijkste koppen: van elke soort de eerste. Alles staat in de tabs.
 function toon(naam) {
-  const soorten = [...new Set(koppen[naam].map((item) => item.soort))];
-  if (!soorten.includes(keuze[naam])) keuze[naam] = "Alles";
-  // Bij Alles eerst van elke soort het nieuwste, dan van elke soort het tweede: zo vult één onderwerp de lijst niet.
-  const teller = {}, items = keuze[naam] === "Alles"
-    ? uniek(koppen[naam]).map((item) => ({ ...item, rang: teller[item.soort] = (teller[item.soort] ?? 0) + 1 })).sort((a, b) => a.rang - b.rang)
-    : koppen[naam].filter((item) => item.soort === keuze[naam]);
-  const filters = vind(naam).querySelector(".filters");
-  if (filters.childElementCount !== soorten.length + 1) filters.replaceChildren(...["Alles", ...soorten].map((soort) =>
-    maak("button", { type: "button", textContent: soort, onclick: () => { keuze[naam] = soort; toon(naam); } })));
-  for (const knop of filters.children) knop.setAttribute("aria-pressed", knop.textContent === keuze[naam]);
+  const teller = {}, items = uniek(koppen[naam]).map((item) => ({ ...item, rang: teller[item.soort] = (teller[item.soort] ?? 0) + 1 })).sort((a, b) => a.rang - b.rang);
   vind(naam).querySelector("ul").replaceChildren(...items.slice(0, AANTAL).map(bericht));
-  const bronnen = new Set(koppen[naam].map(({ bron }) => bron));
-  vind(naam).querySelector(".stand").textContent = bronnen.size > 1 ? `${bronnen.size} bronnen` : "";
 }
 
 // De tabs Nieuws en Sport: #nieuws toont van elk onderwerp het belangrijkste, #nieuws/Tech alles over één onderwerp.
@@ -899,14 +901,17 @@ function toonKrant() {
     maak("ul", {}, ...van(soort).filter((item) => !top.includes(item)).slice(0, 5).map((item) => maak("li", {}, link(item, false)))))));
 }
 
+function toonKoppen() {
+  toon("nieuws"); toon("sport");
+  const oud = Date.now() - koppen.opgehaald > 43200000;
+  vind("stand").textContent = "nieuws van " + (oud ? datumDeel(new Date(koppen.opgehaald), { day: "numeric", month: "long" }) + " " : "") + klokTijd(koppen.opgehaald);
+  toonKrant();
+}
 async function laad() {
+  if (!koppen && (koppen = await bewaarde(KOPPEN))) toonKoppen();
   try {
-    const antwoord = await fetch(KOPPEN, { signal: AbortSignal.timeout(12000) });
-    if (!antwoord.ok) throw new Error("status " + antwoord.status);
-    koppen = await antwoord.json();
-    toon("nieuws"); toon("sport"); regel(); toonKrant();
-    const oud = Date.now() - koppen.opgehaald > 43200000;
-    vind("stand").textContent = "nieuws van " + (oud ? datumDeel(new Date(koppen.opgehaald), { day: "numeric", month: "long" }) + " " : "") + klokTijd(koppen.opgehaald);
+    koppen = await haalOpenbaar(KOPPEN);
+    toonKoppen();
   } catch (fout) {
     console.error(fout);
     vind("stand").textContent = koppen ? "verversen lukt niet" : "nieuws laden lukt niet";
@@ -937,11 +942,10 @@ function toonRapport({ hrv, batterij, gisteren, activiteiten }) {
     if (deel !== undefined) { const balk = maak("i", {}); balk.style.setProperty("--deel", deel + "%"); vak.append(balk); }
     return vak;
   };
-  const herstel = [
-    batterij && meter("Body Battery", `${batterij.geladen ? `+${batterij.geladen} opgeladen, ` : ""}gemeten om ${klokTijd(batterij.tijd)}`, `${batterij.nu}/100`, batterij.nu),
-    hrv && meter("HRV (hartslagvariatie)", [HRV[hrv.stand], hrv.week && `weekgemiddelde ${hrv.week} ms`].filter(Boolean).join(", ") || datum(hrv.datum), `${hrv.nacht} ms`),
-  ].filter(Boolean);
-  vind("herstel").replaceChildren(...herstel.length ? herstel : ["Nog geen meting."]);
+  const energie = batterij && meter("Body Battery", `${batterij.geladen ? `+${batterij.geladen} opgeladen, ` : ""}gemeten om ${klokTijd(batterij.tijd)}`, `${batterij.nu}/100`, batterij.nu);
+  const herstel = hrv && meter("HRV (hartslagvariatie)", [HRV[hrv.stand], hrv.week && `weekgemiddelde ${hrv.week} ms`].filter(Boolean).join(", ") || datum(hrv.datum), `${hrv.nacht} ms`);
+  vind("energie").replaceChildren(...energie ? [energie] : []);
+  vind("herstel").replaceChildren(herstel ?? "Nog geen meting.");
 
   const minuten = (seconden) => seconden < 3600 ? `${Math.round(seconden / 60)} min` : duur(seconden);
   // Het bestand kan van een eerdere dag zijn, als je horloge nog niet heeft gesynchroniseerd.
@@ -969,7 +973,6 @@ function toonSlaap(nachten) {
     balk.style.setProperty("--deel", deel);
     return maak("div", {}, maak("dt", { textContent: naam }), maak("dd", { textContent: duur(tijd), title: deel + " van je slaap" }), balk);
   }));
-  geslapen = vannacht ? duur(laatste.slaap) : "";
   vind("k-score").textContent = laatste.score ?? "–";
   vind("k-slaap").textContent = `${duur(laatste.slaap)} ${vind("nacht").textContent}`;
   standSlaap("nacht", laatste.score === null ? "geen score" : `score ${laatste.score}`);
@@ -978,24 +981,30 @@ function toonSlaap(nachten) {
 // Haalt een bestand op uit de privé-repository. Geeft null als het er niet is of de sleutel niet werkt.
 async function haalPrive(bestand) {
   const antwoord = await fetch(PRIVE + bestand, { cache: "no-store", headers: { Authorization: "Bearer " + lees(SLEUTEL), Accept: "application/vnd.github.raw+json" }, signal: AbortSignal.timeout(12000) });
+  if (antwoord.status === 401) await caches.delete(BEWAARD); // sleutel ingetrokken: dan ook geen kopie
   if ([401, 403, 404].includes(antwoord.status)) return null;
   if (!antwoord.ok) throw new Error("status " + antwoord.status);
-  return antwoord.json();
+  const tekst = await antwoord.text(), inhoud = JSON.parse(tekst);
+  if (lees(SLEUTEL)) bewaar(PRIVE + bestand, tekst); // niet als je net hebt ontkoppeld
+  return inhoud;
 }
 
 async function laadSlaap() {
   const sleutel = lees(SLEUTEL);
-  if (!sleutel) { geslapen = ""; regel(); return standSlaap("koppel", "niet gekoppeld", true); }
+  if (!sleutel) return standSlaap("koppel", "niet gekoppeld", true);
+  const toonAlles = (gezondheid) => { toonSlaap(gezondheid.slaap); toonRapport(gezondheid); toonMimir(gezondheid); };
+  const vorige = metingen ? null : await bewaarde(PRIVE + "gezondheid.json");
   try {
+    if (vorige) toonAlles(vorige);
     const gezondheid = await haalPrive("gezondheid.json");
     if (!gezondheid) return standSlaap("koppel", "sleutel werkt niet", true);
-    toonSlaap(gezondheid.slaap);
-    toonRapport(gezondheid);
-    toonMimir(gezondheid);
-    regel();
+    toonAlles(gezondheid);
   } catch (fout) {
     console.error(fout);
-    standSlaap("nacht", "laden lukt niet", true);
+    if (!metingen) return standSlaap("nacht", "laden lukt niet", true);
+    toonSlaap(metingen.slaap); // de vorige cijfers blijven staan
+    vind("score").textContent = "niet ververst";
+    vind("score").classList.add("let");
   }
 }
 vind("oefening").onsubmit = (gebeurtenis) => {
@@ -1017,37 +1026,40 @@ function bewaarSleutel(gebeurtenis, veld) {
 vind("koppel").onsubmit = (gebeurtenis) => bewaarSleutel(gebeurtenis, "sleutel");
 vind("m-ververs").onclick = () => ververs();
 vind("m-sleutel").onsubmit = async (gebeurtenis) => { await bewaarSleutel(gebeurtenis, "m-nieuw"); if (!vind("m-ververs").hidden) ververs(); };
-vind("ontkoppel").onclick = () => { localStorage.removeItem(SLEUTEL); laadAanbevolen(); laadSlaap(); laadAgenda(); laadLog(); laadSchema(); };
+vind("ontkoppel").onclick = async () => { localStorage.removeItem(SLEUTEL); await caches.delete(BEWAARD); laadAanbevolen(); laadSlaap(); laadAgenda(); laadLog(); laadSchema(); };
 
 const dagNaam = (dag, nu = new Date()) => {
   const verschil = Math.round((new Date(dag).setHours(12, 0, 0, 0) - new Date(nu).setHours(12, 0, 0, 0)) / 86400000);
   return verschil === 0 ? "vandaag" : verschil === 1 ? "morgen" : datumDeel(new Date(dag), { weekday: "short", day: "numeric", month: "short" });
 };
 
-let agendaNu = null, weerNu = null; // ook voor Jarvis
+let agendaNu = null, weerNu = null; // ook voor Vandaag telt en Jarvis
+const standAgenda = (tekst, waarschuw = false) => { vind("agendastand").textContent = tekst; vind("agendastand").classList.toggle("let", waarschuw); };
+function toonAgenda() {
+  const nu = Date.now(), komend = agendaNu.filter(({ eind }) => eind > nu);
+  vind("agendahulp").hidden = true;
+  vind("agenda").querySelector("ul").replaceChildren(...komend.slice(0, 5).map(({ titel, plek, start, eind, heleDag }) => {
+    const bezig = start <= nu && !heleDag;
+    return maak("li", { className: bezig ? "bezig" : "" }, maak("span", {}, maak("div", { textContent: start <= nu ? "vandaag" : dagNaam(start) }), heleDag ? "hele dag" : klokTijd(start)),
+      maak("div", {}, maak("p", { textContent: titel, title: titel }), maak("small", { textContent: [bezig ? `bezig tot ${klokTijd(eind)}` : "", plek ?? ""].filter(Boolean).join(", ") })));
+  }));
+  standAgenda(komend.length ? `${komend.filter(({ start }) => start <= nu || dagNaam(start) === "vandaag").length} vandaag` : "niets gepland");
+  toonVandaag();
+}
 async function laadAgenda() {
-  const lijst = vind("agenda").querySelector("ul"), hulp = vind("agendahulp");
-  const stand = (tekst, waarschuw = false, aantal = "–") => { vind("n-agenda").textContent = aantal; vind("agendastand").textContent = tekst; vind("agendastand").classList.toggle("let", waarschuw); };
   try {
-    const afspraken = lees(SLEUTEL) ? await haalPrive("agenda.json") : null;
-    hulp.hidden = Boolean(afspraken);
-    if (!afspraken) {
-      lijst.replaceChildren();
-      hulp.replaceChildren("Bewaar de geheime iCal-link van je agenda ", maak("a", { href: "https://github.com/stefanbru9/hud-prive/settings/secrets/actions/new", target: "_blank", rel: "noopener", textContent: "als secret AGENDA_URLS" }), ". De leessleutel van het ochtendrapport werkt ook voor je agenda.");
-      return stand("niet gekoppeld", true);
-    }
-    agendaNu = afspraken;
-    const nu = Date.now(), komend = afspraken.filter(({ eind }) => eind > nu);
-    lijst.replaceChildren(...komend.slice(0, 5).map(({ titel, plek, start, eind, heleDag }) => {
-      const bezig = start <= nu && !heleDag;
-      return maak("li", { className: bezig ? "bezig" : "" }, maak("span", {}, maak("div", { textContent: start <= nu ? "vandaag" : dagNaam(start) }), heleDag ? "hele dag" : klokTijd(start)),
-        maak("div", {}, maak("p", { textContent: titel, title: titel }), maak("small", { textContent: [bezig ? `bezig tot ${klokTijd(eind)}` : "", plek ?? ""].filter(Boolean).join(", ") })));
-    }));
-    const vandaag = komend.filter(({ start }) => start <= nu || dagNaam(start) === "vandaag").length;
-    stand(komend.length ? `${vandaag} vandaag` : "niets gepland", false, vandaag);
+    if (!agendaNu && lees(SLEUTEL) && (agendaNu = await bewaarde(PRIVE + "agenda.json"))) toonAgenda();
+    agendaNu = lees(SLEUTEL) ? await haalPrive("agenda.json") : null;
+    if (agendaNu) return toonAgenda();
+    vind("agenda").querySelector("ul").replaceChildren();
+    vind("agendahulp").hidden = false;
+    vind("agendahulp").replaceChildren("Bewaar de geheime iCal-link van je agenda ", maak("a", { href: "https://github.com/stefanbru9/hud-prive/settings/secrets/actions/new", target: "_blank", rel: "noopener", textContent: "als secret AGENDA_URLS" }), ". De leessleutel van het ochtendrapport werkt ook voor je agenda.");
+    standAgenda("niet gekoppeld", true);
+    toonVandaag();
   } catch (fout) {
     console.error(fout);
-    stand("laden lukt niet", true);
+    if (agendaNu) toonAgenda();
+    standAgenda(agendaNu ? "niet ververst" : "laden lukt niet", true);
   }
 }
 
@@ -1060,15 +1072,13 @@ function toonTaken() {
   const open = taken.filter(({ klaar }) => !klaar), telaat = open.filter(({ deadline }) => deadline && deadline < vandaag).length;
   vind("takenstand").textContent = telaat ? `${telaat} te laat` : `${open.length} open`;
   vind("takenstand").classList.toggle("let", telaat > 0);
-  vind("n-taken").textContent = open.length;
-  vind("n-telaat").textContent = telaat ? `${telaat} te laat` : "open";
-  vind("n-telaat").classList.toggle("let", telaat > 0);
   vind("taken").querySelector("ul").replaceChildren(...taken.length ? taken.map(({ id, tekst, deadline, klaar }) => {
     const dringend = !klaar && deadline && deadline <= vandaag;
     return maak("li", {}, maak("label", {},
       maak("input", { type: "checkbox", checked: Boolean(klaar), onchange: ({ target }) => bewaarTaken(leesTaken().map((taak) => taak.id === id ? { ...taak, klaar: target.checked ? dagSleutel() : null } : taak)) }),
       maak("p", { textContent: tekst }), maak("span", { className: dringend ? "let" : "", textContent: !deadline ? "" : deadline < vandaag && !klaar ? "te laat" : dagNaam(deadline + "T12:00") })));
   }) : [maak("li", { textContent: "Niets te doen. Zet hieronder je eerste taak." })]);
+  toonVandaag();
 }
 function bewaarTaken(taken) {
   const vandaag = dagSleutel();
@@ -1083,6 +1093,25 @@ vind("nieuwetaak").onsubmit = (gebeurtenis) => {
   vind("nieuwetaak").reset();
   vind("taak").focus();
 };
+
+// Jarvis laadt pas als je zijn tab opent. Zo start de HUD sneller en kan een fout in Jarvis de rest niet meeslepen.
+let jarvisLaadt = null;
+async function openJarvis() {
+  try {
+    await (jarvisLaadt ??= Promise.all(["brein", "stem", "waak", ""].map((deel) => new Promise((klaar, mis) =>
+      document.head.append(maak("script", { src: `jarvis${deel && "-" + deel}.js`, async: false, onload: klaar, onerror: () => mis(new Error("jarvis laadt niet")) }))))).then(() => {
+      if (navigator.userActivation?.hasBeenActive) wekGeluid(); // de klik op de tab was er al voordat Jarvis er was
+      startJarvis();
+    }));
+  } catch (fout) {
+    console.error(fout);
+    jarvisLaadt = null;
+    vind("j-stand").textContent = "Jarvis laden lukt niet. Open de tab opnieuw.";
+    return;
+  }
+  if (vind("jarvis").hidden) return;
+  tekenBol(); bereidStemVoor(); planWaak();
+}
 
 // De kledingkast is de bestaande app in een venster binnen de HUD. Zelfde adres, dus dezelfde bewaarde kleding.
 function wissel() {
@@ -1101,13 +1130,13 @@ function wissel() {
   vind("health").hidden = !health;
   vind("vrijetijd").hidden = !vrij;
   vind("jarvis").hidden = !jarvis;
-  if (jarvis) { tekenBol(); bereidStemVoor(); planWaak(); } else stopJarvis();
+  if (jarvis) openJarvis(); else window.stopJarvis?.();
   if (health || krant || vrij || jarvis) scrollTo(0, 0);
   if (terug) laadWeer(); // je plaats kan in de kledingkast veranderd zijn
   // De telefoon toont één scherm tegelijk, de pc alles naast elkaar.
   const scherm = eigen ? vak : { agenda: "agenda", taken: "agenda" }[vak] ?? "overzicht";
   document.body.dataset.scherm = scherm;
-  if (telefoon.matches && !open) { if (["gezondheid", "taken"].includes(vak)) vind(vak).scrollIntoView(); else scrollTo(0, 0); }
+  if (telefoon.matches && !open) { if (["gezondheid", "taken", "weervak"].includes(vak)) vind(vak).scrollIntoView(); else scrollTo(0, 0); }
   for (const link of document.querySelectorAll("header nav a, .balk a")) {
     if (link.hash === "#" + (eigen || link.closest(".balk") ? scherm : "overzicht")) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
   }
@@ -1124,7 +1153,7 @@ async function laadWeer() {
     const antwoord = await fetch("https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({ latitude: plaats.lat, longitude: plaats.lon, timezone: "auto", forecast_days: 2, current: "temperature_2m,apparent_temperature,weather_code", hourly: "temperature_2m,precipitation_probability", daily: "temperature_2m_max,temperature_2m_min,precipitation_probability_max" }), { signal: AbortSignal.timeout(12000) });
     if (!antwoord.ok) throw new Error("status " + antwoord.status);
     const { current, hourly, daily } = await antwoord.json();
-    weerNu = { plaats: plaats.naam, current, daily };
+    weerNu = { plaats: plaats.naam, current, daily, uren: hourly.time.map((tijd, i) => ({ tijd: Date.parse(tijd), kans: hourly.precipitation_probability[i] ?? 0 })) };
     const graden = `${Math.round(current.temperature_2m)}°`, lucht = WEER.find(([code]) => current.weather_code <= code)?.[1] ?? "onbekend", kans = `${daily.precipitation_probability_max[0] ?? 0}%`;
     vind("weerplaats").textContent = plaats.naam;
     vind("graden").textContent = graden;
@@ -1136,8 +1165,10 @@ async function laadWeer() {
       maak("small", { className: hourly.precipitation_probability[i] >= 50 ? "nat" : "", textContent: `${hourly.precipitation_probability[i] ?? 0}%`, title: "kans op neerslag" }))));
     vind("k-graden").textContent = graden;
     vind("k-weer").textContent = `${lucht}, ${kans} kans op neerslag`;
+    toonVandaag();
   } catch (fout) {
     console.error(fout);
+    if (Date.now() - Date.parse(weerNu?.current.time) < 7200000) return; // een keer missen is niet erg
     vind("weer").textContent = "Het weer laden lukt niet";
     vind("graden").textContent = vind("lucht").textContent = "";
     vind("uren").replaceChildren();
@@ -1149,22 +1180,22 @@ async function laadWeer() {
   </script>
   <script src="mimir.js"></script>
   <script src="wedstrijden.js"></script>
+  <script src="vandaag.js"></script>
   <script src="vrijetijd.js"></script>
-  <script src="jarvis-brein.js"></script>
-  <script src="jarvis-stem.js"></script>
-  <script src="jarvis-waak.js"></script>
-  <script src="jarvis.js"></script>
   <script>
 vind("overleg").onsubmit = overleg;
-klok(); setInterval(() => { klok(); tikAf(); }, 1000);
-laad(); setInterval(laad, 600000);
-laadWedstrijden(); setInterval(laadWedstrijden, 600000);
-laadSlaap(); setInterval(laadSlaap, 600000);
-laadLog(); laadSchema();
-laadAgenda(); setInterval(laadAgenda, 600000);
-toonTaken(); setInterval(toonTaken, 600000);
-startJarvis(); startVrijetijd(); addEventListener("hashchange", wissel);
-laadWeer(); setInterval(laadWeer, 1800000);
+vind("rapport").open = new Date().getHours() < 12; // 's ochtends lees je het hele rapport, daarna is één blik genoeg
+// Gaat één onderdeel stuk, dan start de rest gewoon.
+const begin = (...delen) => { for (const deel of delen) try { deel(); } catch (fout) { console.error(fout); } };
+begin(klok); setInterval(() => begin(klok, tikAf), 1000);
+// Elke tien minuten verversen, alleen als je kijkt. Kom je later terug, dan ververst de HUD meteen.
+let laatste = 0;
+const ronde = () => { if (document.hidden || Date.now() - laatste < 590000) return; laatste = Date.now(); begin(laad, laadWedstrijden, laadSlaap, laadAgenda, laadWeer, toonTaken); };
+ronde(); setInterval(ronde, 600000); document.addEventListener("visibilitychange", ronde);
+addEventListener("hashchange", wissel);
+begin(laadLog, laadSchema, startVrijetijd);
+if (new URLSearchParams(location.search).get("jarvis") === "ai") openJarvis().then(wissel); // terug van het inloggen bij OpenRouter
+navigator.serviceWorker?.register("sw.js").catch(console.error);
   </script>
 </body>
 </html>

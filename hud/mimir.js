@@ -512,7 +512,7 @@ function bewaarOefening(naam, sets) {
   toonLog();
 }
 async function laadLog() {
-  try { beginlijst = (lees(SLEUTEL) && await haalPrive("training.json")) || []; } catch (fout) { console.error(fout); }
+  try { beginlijst = (lees(SLEUTEL) && await haalPrive("training.json")) || []; } catch (fout) { console.error(fout); beginlijst = await bewaarde(PRIVE + "training.json") ?? beginlijst; }
   toonLog();
 }
 
@@ -567,7 +567,7 @@ function toonSchema() {
 // Deze gebruiken de cijfers én de namen uit het schema.
 function toonTraining() { toonWorkout(); toonWeek(); toonProgressie(); toonVerbanden(); toonSchema(); toonKort(); }
 async function laadSchema() {
-  try { schema = lees(SLEUTEL) ? await haalPrive("schema.json") : null; } catch (fout) { console.error(fout); }
+  try { schema = lees(SLEUTEL) ? await haalPrive("schema.json") : null; } catch (fout) { console.error(fout); schema ??= await bewaarde(PRIVE + "schema.json"); }
   if (metingen) toonTraining(); else toonSchema();
 }
 
