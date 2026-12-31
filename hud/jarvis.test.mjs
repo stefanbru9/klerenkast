@@ -117,3 +117,27 @@ test("houdt bij wat de microfoon ook gehoord kan hebben", () => {
   assert.deepEqual(gewoon(pagina.varianten([deel("who is", "who's"), deel(" bad man", " Batman")])), ["who is bad man", "who is Batman", "who's bad man"]);
   assert.equal(pagina.naWekwoord("hey jar vis what time is it"), "what time is it");
 });
+
+test("let op het soort vraag: wie, wanneer, waarom, hoeveel en waar", () => {
+  const land = {
+    hoofd: { naam: "Freedonia", tekst: ["Freedonia is a country."], beeld: null }, rest: [{ naam: "Death" }, { naam: "Childhood and education" }, { naam: "Freedonia Square" }],
+    feiten: [["Capital", "Glory"], ["Official languages", "English, Dutch"], ["Founder", "Rufus"], ["Founded", "4 July 1933"], ["Children", "3"], ["Known for", "Ducks, Soup"], ["Died", "4 July 1950, Glory"]].map(([kop, waarde]) => ({ groep: "", kop, waarde })),
+    alles: ["Freedonia is a country.", "Of these, some use the sea.", "It has 12 islands.", "The national sport is croquet.", "Freedonia was named after a song.", "Its name is short."],
+  };
+  for (const [vraag, antwoord] of [["what is the capital", "The capital of Freedonia is Glory."], ["what language do they speak", "The official languages of Freedonia are English and Dutch."], ["who founded it", "The founder of Freedonia is Rufus."],
+    ["when was it founded", "Freedonia was founded on 4 July 1933."], ["how many children did he have", "The number of children of Freedonia is 3."], ["what is he known for", "Freedonia is best known for Ducks and Soup."], ["when did he die", "Freedonia died on 4 July 1950, in Glory."],
+    ["how many islands does it have", "It has 12 islands."], ["why is it called that", "Freedonia was named after a song."], ["what is the national sport", "The national sport is croquet."], ["what is the national anthem", undefined], ["how many cities does it have", undefined], ["who uses the sea", undefined]])
+    assert.equal(pagina.kiesAntwoord(vraag, land)?.tekst[0], antwoord, vraag);
+  assert.equal(pagina.zoekDeel("how did he die", land)?.naam, "Death");
+  for (const vraag of ["how many children did he have", "what does Freedonia do"]) assert.equal(pagina.zoekDeel(vraag, land), undefined, vraag);
+});
+
+test("een losse vraag zonder naam gaat over het vorige onderwerp", () => {
+  for (const vraag of ["what is the capital", "how tall", "when", "who is behind it", "give me an example"]) assert.equal(pagina.isVervolg(vraag), true, vraag);
+  for (const vraag of ["what is the capital of France", "who is Robin", "what is a volcano"]) assert.equal(pagina.isVervolg(vraag), false, vraag);
+});
+
+test("houdt van een zin met een formule alleen het leesbare stuk over", () => {
+  assert.equal(pagina.zonderFormule("A Hermitian matrix is a square matrix equal to its transpose, that is, \u2060 for all rows."), "A Hermitian matrix is a square matrix equal to its transpose.");
+  assert.equal(pagina.zonderFormule("Here \u2060 is real."), "");
+});
