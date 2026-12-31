@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const pagina = vm.createContext({ Intl, URL, window: {} });
-for (const bestand of ["jarvis-brein.js", "jarvis-stem.js"]) vm.runInContext(readFileSync(new URL(bestand, import.meta.url), "utf8"), pagina);
+for (const bestand of ["jarvis-brein.js", "jarvis-stem.js", "jarvis-waak.js"]) vm.runInContext(readFileSync(new URL(bestand, import.meta.url), "utf8"), pagina);
 const gewoon = (waarde) => JSON.parse(JSON.stringify(waarde)); // objecten uit een andere context zijn anders nooit gelijk
 
 test("haalt het onderwerp uit een gesproken vraag", () => {
@@ -67,4 +67,12 @@ test("leest platen uit een AI-antwoord dat nog binnenkomt", () => {
   assert.deepEqual(gewoon(pagina.leesPlaten(half, false)), [{ naam: "Batman", artikel: "Batman", tekst: ["He is a hero."] }]);
   assert.deepEqual(gewoon(pagina.leesPlaten(`${half}tham.\n# Joker | -\nHis **enemy**.`, true)), [{ naam: "Batman", artikel: "Batman", tekst: ["He is a hero.", "He lives in Gotham."] }, { naam: "Joker", artikel: "", tekst: ["His enemy."] }]);
   assert.deepEqual(gewoon(pagina.leesPlaten("Good evening.", true)), [{ naam: "Jarvis", artikel: "", tekst: ["Good evening."] }]);
+});
+
+test("wordt alleen wakker van zijn naam na een groet", () => {
+  for (const [gehoord, vraag] of [["hey Jarvis who is Batman", "who is Batman"], ["blah blah. Hey, Jarvis, what time is it?", "what time is it?"], ["hey Jarvis", ""], ["good morning Jarvis", "good morning"],
+    ["hey jarvis no wait hey jarvis who is Robin", "who is Robin"], ["I like Jarvis from Iron Man", null], ["hey you", null], ["they jarvis", null]])
+    assert.equal(pagina.naWekwoord(gehoord), vraag, gehoord);
+  assert.equal(pagina.voegSpraak(["hey", "hey Jarvis", "hey Jarvis who is", "Hey Jarvis who is Batman"]), "Hey Jarvis who is Batman");
+  assert.equal(pagina.voegSpraak(["hey Jarvis", " who is Batman"]), "hey Jarvis who is Batman");
 });
