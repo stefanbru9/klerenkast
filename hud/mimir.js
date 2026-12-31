@@ -526,12 +526,14 @@ function setsOfSchatting({ reeksen: losse, sets, herhalingen, kilo: gewicht, vol
   const keer = Math.floor(herhalingen / sets), eerste = herhalingen - keer * (sets - 1), opwarm = (volume - keer * (sets - 1) * gewicht) / eerste;
   return sets > 1 && opwarm > 0 && opwarm <= gewicht ? [{ keer: eerste, kilo: Math.round(opwarm * 2) / 2 }, ...Array(sets - 1).fill({ keer, kilo: gewicht })] : null;
 }
+// Garmin bewaart afgeronde kilo's. Op een apparaat in pounds hoort daar het dichtstbijzijnde vijftal bij.
+const POND = .45359237, inPond = (sets) => sets?.map((set) => ({ ...set, kilo: Math.round(set.kilo / POND / 5) * 5 }));
 // Het doel voor de volgende keer: eerst meer herhalingen op hetzelfde gewicht, en pas zwaarder als elke zware set de bovengrens haalt.
-// Zo schuift het doel mee met wat je echt deed. van, tot en stap (in kilo's) staan per oefening in schema.json.
+// Zo schuift het doel mee met wat je echt deed. van, tot en stap staan per oefening in schema.json. stap is in kilo's, of in pounds met "pond": true; dan telt de hele berekening in pounds.
 function doelVan({ garmin, doel }) {
   if (!doel) return null;
-  const { van, tot, stap } = doel, kracht = ({ keer, kilo: gewicht }) => gewicht * (1 + keer / 30); // schatting van je maximum (formule van Epley)
-  const keren = (metingen?.kracht ?? []).filter(herkend).flatMap(({ datum, oefeningen }) => oefeningen.filter(({ oefening }) => garmin.includes(oefening)).map((een) => ({ datum, geschat: !een.reeksen, sets: setsOfSchatting(een) }))).filter(({ sets }) => sets).slice(0, 3)
+  const { van, tot, stap, pond } = doel, kracht = ({ keer, kilo: gewicht }) => gewicht * (1 + keer / 30); // schatting van je maximum (formule van Epley)
+  const keren = (metingen?.kracht ?? []).filter(herkend).flatMap(({ datum, oefeningen }) => oefeningen.filter(({ oefening }) => garmin.includes(oefening)).map((een) => ({ datum, geschat: !een.reeksen, sets: pond ? inPond(setsOfSchatting(een)) : setsOfSchatting(een) }))).filter(({ sets }) => sets).slice(0, 3)
     .map((keer) => ({ ...keer, top: keer.sets.filter((set) => set.keer >= 5 && set.kilo).sort((a, b) => b.kilo - a.kilo || b.keer - a.keer)[0] })).filter(({ top }) => top);
   if (!keren.length) return null;
   // Testte je je maximum (1 tot 3 herhalingen op het zwaarste gewicht)? Dan zegt die dag weinig over je gewone sets en telt je beste van de laatste 3 keer.
@@ -546,10 +548,10 @@ function doelVan({ garmin, doel }) {
     if (!werk.includes(set)) return set;
     if (set.keer < van - 1) return doen(`sets onder de ${van - 1}: lichter, voor ${van} herhalingen`, van, lichter(set));
     if (getest) return set;
-    if (werk.every((ander) => ander.kilo !== set.kilo || ander.keer >= tot)) return doen(`${tot} gehaald: ${cijfer(stap)} kg erbij`, van, set.kilo + stap);
+    if (werk.every((ander) => ander.kilo !== set.kilo || ander.keer >= tot)) return doen(`${tot} gehaald: ${cijfer(stap)} ${pond ? "lb" : "kg"} erbij`, van, set.kilo + stap);
     return set.keer < tot ? doen("1 herhaling erbij", set.keer + 1, set.kilo) : { keer: tot, kilo: set.kilo };
   });
-  return { sets: nieuw, uitleg: (getest ? `volume in plaats van je maximum, op basis van ${kortDag(datum)}` : [...gedaan].join("; ")) + (basis.geschat ? "; geschat uit je totalen" : "") };
+  return { sets: pond ? nieuw.map((set) => ({ ...set, kilo: Math.round(set.kilo * POND) })) : nieuw, uitleg: (getest ? `volume in plaats van je maximum, op basis van ${kortDag(datum)}` : [...gedaan].join("; ")) + (basis.geschat ? "; geschat uit je totalen" : "") + (pond ? `; in pounds: ${nieuw.map(setTekst).join(", ")}` : "") };
 }
 function toonSchema() {
   if (!schema) return vind("s-oefeningen").replaceChildren(maak("li", { textContent: "Je schema verschijnt hier zodra het laden lukt." })), vind("s-dagen").replaceChildren();
