@@ -326,6 +326,12 @@ legend { padding: 0; margin-bottom: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
+details#meer-details { padding: 12px 0; border-block: 1px solid #2f6675; }
+#formulier details > :not(summary) { margin-top: 18px; }
+#formulier summary { min-height: 44px; align-content: center; font-weight: 600; cursor: pointer; }
+#details-kort { display: block; color: var(--zacht); font-size: .9rem; font-weight: 400; }
+.delen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.delen select { width: 100%; }
 .gok { margin-left: 6px; padding: 2px 9px; border-radius: 3px; background: #3d2f10; color: #ffd98a; font-size: .75rem; font-weight: 600; white-space: nowrap; }
 .vraag.hals { margin-top: 14px; }
 
@@ -469,30 +475,39 @@ legend { padding: 0; margin-bottom: 8px; }
       </div>
       <button id="knop-rond" class="knop" type="button" data-actie="rond">Maak outfits met dit stuk</button>
       <p id="wens-uitleg" class="hulp" hidden>Kies bij Foto kiezen je screenshot uit de webshop. Daarna trek je een kader om het kledingstuk.</p>
-      <div id="foto-knoppen" class="knoppen" hidden>
-        <button id="knop-snijden" class="knop" type="button">Bijsnijden</button>
-        <button id="knop-draaien" class="knop" type="button">Draaien</button>
-        <button id="knop-achtergrond" class="knop knippen" type="button">Achtergrond weghalen</button>
-        <button id="knop-strijken" class="knop knippen" type="button">Gladstrijken</button>
-        <button id="knop-invullen" class="knop" type="button">Velden invullen</button>
-        <button id="knop-ongedaan" class="knop" type="button">Ongedaan maken</button>
-      </div>
+      <details id="foto-knoppen" hidden>
+        <summary>Foto aanpassen</summary>
+        <div class="knoppen">
+          <button id="knop-snijden" class="knop" type="button">Bijsnijden</button>
+          <button id="knop-draaien" class="knop" type="button">Draaien</button>
+          <button id="knop-achtergrond" class="knop knippen" type="button">Achtergrond weghalen</button>
+          <button id="knop-strijken" class="knop knippen" type="button">Gladstrijken</button>
+          <button id="knop-invullen" class="knop" type="button">Velden invullen</button>
+          <button id="knop-ongedaan" class="knop" type="button">Ongedaan maken</button>
+        </div>
+        <label class="vinkje"><input id="knip-vanzelf" type="checkbox"> Haal de achtergrond voortaan vanzelf weg</label>
+      </details>
       <p id="foto-bericht" class="hulp" role="status"></p>
-      <p class="hulp">Liever de foto van de winkel? Vul hieronder het merk en de naam in en <button id="knop-winkelfoto" class="link" type="button">zoek een winkelfoto</button>. Kopieer de foto en plak hem hier met Ctrl+V, of bewaar hem en klik op Foto kiezen.</p>
+      <div id="foto-opties" class="chips" role="group" aria-label="Wat staat er op je foto?" hidden></div>
       <label class="veld" data-veld="naam"><span>Naam</span> <input name="naam" required maxlength="60" autocomplete="off" placeholder="Bijvoorbeeld: Levi's 501 blauw"></label>
       <fieldset data-veld="categorie"><legend>Categorie</legend><div id="keuze-categorie" class="keuzes"></div></fieldset>
-      <fieldset id="vak-soort"><legend>Wat is het?</legend><div id="keuze-soort" class="keuzes"></div><p class="hulp">Een pet stelt de app maar af en toe voor, en alleen als de kleur terugkomt in je outfit.</p></fieldset>
-      <fieldset id="vak-altijd"><legend>Altijd om</legend><label class="vinkje"><input type="checkbox" name="altijd"> Draag ik altijd</label><p class="hulp">Bijvoorbeeld een ketting. Die staat dan vanzelf bij elke outfit, naast een muts of sjaal.</p></fieldset>
-      <fieldset id="vak-kraag" data-veld="kraag"><legend>Kraag</legend><label class="vinkje"><input type="checkbox" name="kraag"> Deze top heeft een kraag</label></fieldset>
-      <fieldset id="vak-hals" data-veld="hals"><legend>Hals</legend><div id="keuze-hals" class="keuzes"></div></fieldset>
-      <fieldset id="vak-pasvorm"><legend>Pasvorm</legend><div id="keuze-pasvorm" class="keuzes"></div></fieldset>
-      <fieldset id="vak-print"><legend>Print</legend><div id="keuze-print" class="keuzes"></div></fieldset>
+      <fieldset id="vak-soort" data-veld="soort"><legend>Wat is het?</legend><div id="keuze-soort" class="keuzes"></div><p class="hulp">Een pet stelt de app maar af en toe voor, en alleen als de kleur terugkomt in je outfit.</p></fieldset>
       <fieldset data-veld="kleur"><legend>Hoofdkleur</legend><div id="keuze-kleur" class="keuzes"></div></fieldset>
-      <label class="veld" data-veld="accent"><span>Accentkleur (mag leeg blijven)</span> <select name="accent"></select></label>
-      <p class="hulp">Bijvoorbeeld blauw bij een witte schoen met blauwe strepen. De hoofdkleur telt zwaar mee in je outfits, het accent licht.</p>
-      <fieldset id="vak-warmte" data-veld="warmte"><legend>Warmte</legend><div id="keuze-warmte" class="keuzes"></div></fieldset>
-      <fieldset data-veld="gelegenheid"><legend>Gelegenheid (meer dan één mag)</legend><div id="keuze-gelegenheid" class="keuzes"></div></fieldset>
-      <label class="vinkje"><input type="checkbox" name="waterdicht"> Waterdicht</label>
+      <fieldset id="vak-deel" data-veld="deel"><legend>Kleur per deel</legend><div id="keuze-deel" class="delen"></div><p class="hulp">Voor een trui met kleurvlakken. Zelfde betekent: de hoofdkleur. De app kijkt dan of het onderste deel past bij je broek.</p></fieldset>
+      <details id="meer-details">
+        <summary>Meer details <span id="details-kort"></span></summary>
+        <p class="hulp">Liever de foto van de winkel? Vul hierboven het merk en de naam in en <button id="knop-winkelfoto" class="link" type="button">zoek een winkelfoto</button>. Kopieer de foto en plak hem hier met Ctrl+V, of bewaar hem en klik op Foto kiezen.</p>
+        <fieldset id="vak-altijd"><legend>Altijd om</legend><label class="vinkje"><input type="checkbox" name="altijd"> Draag ik altijd</label><p class="hulp">Bijvoorbeeld een ketting. Die staat dan vanzelf bij elke outfit, naast een muts of sjaal.</p></fieldset>
+        <fieldset id="vak-kraag" data-veld="kraag"><legend>Kraag</legend><label class="vinkje"><input type="checkbox" name="kraag"> Deze top heeft een kraag</label></fieldset>
+        <fieldset id="vak-hals" data-veld="hals"><legend>Hals</legend><div id="keuze-hals" class="keuzes"></div></fieldset>
+        <fieldset id="vak-pasvorm"><legend>Pasvorm</legend><div id="keuze-pasvorm" class="keuzes"></div></fieldset>
+        <fieldset id="vak-print" data-veld="print"><legend>Print</legend><div id="keuze-print" class="keuzes"></div></fieldset>
+        <label class="veld" data-veld="accent"><span>Accentkleur (mag leeg blijven)</span> <select name="accent"></select></label>
+        <p class="hulp">Bijvoorbeeld blauw bij een witte schoen met blauwe strepen. De hoofdkleur telt zwaar mee in je outfits, het accent licht.</p>
+        <fieldset id="vak-warmte" data-veld="warmte"><legend>Warmte</legend><div id="keuze-warmte" class="keuzes"></div></fieldset>
+        <fieldset data-veld="gelegenheid"><legend>Gelegenheid (meer dan één mag)</legend><div id="keuze-gelegenheid" class="keuzes"></div></fieldset>
+        <label class="vinkje"><input type="checkbox" name="waterdicht"> Waterdicht</label>
+      </details>
       <p id="formulier-fout" class="melding" role="alert" hidden></p>
       <div class="acties">
         <button id="knop-opslaan" class="knop hoofd" type="submit">Opslaan</button>
@@ -586,7 +601,8 @@ const CATEGORIEEN = ["top", "trui", "broek", "jas", "schoenen", "accessoire"];
 const MEERVOUD = { onderlaag: "Onderlagen", top: "Tops", trui: "Truien", broek: "Broeken", jas: "Jassen", schoenen: "Schoenen", accessoire: "Accessoires" };
 const WARMTES = ["dun", "normaal", "warm"]; // de volgorde telt: van koel naar warm
 const HALZEN = { rond: "Ronde hals", v: "V-hals", col: "Col", capuchon: "Capuchon", open: "Open (vest)" }; // van een trui
-const ACCESSOIRES = { pet: "Pet", muts: "Muts", sjaal: "Sjaal", anders: "Iets anders" };
+const ACCESSOIRES = { pet: "Pet", muts: "Muts", hoed: "Hoed", sjaal: "Sjaal", anders: "Iets anders" };
+const DELEN = ["boven", "midden", "onder"]; // van een trui met kleurvlakken
 const PASVORMEN = ["strak", "normaal", "baggy"]; // van een top, trui of broek
 const PRINTS = ["veel", "weinig", "geen"];
 const GELEGENHEDEN = ["casual", "school", "sport", "netjes"];
@@ -660,7 +676,7 @@ const isVast = (stuk) => stuk.categorie === "accessoire" && stuk.altijd === true
 
 // Wat voor accessoire is het? Bij oudere kleding staat dat er niet bij, dan kijkt de app naar de naam.
 const soortVan = (stuk) => stuk.categorie !== "accessoire" ? undefined : stuk.soort
-  ?? (/\b(pet|petje|cap|snapback)\b/i.test(stuk.naam) ? "pet" : /muts|beanie/i.test(stuk.naam) ? "muts" : /sjaal/i.test(stuk.naam) ? "sjaal" : undefined);
+  ?? (/\b(pet|petje|cap|snapback)\b/i.test(stuk.naam) ? "pet" : /muts|beanie/i.test(stuk.naam) ? "muts" : /sjaal/i.test(stuk.naam) ? "sjaal" : /\bhoed(je)?\b/i.test(stuk.naam) ? "hoed" : undefined);
 // Een pet is een extraatje: de app zet hem er af en toe bij, en hij maakt geen andere outfit.
 const isPet = (stuk) => soortVan(stuk) === "pet";
 
@@ -669,7 +685,11 @@ const kraagVan = (stuk) => stuk.categorie === "top" && (stuk.kraag ?? /overhemd|
 const halsVan = (stuk) => stuk.categorie !== "trui" ? undefined : stuk.hals
   ?? (/hoodie|capuchon/i.test(stuk.naam) ? "capuchon" : /\bcol\b|coltrui/i.test(stuk.naam) ? "col" : /v-?hals/i.test(stuk.naam) ? "v" : /ronde hals/i.test(stuk.naam) ? "rond" : undefined);
 
-const kleurTekst = (stuk) => stuk.kleur + (stuk.accent ? ` met ${stuk.accent}` : "");
+// Een trui kan per deel een andere kleur hebben: "vlakken" is dan [boven, midden, onder]. Bij al het andere is elk deel de hoofdkleur.
+const vlakkenVan = (stuk) => (stuk.categorie === "trui" && stuk.vlakken) || DELEN.map(() => stuk.kleur);
+const kleurenVan = (stuk) => [...new Set([stuk.kleur, ...vlakkenVan(stuk), stuk.accent].filter(Boolean))];
+
+const kleurTekst = (stuk) => (stuk.vlakken ? vlakkenVan(stuk).map((kleur, i) => `${DELEN[i]} ${kleur}`).join(", ") : stuk.kleur) + (stuk.accent ? ` met ${stuk.accent}` : "");
 
 // Vroeger was een trui ook een "top". Dit herkent zulke truien aan hun naam.
 const isOudeTrui = (stuk) => stuk.categorie === "top" && stuk.laag !== "onder" && /trui(?!tje)|hoodie|sweater|pullover|cardigan|\bvest\b/i.test(stuk.naam);
@@ -1014,21 +1034,26 @@ const fotoNaarTekst = (foto) => new Promise((gelukt, mislukt) => {
 </script>
   <script>
 // ===== js/kijker.js =====
-// Kijkt naar een foto en raadt wat er op staat: soort, kleur, warmte en gelegenheid.
+// Kijkt naar een foto en raadt wat er op staat: soort, kleur, print, warmte en gelegenheid.
 // Het zijn gokken. Het formulier laat ze zien als gok, en jij kijkt ze na.
 
 const Kijker = (() => {
-  const MODEL = "https://stefanbru9.github.io/klerenkast/kijk.onnx", CODE = "sha256-0vSlWJzk6mDnrfmg88V8nSiset1WXjGxliiqsUq03+Y=";
+  // Het eerste model ziet waar het kledingstuk ligt, het tweede (22 MB) wat het is en welke kleur het heeft.
+  // Het tweede is ViT-S/16 van Google (Apache-licentie 2.0), bijgeleerd met foto's uit Open Images en Amazon Berkeley Objects (CC BY 4.0).
+  // Verander je een model, geef het dan een nieuwe naam: browsers bewaren het oude.
+  const MODELLEN = {
+    masker: ["https://stefanbru9.github.io/klerenkast/kijk.onnx", "sha256-0vSlWJzk6mDnrfmg88V8nSiset1WXjGxliiqsUq03+Y="],
+    soort: ["https://stefanbru9.github.io/klerenkast/soort.onnx", "sha256-XQwEo23kMcouTiHQCHn9p1j1LQWskxae4Fbo1iTz5ms="],
+  };
   const MAAT = 224;
-  const ZEKER = 0.6; // lager vult vaker iets in, maar zit er ook vaker naast
+  const ZEKER = 0.5; // lager vult vaker iets in, maar zit er ook vaker naast
   // Elke soort die het model kent, in de volgorde van het model: naam, categorie, warmte, gelegenheden, extra
   const SOORTEN = {
-    anders: null,
     blazer: ["blazer", "jas", "normaal", ["netjes"]],
     broek: ["broek", "broek", "normaal", ["casual", "school", "netjes"]],
     col: ["coltrui", "trui", "warm", ["casual", "school"], { hals: "col" }],
     hemd: ["hemd", "top", "dun", ["casual", "sport"], { kraag: false }],
-    hoed: ["hoed", "accessoire", "normaal", ["casual"]],
+    hoed: ["hoed", "accessoire", "normaal", ["casual"], { soort: "hoed" }],
     hoodie: ["hoodie", "trui", "warm", ["casual", "school"], { hals: "capuchon" }],
     jas: ["jas", "jas", "normaal", ["casual", "school"]],
     jeans: ["jeans", "broek", "normaal", ["casual", "school"]],
@@ -1036,22 +1061,32 @@ const Kijker = (() => {
     jurk: null,
     laars: ["laarzen", "schoenen", "warm", ["casual", "school"]],
     longsleeve: ["longsleeve", "top", "normaal", ["casual", "school"], { kraag: false }],
-    muts: ["muts", "accessoire", "warm", ["casual", "school"]],
+    muts: ["muts", "accessoire", "warm", ["casual", "school"], { soort: "muts" }],
     netteschoen: ["nette schoenen", "schoenen", "normaal", ["netjes"]],
     overhemd: ["overhemd", "top", "normaal", ["school", "netjes"], { kraag: true }],
-    pet: ["pet", "accessoire", "dun", ["casual", "school"]],
+    pet: ["pet", "accessoire", "dun", ["casual", "school"], { soort: "pet" }],
     polo: ["polo", "top", "dun", ["casual", "school"], { kraag: true }],
     short: ["korte broek", "broek", "dun", ["casual"]],
-    slipper: ["schoenen", "schoenen", "dun", ["casual"]],
+    slipper: ["slippers", "schoenen", "dun", ["casual"]],
     sneaker: ["sneakers", "schoenen", "normaal", ["casual", "school"]],
     trui: ["trui", "trui", "warm", ["casual", "school"], { hals: "rond" }],
     truiv: ["trui", "trui", "warm", ["casual", "school"], { hals: "v" }],
     tshirt: ["T-shirt", "top", "dun", ["casual", "school"], { kraag: false }],
     vest: ["vest", "trui", "normaal", ["casual", "school"], { hals: "open" }],
     winterjas: ["winterjas", "jas", "warm", ["casual", "school"]],
+    sjaal: ["sjaal", "accessoire", "warm", ["casual", "school", "netjes"], { soort: "sjaal" }],
+    tas: ["tas", "accessoire", "normaal", ["casual", "school", "sport"], { soort: "anders" }],
+    riem: ["riem", "accessoire", "normaal", ["casual", "school", "netjes"], { soort: "anders" }],
+    bril: ["bril", "accessoire", "dun", ["casual", "school"], { soort: "anders" }],
+    ketting: ["ketting", "accessoire", "normaal", ["casual", "school", "netjes"], { soort: "anders" }],
+    horloge: ["horloge", "accessoire", "normaal", ["casual", "school", "netjes"], { soort: "anders" }],
+    handschoen: ["handschoenen", "accessoire", "warm", ["casual", "school"], { soort: "anders" }],
+    sok: ["sokken", "accessoire", "normaal", ["casual", "school", "sport"], { soort: "anders" }],
+    anders: null,
   };
   const BIJVOEGLIJK = { zwart: "zwarte", wit: "witte", grijs: "grijze", bruin: "bruine", blauw: "blauwe", groen: "groene", geel: "gele", rood: "rode", paars: "paarse" };
-  const HET_WOORDEN = ["hemd", "T-shirt", "overhemd", "vest"]; // "een wit hemd", maar "een witte trui"
+  const PRINT = ["veel", "weinig", "geen"]; // in de volgorde van het model
+  const HET_WOORDEN = ["hemd", "T-shirt", "overhemd", "vest", "horloge"]; // "een wit hemd", maar "een witte trui"
 
   // ---------- Kleuren ----------
 
@@ -1098,23 +1133,50 @@ const Kijker = (() => {
   const SCHADUW = [["zwart", "navy"], ["zwart", "grijs"], ["zwart", "bruin"], ["grijs", "wit"], ["grijs", "beige"], ["wit", "beige"], ["navy", "blauw"], ["grijs", "blauw"], ["grijs", "navy"], ["beige", "bruin"],
     ["roze", "rood"], ["rood", "bruin"], ["oranje", "rood"], ["oranje", "geel"], ["oranje", "bruin"], ["oranje", "beige"], ["geel", "beige"], ["geel", "groen"], ["roze", "beige"], ["roze", "paars"], ["paars", "blauw"], ["paars", "navy"], ["wit", "roze"], ["groen", "grijs"], ["groen", "blauw"], ["groen", "navy"], ["groen", "beige"], ["groen", "zwart"], ["groen", "bruin"], ["bruin", "grijs"], ["paars", "grijs"]];
   const lijktOp = (a, b) => SCHADUW.some((paar) => paar.includes(a) && paar.includes(b));
-  function kiesKleuren(lijst) {
+  // Pixels zien precies hoeveel er van een kleur is, het model weet beter of iets schaduw of slecht licht is. Samen kiezen ze.
+  // "kansen" is wat het model van elke kleur vindt, in de volgorde van KLEUREN. Zonder model tellen alleen de pixels.
+  function kiesKleuren(lijst, kansen) {
     if (!lijst.length) return {};
+    const punten = ({ kleur, deel }) => Math.log(deel + 0.03) + (kansen ? Math.log(kansen[Object.keys(KLEUREN).indexOf(kleur)] + 0.001) : 0);
     const deelVan = (kleur) => lijst.find((rij) => rij.kleur === kleur)?.deel ?? 0;
     // Wit krijgt grijze schaduwen, maar grijs krijgt geen witte.
-    const hoofd = lijst[0].kleur === "grijs" && deelVan("wit") > deelVan("grijs") * 0.6 ? lijst.find((rij) => rij.kleur === "wit") : lijst[0];
+    const hoofd = !kansen && lijst[0].kleur === "grijs" && deelVan("wit") > deelVan("grijs") * 0.6 ? lijst.find((rij) => rij.kleur === "wit") : lijst.reduce((a, b) => (punten(b) > punten(a) ? b : a));
     const rest = lijst.filter((rij) => rij !== hoofd);
     return { kleur: hoofd.kleur, accent: rest.find(({ kleur, deel }) => deel > 0.07 && !lijktOp(kleur, hoofd.kleur))?.kleur };
   }
 
+  // De kleur boven, midden en onder. Alleen als een deel echt een andere kleur heeft, anders undefined. Mouwen tellen niet mee.
+  function kleurPerDeel(data, masker, hoofd) {
+    const breed = Math.sqrt(masker.length);
+    let links = breed, rechts = -1, boven = breed, onder = -1;
+    masker.forEach((kans, p) => {
+      if (kans < 0.5) return;
+      const x = p % breed, y = Math.floor(p / breed);
+      links = Math.min(links, x); rechts = Math.max(rechts, x); boven = Math.min(boven, y); onder = Math.max(onder, y);
+    });
+    const b = rechts - links, h = (onder - boven + 1) / DELEN.length;
+    const delen = DELEN.map((_, i) => {
+      const [grootste] = telKleuren(data, masker.map((kans, p) => {
+        const x = p % breed, y = Math.floor(p / breed);
+        return x > links + b * 0.25 && x < rechts - b * 0.25 && y >= boven + h * i && y < boven + h * (i + 1) ? kans : 0;
+      }));
+      return grootste?.deel > 0.55 && !lijktOp(grootste.kleur, hoofd) ? grootste.kleur : hoofd;
+    });
+    return delen.some((kleur) => kleur !== hoofd) ? delen : undefined;
+  }
+
   // ---------- Kijken ----------
 
-  let sessie;
-  async function laad() {
-    const motor = await laadMotor();
-    const antwoord = await fetch(MODEL, { integrity: CODE, cache: "force-cache" });
+  const sessies = {};
+  async function laad(naam) {
+    const motor = await laadMotor(), [adres, integrity] = MODELLEN[naam];
+    const antwoord = await fetch(adres, { integrity, cache: "force-cache" });
     if (!antwoord.ok) throw new Error("Downloaden mislukt");
     return motor.InferenceSession.create(new Uint8Array(await antwoord.arrayBuffer()), { executionProviders: ["wasm"] });
+  }
+  async function reken(naam, invoer) {
+    sessies[naam] ??= await laad(naam);
+    return sessies[naam].run({ [sessies[naam].inputNames[0]]: new ort.Tensor("float32", invoer.slice(), [1, 3, MAAT, MAAT]) });
   }
 
   // Telt de kansen op per antwoord, bijvoorbeeld "trui" uit trui, coltrui, hoodie en vest.
@@ -1124,25 +1186,41 @@ const Kijker = (() => {
     return [...tel].sort((a, b) => b[1] - a[1]);
   }
 
-  // Maakt van de kansen en de kleuren een voorstel voor het formulier. Wat te onzeker is, blijft weg.
-  function maakVoorstel(kansen, kleuren) {
-    const { kleur, accent } = kiesKleuren(kleuren), velden = { ...(kleur && { kleur, ...(accent && { accent }) }) };
-    const [[categorie, zeker]] = stemmen(kansen, (soort) => soort[1]);
-    if (!categorie || zeker < ZEKER) return { velden, uitleg: kleur ? "Ik herken alleen de kleur. Vul de rest zelf in." : "Ik herken dit niet goed. Vul de velden zelf in." };
-    const binnen = kansen.map((kans, i) => (Object.values(SOORTEN)[i]?.[1] === categorie ? kans / zeker : 0)); // alleen soorten uit deze categorie
-    const [naam, , , gelegenheid] = Object.values(SOORTEN)[binnen.indexOf(Math.max(...binnen))];
-    const [[warmte]] = stemmen(binnen, (soort) => soort[2]), extra = {};
-    for (const veld of ["kraag", "hals"]) {
-      const [[waarde, kans]] = stemmen(binnen, (soort) => soort[4]?.[veld]);
+  // Alles wat uit een soort volgt. "binnen" zijn de kansen van de soorten in dezelfde categorie, die beslissen samen over kraag en hals.
+  function veldenVoor(soort, kleur, binnen) {
+    const [naam, categorie, warmte, gelegenheid, vast = {}] = soort, extra = {};
+    for (const [veld, zelf] of Object.entries(vast)) {
+      const [[waarde, kans]] = binnen ? stemmen(binnen, (ander) => ander[4]?.[veld]) : [[zelf, 1]];
       if (waarde !== undefined && kans > 0.55) extra[veld] = waarde;
     }
-    velden.naam = hoofdletter(kleur ? `${HET_WOORDEN.includes(naam) ? kleur : BIJVOEGLIJK[kleur] ?? kleur} ${naam}` : naam);
-    Object.assign(velden, { categorie, warmte, gelegenheid }, extra);
-    return { velden, uitleg: "Ik heb de velden ingevuld als gok. Kijk ze na voordat je opslaat. Waterdicht vink je zelf aan." };
+    return { categorie, naam: hoofdletter(kleur ? `${HET_WOORDEN.includes(naam) ? kleur : BIJVOEGLIJK[kleur] ?? kleur} ${naam}` : naam), warmte, gelegenheid, ...extra };
   }
 
-  async function kijk(foto) {
-    sessie ??= await laad();
+  // Maakt van de kansen en de kleuren een voorstel voor het formulier. Wat te onzeker is, blijft weg.
+  // "opties" zijn de drie waarschijnlijkste soorten, zodat je een foute gok met één tik verbetert.
+  function maakVoorstel(kansen, { kleur, accent, deel, print } = {}) {
+    const soorten = Object.values(SOORTEN), velden = { ...(kleur && { kleur, ...(accent && { accent }) }) };
+    const [[categorie, zeker]] = stemmen(kansen, (soort) => soort[1]);
+    const goed = categorie && zeker >= ZEKER;
+    const binnen = goed && kansen.map((kans, i) => (soorten[i]?.[1] === categorie ? kans / zeker : 0)); // alleen soorten uit deze categorie
+    const opties = soorten.map((soort, i) => ({ soort, kans: kansen[i], binnen: binnen ? binnen[i] : 0 })).filter(({ soort, kans }) => soort && kans > 0.02)
+      .sort((a, b) => b.binnen - a.binnen || b.kans - a.kans).slice(0, 3).map(({ soort }) => ({ soort: soort[0], velden: { ...veldenVoor(soort, kleur), ...(deel && { deel }) } }));
+    if (!goed) return { velden, opties, uitleg: opties.length ? "Ik twijfel wat dit is. Tik hieronder aan wat klopt, of vul het zelf in." : kleur ? "Ik herken alleen de kleur. Vul de rest zelf in." : "Ik herken dit niet goed. Vul de velden zelf in." };
+    const beste = soorten[binnen.indexOf(Math.max(...binnen))];
+    return { velden: { ...veldenVoor(beste, kleur, binnen), ...velden, ...(deel && { deel }), ...(print && heeftPrint({ categorie }) && { print }) }, opties, uitleg: "Dit denk ik te zien. Klopt het? Dan kun je meteen opslaan." };
+  }
+
+  // "heel" is dezelfde foto met de achtergrond er nog bij: daarop herkent het model de soort beter (88 tegen 77% goed).
+  async function kijk(foto, heel = foto) {
+    const { los, masker, invoer } = await lees(foto);
+    const uit = await reken("soort", heel === foto ? invoer : (await lees(heel, false)).invoer);
+    const { kleur, accent } = kiesKleuren(telKleuren(los, masker), uit.kleur.data);
+    const deel = kleur && kleurPerDeel(los, masker, kleur)?.map((naam) => (naam === kleur ? "" : naam));
+    return maakVoorstel([...uit.soort.data], { kleur, accent: deel?.includes(accent) ? undefined : accent, deel, print: PRINT[uit.print.data.indexOf(Math.max(...uit.print.data))] });
+  }
+
+  // De foto als getallen voor het model, en waar het kledingstuk ligt.
+  async function lees(foto, metMasker = true) {
     const beeld = await createImageBitmap(foto);
     const schaal = MAAT / Math.max(beeld.width, beeld.height), b = beeld.width * schaal, h = beeld.height * schaal, x = (MAAT - b) / 2, y = (MAAT - h) / 2;
     const teken = (wit) => {
@@ -1156,16 +1234,16 @@ const Kijker = (() => {
     beeld.close();
     const invoer = new Float32Array(3 * n);
     for (let p = 0; p < n; p++) for (let k = 0; k < 3; k++) invoer[k * n + p] = (data[p * 4 + k] - 127) / 128;
-    const uit = await sessie.run({ [sessie.inputNames[0]]: new ort.Tensor("float32", invoer, [1, 3, MAAT, MAAT]) });
+    if (!metMasker) return { invoer };
     // Is de achtergrond al weg, dan weten we precies wat er bij het kledingstuk hoort. Anders schat het model dat.
     let doorzichtig = 0;
     for (let p = 0; p < n; p++) if (los[p * 4 + 3] < 10) doorzichtig++;
     const uitgeknipt = foto.type !== "image/jpeg" && doorzichtig > n - b * h + n * 0.05;
-    const masker = uitgeknipt ? Float32Array.from({ length: n }, (_, p) => los[p * 4 + 3] / 255) : uit.masker.data;
-    return maakVoorstel([...uit.soort.data], telKleuren(los, masker));
+    const masker = uitgeknipt ? Float32Array.from({ length: n }, (_, p) => los[p * 4 + 3] / 255) : (await reken("masker", invoer)).masker.data;
+    return { los, masker, invoer };
   }
 
-  return { SOORTEN, telKleuren, kiesKleuren, maakVoorstel, kijk };
+  return { SOORTNAMEN: Object.keys(SOORTEN), telKleuren, kiesKleuren, kleurPerDeel, maakVoorstel, kijk };
 })();
 </script>
   <script>
@@ -1253,6 +1331,7 @@ const VORMEN = {
     + '<g class="k"><circle cx="100" cy="30" r="18"/></g><circle cx="100" cy="30" r="18" fill="url(#licht)"/>' + naad("M88 20L94 28M104 14L102 24M114 26L106 30M92 40L98 34M110 42L104 36"),
   pet: () => vlak("M30 124C26 76 56 50 92 50C128 50 148 78 148 122C110 112 66 114 30 124Z") + naad("M92 50C76 70 70 96 72 116M92 50C112 66 122 92 122 115") + vouw("M50 80C44 96 42 108 42 120")
     + vlak("M72 116C110 108 160 112 186 136C190 144 184 148 176 146C146 134 106 130 74 132C70 126 70 120 72 116Z") + naad("M80 122C116 116 156 122 180 140", 'stroke-dasharray="2 2"') + '<g class="k"><ellipse cx="92" cy="50" rx="6" ry="3"/></g>',
+  hoed: () => vlak("M58 116C58 74 66 52 84 52C92 52 95 58 100 58C105 58 108 52 116 52C134 52 142 74 142 116Z") + `<path d="M58 100C82 110 118 110 142 100V118H58Z" fill="#000" fill-opacity=".4"/>` + vlak("M14 124C40 108 70 118 100 118C130 118 160 108 186 124C170 146 136 152 100 152C64 152 30 146 14 124Z") + vouw("M100 60V96", 5),
   sjaal: () => vlak("M92 84C84 118 80 150 82 184H116C120 150 122 116 122 88Z") + vlak("M118 84C128 112 138 136 142 168L112 176C108 146 104 116 98 90Z") + vlak("M46 62C44 34 72 20 100 20C128 20 156 34 154 62C152 92 126 104 100 104C74 104 48 92 46 62ZM74 56C80 68 90 72 100 72C110 72 120 68 126 56C122 44 112 40 100 40C88 40 78 44 74 56Z").replaceAll("<path ", '<path fill-rule="evenodd" ')
     + vouw("M52 66C66 92 134 92 148 66", 5) + naad("M50 56C62 90 138 90 150 56M58 40C66 78 134 80 142 40") + ribbels(85, 114, 176, 188) + naad("M84 160H118M83 166H118M114 156L140 150M115 162L141 156"),
   ketting: () => ["#000", "#fff"].map((kleur, i) => `<path d="M44 30C48 96 74 138 100 150C126 138 152 96 156 30" fill="none" stroke="${kleur}" stroke-opacity="${i ? 0.45 : 0.75}" stroke-width="${i ? 3 : 7}" stroke-dasharray="7 4"/>`).join("") + vlak("M100 148C114 158 116 174 100 184C84 174 86 158 100 148Z"),
@@ -1267,7 +1346,7 @@ const WOORDEN = {
   broek: { jeans: "jeans", spijker: "jeans", kort: "short", short: "short", sport: "jogger", jogging: "jogger", rok: "rok" },
   jas: { regen: "regenjas", blazer: "blazer", colbert: "blazer", winter: "winterjas" },
   schoenen: { sport: "sportschoen", hardloop: "sportschoen", sneaker: "sneaker", laars: "laars", laarzen: "laars", boot: "laars", leren: "netteschoen", nette: "netteschoen" },
-  accessoire: { muts: "muts", pet: "pet", sjaal: "sjaal", tas: "rugtas", ketting: "ketting" },
+  accessoire: { muts: "muts", pet: "pet", hoed: "hoed", sjaal: "sjaal", tas: "rugtas", ketting: "ketting" },
 };
 const STANDAARD = {
   top: ["tshirt", "longsleeve", "trui"],
@@ -1290,7 +1369,8 @@ function tekening(stuk) {
     <linearGradient id="licht"><stop stop-color="#000" stop-opacity=".2"/><stop offset=".22" stop-color="#fff" stop-opacity=".14"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>
     <pattern id="brei" width="5" height="6" patternUnits="userSpaceOnUse"><path d="M0 1L2.5 4L5 1" fill="none" stroke="${donker ? "#fff" : "#000"}" stroke-opacity=".13"/></pattern>
     <filter id="zacht" filterUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><feGaussianBlur stdDeviation="3"/></filter></defs>
-    <style>.k{fill:${KLEUREN[stuk.kleur]}}.r{fill:none;stroke:#000;stroke-opacity:.28}.n{fill:none;stroke:${donker ? "#fff" : "#000"};stroke-opacity:.3;stroke-linecap:round}</style>
+    ${stuk.vlakken ? `<linearGradient id="vlakken" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="38" y2="172">${vlakkenVan(stuk).map((kleur, i) => [i, i + 1].map((rand) => `<stop offset="${rand / 3}" stop-color="${KLEUREN[kleur]}"/>`).join("")).join("")}</linearGradient>` : ""}
+    <style>.k{fill:${stuk.vlakken ? "url(#vlakken)" : KLEUREN[stuk.kleur]}}.r{fill:none;stroke:#000;stroke-opacity:.28}.n{fill:none;stroke:${donker ? "#fff" : "#000"};stroke-opacity:.3;stroke-linecap:round}</style>
     ${VORMEN[vormVoor(stuk)]()}</svg>`;
   return "data:image/svg+xml," + encodeURIComponent(svg);
 }
@@ -1433,6 +1513,8 @@ const Regels = (() => {
   // Felle kleuren die elkaar versterken.
   const GOEDE_PAREN = ["blauw-oranje", "blauw-geel", "blauw-roze", "blauw-groen", "blauw-paars", "rood-roze", "rood-oranje",
     "geel-oranje", "geel-groen", "geel-paars", "paars-roze"];
+  const NET_NIET = [["navy", "zwart"], ["bruin", "zwart"]]; // zo donker dat het bijna gelijk lijkt
+  const LAARS = /laars|laarzen|\bboots\b/i;
   const VERPLICHT = ["top", "broek", "schoenen"];
 
   // Verdeelt een outfit: { onderlaag, top, trui, broek, jas, schoenen, accessoire }. Wat er niet is, ontbreekt.
@@ -1594,10 +1676,29 @@ const Regels = (() => {
     else if (vormBoven === "baggy" && vormBroek === "strak") min(10, `${boven.naam} is baggy en ${per.broek.naam} strak. Andersom staat beter: baggy onder en strak boven.`);
     else if (vormBoven === "strak" && vormBroek === "baggy") plus(`Strak boven en baggy onder: ${boven.naam} en ${per.broek.naam} zijn mooi in balans.`, 4);
 
+    // Van boven naar beneden: past elk deel bij wat er direct onder zit? Bij een trui met vlakken telt dan het onderste deel.
+    const { broek } = per, onderkant = boven && vlakkenVan(boven)[2];
+    if (boven && broek) {
+      const bijna = [onderkant, jas?.kleur].find((kleur) => kleur !== broek.kleur && NET_NIET.some((paar) => paar.includes(kleur) && paar.includes(broek.kleur)));
+      if (bijna) min(3, `${hoofdletter(bijna)} net boven ${broek.kleur} lijkt een vergissing. Kies dezelfde kleur, of juist meer verschil.`);
+      else if (onderkant !== boven.kleur && isFel(broek) && !kleurenPassen(onderkant, broek.kleur)) min(8, `De ${onderkant} onderkant van ${boven.naam} past niet zo goed op ${broek.naam}.`);
+      else if (boven.vlakken && onderkant === broek.kleur) plus(`De onderkant van ${boven.naam} loopt mooi over in ${broek.naam}.`, 3);
+    }
+    // De kleur bovenaan die in je schoenen terugkomt, maakt de outfit af. Zijn boven, broek en schoenen gelijk, dan is het gewoon één kleur.
+    const hoofd = ["pet", "muts", "hoed", "sjaal"].includes(accessoire && soortVan(accessoire)) ? accessoire : undefined;
+    const rijm = schoenen && broek && broek.kleur !== schoenen.kleur && [hoofd, boven].find((stuk) => stuk && [stuk.kleur, vlakkenVan(stuk)[0]].includes(schoenen.kleur));
+    if (rijm) plus(`Het ${schoenen.kleur} van ${rijm.naam} komt onderaan terug in ${schoenen.naam}.`, 3);
+    // Dik ingepakt boven en blote benen onder klopt niet, ook als elk stuk apart mag. Bij een hoodie met korte broek is het minder erg.
+    const dik = broek?.warmte === "dun" && [jas, hoofd, boven].find((stuk) => stuk?.warmte === "warm");
+    if (dik) min(dik === boven ? 4 : 10, `Boven draag je ${dik.naam} en onder ${broek.naam}. Dat is boven warm en onder dun.`);
+
+    if (broek?.warmte === "dun" && schoenen && (schoenen.warmte === "warm" || LAARS.test(schoenen.naam))) min(12, `${schoenen.naam} staat niet onder ${broek.naam}. Bij een korte of dunne broek passen lage schoenen.`);
+    else if (schoenen && /regenlaar/i.test(schoenen.naam) && weer && !isNat(weer)) min(10, `Het blijft droog, dus ${schoenen.naam} is niet nodig.`);
+
     // Een accentkleur is klein en telt daarom licht mee: terugkomen is een klein plus, vloeken een klein min.
     const accenten = zichtbaar.filter((stuk) => stuk.accent && !NEUTRAAL.includes(stuk.accent)).map((stuk) => {
       const rest = zichtbaar.filter((ander) => ander !== stuk);
-      return { stuk, maat: rest.find((ander) => ander.kleur === stuk.accent || ander.accent === stuk.accent), botst: rest.find((ander) => isFel(ander) && !kleurenPassen(stuk.accent, ander.kleur)) };
+      return { stuk, maat: rest.find((ander) => kleurenVan(ander).includes(stuk.accent)), botst: rest.find((ander) => isFel(ander) && !kleurenPassen(stuk.accent, ander.kleur)) };
     });
     const maat = accenten.find((accent) => accent.maat), botst = accenten.find((accent) => !accent.maat && accent.botst);
     if (maat) plus(`Het ${maat.stuk.accent} in ${maat.stuk.naam} komt terug in ${maat.maat.naam}.`, 2);
@@ -1627,7 +1728,7 @@ const Regels = (() => {
       const { boven, zichtbaar } = lagen(delen(stukken)), broek = zichtbaar.find((stuk) => stuk.categorie === "broek");
       const uit = zichtbaar.map((stuk) => [stuk.id, 0.5]);
       zichtbaar.forEach((a, i) => zichtbaar.slice(i + 1).forEach((b) => uit.push([a.id < b.id ? `${a.id}-${b.id}` : `${b.id}-${a.id}`, 2])));
-      if (boven && broek) uit.push([`${boven.kleur}+${broek.kleur}`, 1]);
+      if (boven && broek) uit.push([`${vlakkenVan(boven)[2]}+${broek.kleur}`, 1]); // de kleuren die elkaar raken
       return uit;
     };
     for (const { stukken, leuk } of smaak) for (const [kenmerk] of kenmerken(stukken.map((id) => perId.get(id)).filter(Boolean))) saldo.set(kenmerk, (saldo.get(kenmerk) ?? 0) + (leuk ? 1 : -1));
@@ -1647,7 +1748,7 @@ const Regels = (() => {
   // Past deze pet echt bij de outfit? Dan komt de kleur terug in iets anders dat je ziet, en wordt de score niet lager.
   function petPast(pet, stukken, weer, gelegenheid) {
     const { zichtbaar } = lagen(delen(stukken));
-    return zichtbaar.some((stuk) => [stuk.kleur, stuk.accent].includes(pet.kleur))
+    return zichtbaar.some((stuk) => kleurenVan(stuk).includes(pet.kleur))
       && beoordeel([...stukken, pet], weer, gelegenheid).punten >= beoordeel(stukken, weer, gelegenheid).punten;
   }
   const PETKANS = 0.1;
@@ -1991,7 +2092,7 @@ const Schermen = {
     const zichtbaar = app.kleding.filter((stuk) =>
       stuk.naam.toLowerCase().includes(f.zoek.trim().toLowerCase())
       && (!f.categorie || stuk.categorie === f.categorie)
-      && (!f.kleur || [stuk.kleur, stuk.accent].includes(f.kleur))
+      && (!f.kleur || kleurenVan(stuk).includes(f.kleur))
       && (!f.warmte || stuk.warmte === f.warmte)
       && (!f.gelegenheid || stuk.gelegenheden.includes(f.gelegenheid))
       && (!f.waterdicht || stuk.waterdicht === (f.waterdicht === "ja"))
@@ -2234,11 +2335,20 @@ const Formulier = (() => {
   // De modellen rekenen één voor één, ook als de volgende foto alvast bekeken wordt.
   let beurt = Promise.resolve();
   const opBeurt = (werk) => (beurt = beurt.then(werk, werk));
+  const heleFoto = new WeakMap(); // uitgeknipte foto -> dezelfde foto met achtergrond
   const gezienOp = new WeakMap(); // foto -> wat het model erop ziet
   function kijkNaar(beeld) {
-    if (!gezienOp.has(beeld)) gezienOp.set(beeld, opBeurt(() => Kijker.kijk(beeld)).catch((fout) => { console.error(fout); gezienOp.delete(beeld); }));
+    if (!gezienOp.has(beeld)) gezienOp.set(beeld, opBeurt(() => Kijker.kijk(beeld, heleFoto.get(beeld))).catch((fout) => { console.error(fout); gezienOp.delete(beeld); }));
     return gezienOp.get(beeld);
   }
+
+  // Onthoudt of de app de achtergrond voortaan vanzelf weghaalt.
+  function zetKnip(aan) {
+    Instellingen.bewaar("knip", aan);
+    vind("knip-vanzelf").checked = aan;
+  }
+  vind("knip-vanzelf").checked = Instellingen.lees("knip") === true;
+  vind("knip-vanzelf").addEventListener("change", ({ target }) => zetKnip(target.checked));
 
   // Verkleint een foto en zoekt uit of hij gedraaid ligt. Lukt dat niet of duurt het te lang, dan blijft hij zoals hij is.
   const klaargezet = new WeakMap(); // bestand -> werk dat al begonnen is
@@ -2248,7 +2358,11 @@ const Formulier = (() => {
     const recht = klein.then(async (foto) => {
       const teLang = new Promise((verder) => setTimeout(verder, 20000, 0));
       const slagen = draaien ? await Promise.race([opBeurt(() => Rechtzetter.kwartslagen(foto)).catch(() => 0), teLang]) : 0;
-      return { slagen, foto: slagen ? await draaiFoto(foto, slagen) : foto };
+      const recht = slagen ? await draaiFoto(foto, slagen) : foto;
+      // Haalde je eerder een achtergrond weg, dan doet de app dat voortaan zelf. Lukt het niet, dan blijft de foto heel.
+      const los = Instellingen.lees("knip") ? await opBeurt(() => Knipper.knip(recht, undefined, () => {})).catch((fout) => { console.error(fout); }) : null;
+      if (los) heleFoto.set(los, recht);
+      return { slagen, recht, foto: los ?? recht };
     });
     recht.catch(() => {}); // de fout zie je bij "klein"
     const werk = { klein, recht };
@@ -2277,6 +2391,7 @@ const Formulier = (() => {
       gelegenheden: velden.getAll("gelegenheid"),
       foto,
       ...(velden.get("accent") && velden.get("accent") !== velden.get("kleur") && { accent: velden.get("accent") }),
+      ...(velden.get("categorie") === "trui" && velden.getAll("deel").some((kleur) => kleur && kleur !== velden.get("kleur")) && { vlakken: velden.getAll("deel").map((kleur) => kleur || velden.get("kleur")) }),
       ...(wens && { wens: true }),
       ...(velden.get("categorie") === "accessoire" && velden.get("soort") && { soort: velden.get("soort") }),
       ...(velden.get("categorie") === "accessoire" && velden.has("altijd") && { altijd: true }),
@@ -2298,28 +2413,26 @@ const Formulier = (() => {
     vind("vak-print").hidden = !heeftPrint({ categorie });
     vind("vak-kraag").hidden = categorie !== "top";
     vind("vak-hals").hidden = categorie !== "trui";
+    vind("vak-deel").hidden = categorie !== "trui";
     if (categorie === "top" && !vast("kraag")) formulier.elements.kraag.checked = kraagVan({ naam, categorie });
     if (categorie === "trui" && !vast("hals")) formulier.elements.hals.forEach((vakje) => { vakje.checked = vakje.value === halsVan({ naam, categorie }); });
+    const stuk = lees(); // zo zie je zonder openklappen wat er bij de details staat
+    vind("details-kort").textContent = hoofdletter([!vind("vak-warmte").hidden && stuk.warmte, stuk.hals && HALZEN[stuk.hals].toLowerCase(), stuk.kraag && "kraag", stuk.accent && `accent ${stuk.accent}`, stuk.pasvorm, stuk.print && `${stuk.print} print`,
+      stuk.waterdicht && "waterdicht", stuk.gelegenheden.length ? `voor ${opsomming(stuk.gelegenheden)}` : "nog geen gelegenheid"].filter(Boolean).join(", "));
   }
 
   function toonGokken() {
     formulier.querySelectorAll("[data-veld]").forEach((vak) => { vak.querySelector(".gok").hidden = !gokken.has(vak.dataset.veld); });
   }
 
-  // Vult in wat de app op de foto denkt te zien. Wat jij al invulde blijft staan.
-  // Bij kleding die al in je kast zit, vult hij alleen aan wat nieuw is.
-  async function vulIn(alleen = huidig ? ["kraag", "hals", "accent"] : null) {
-    const { signal } = bezig;
-    const teLang = new Promise((verder) => setTimeout(verder, 30000));
-    const gezien = await Promise.race([kijkNaar(foto), teLang]);
-    if (signal.aborted) return "";
-    const velden = Object.entries(gezien?.velden ?? {}).filter(([veld]) => !aangeraakt.has(veld) && (!alleen || alleen.includes(veld)));
-    const klopt = ([veld]) => (veld !== "kraag" || lees().categorie === "top") && (veld !== "hals" || lees().categorie === "trui");
-    const { elements } = formulier;
+  // Zet waarden in het formulier als gok. Geeft terug welke velden er zijn ingevuld.
+  function zetGokken(velden) {
+    const { elements } = formulier, hoort = { kraag: "top", hals: "trui", deel: "trui", soort: "accessoire" };
     const ingevuld = [];
-    for (const [veld, waarde] of velden) {
-      if (!klopt([veld])) continue;
+    for (const [veld, waarde] of Object.entries(velden)) {
+      if (aangeraakt.has(veld) || (hoort[veld] && hoort[veld] !== lees().categorie)) continue; // categorie staat vooraan in de velden
       if (veld === "kraag") elements.kraag.checked = waarde;
+      else if (veld === "deel") elements.deel.forEach((keuze, i) => { keuze.value = waarde[i]; });
       else if (veld === "gelegenheid") elements.gelegenheid.forEach((vakje) => { vakje.checked = waarde.includes(vakje.value); });
       else elements[veld].value = waarde;
       gokken.add(veld);
@@ -2327,8 +2440,40 @@ const Formulier = (() => {
     }
     toonKraagEnHals();
     toonGokken();
-    return !gezien ? "Je foto bekijken is niet gelukt. Vul de velden zelf in." : !alleen ? gezien.uitleg
-      : ingevuld.length ? `Ik heb een gok gedaan voor ${opsomming(ingevuld)}. Kijk die na voordat je opslaat.` : "Ik zie niets om aan te vullen.";
+    return ingevuld;
+  }
+
+  // De soorten die de app op de foto denkt te zien. Zit de eerste ernaast, dan is het met één tik goed.
+  let opties = [];
+  function toonOpties(nieuw, gekozen) {
+    opties = nieuw;
+    vind("foto-opties").hidden = !opties.length;
+    vind("foto-opties").innerHTML = opties.map(({ soort }, i) => `<button type="button" data-optie="${i}" aria-pressed="${i === gekozen}">${hoofdletter(soort)}</button>`).join("");
+  }
+  vind("foto-opties").addEventListener("click", ({ target }) => {
+    const i = target.closest("[data-optie]")?.dataset.optie;
+    if (i === undefined) return;
+    for (const veld of ["kraag", "hals", "soort", "deel"]) gokken.delete(veld); // die hoorden bij de vorige soort
+    aangeraakt.delete("categorie");
+    zetGokken(opties[i].velden);
+    toonOpties(opties, Number(i));
+  });
+
+  // Vult in wat de app op de foto denkt te zien. Wat jij al invulde blijft staan.
+  // Bij kleding die al in je kast zit, vult hij alleen aan wat nieuw is.
+  async function vulIn(alleen = huidig ? ["kraag", "hals", "accent", "deel", "print"] : null) {
+    const { signal } = bezig;
+    const teLang = new Promise((verder) => setTimeout(verder, 60000));
+    const gezien = await Promise.race([kijkNaar(foto), teLang]);
+    if (signal.aborted) return "";
+    if (!gezien) return "Je foto bekijken is niet gelukt. Vul de velden zelf in.";
+    const ingevuld = zetGokken(Object.fromEntries(Object.entries(gezien.velden).filter(([veld]) => !alleen || alleen.includes(veld))));
+    if (!alleen) {
+      toonOpties(gezien.opties, gezien.velden.categorie ? 0 : -1);
+      return gezien.uitleg;
+    }
+    const namen = { deel: "kleur per deel" };
+    return ingevuld.length ? `Ik heb een gok gedaan voor ${opsomming(ingevuld.map((veld) => namen[veld] ?? veld))}. Kijk die na voordat je opslaat.` : "Ik zie niets om aan te vullen.";
   }
 
   function toonFoto(bericht = "") {
@@ -2362,7 +2507,11 @@ const Formulier = (() => {
     if (stuk && pasvormVan(stuk)) formulier.elements.pasvorm.value = pasvormVan(stuk);
     if (stuk?.print) formulier.elements.print.value = stuk.print;
     if (stuk?.hals) formulier.elements.hals.value = stuk.hals;
-    aangeraakt = new Set(["kraag", "hals", "accent", "soort"].filter((veld) => stuk?.[veld] !== undefined));
+    formulier.elements.deel.forEach((keuze, i) => { keuze.value = stuk?.vlakken && stuk.vlakken[i] !== stuk.kleur ? stuk.vlakken[i] : ""; });
+    vind("meer-details").open = Boolean(stuk);
+    toonOpties([], -1);
+    aangeraakt = new Set(["kraag", "hals", "accent", "soort", "print"].filter((veld) => stuk?.[veld] !== undefined));
+    if (stuk?.vlakken) aangeraakt.add("deel");
     toonKraagEnHals();
     toonGokken();
     vind("venster-titel").textContent = opties.titel ?? (stuk ? "Kledingstuk bewerken" : wens ? "Op je verlanglijst zetten" : "Kledingstuk toevoegen");
@@ -2433,12 +2582,13 @@ const Formulier = (() => {
       if (signal.aborted) return;
       foto = klein;
       vorige = [];
-      toonFoto("Even kijken of je foto recht ligt…");
-      const { slagen, foto: recht } = await werk.recht;
+      toonFoto(Instellingen.lees("knip") ? "Foto rechtzetten en achtergrond weghalen…" : "Even kijken of je foto recht ligt…");
+      const { slagen, recht, foto: af } = await werk.recht;
       if (signal.aborted) return;
       if (slagen) vorige.push(klein);
-      foto = recht;
-      const gedraaid = slagen ? "Je foto lag gedraaid en is rechtgezet. Klopt het niet? Kies Draaien of Ongedaan maken." : "";
+      if (af !== recht) vorige.push(recht);
+      foto = af;
+      const gedraaid = slagen ? "Je foto lag gedraaid en is rechtgezet. Klopt het niet? Kies bij Foto aanpassen voor Draaien of Ongedaan maken." : "";
       toonFoto(huidig ? gedraaid : "Even kijken wat er op je foto staat…");
       if (huidig) return;
       const uitleg = await vulIn();
@@ -2490,7 +2640,14 @@ const Formulier = (() => {
   bewerkFoto("knop-draaien", "Draaien…", (oud) => draaiFoto(oud), "Draaien is niet gelukt.");
   bewerkFoto("knop-snijden", "Bijsnijden…", async (oud) => (await Snijder.kies(oud)) ?? oud, "Bijsnijden is niet gelukt.");
   bewerkFoto("knop-achtergrond", "Even wachten…",
-    (oud, signal, toonTekst) => Knipper.knip(oud, signal, (procent) => toonTekst(procent < 100 ? `Eenmalig downloaden: ${procent}%` : "Achtergrond weghalen…")),
+    async (oud, signal, toonTekst) => {
+      const los = await Knipper.knip(oud, signal, (procent) => toonTekst(procent < 100 ? `Eenmalig downloaden: ${procent}%` : "Achtergrond weghalen…"));
+      if (los) {
+        heleFoto.set(los, oud);
+        zetKnip(true);
+      }
+      return los;
+    },
     "De achtergrond weghalen is niet gelukt. De eerste keer heb je internet nodig.");
   bewerkFoto("knop-strijken", "Gladstrijken…", strijkGlad, "Gladstrijken is niet gelukt.");
 
@@ -2526,7 +2683,10 @@ const Formulier = (() => {
     gebeurtenis.preventDefault();
     const stuk = lees();
     if (!stuk.naam) return toonFout("Vul een naam in.");
-    if (!stuk.gelegenheden.length) return toonFout("Kies minstens één gelegenheid.");
+    if (!stuk.gelegenheden.length) {
+      vind("meer-details").open = true;
+      return toonFout("Kies minstens één gelegenheid.");
+    }
     if (huidig) Object.assign(stuk, { id: huidig.id, inWas: huidig.inWas, ...(huidig.leuk && { leuk: true }), ...(huidig.nietLeuk && { nietLeuk: true }) });
     metKnoppenUit(async () => {
       if (await probeer(() => Opslag.bewaar("kleding", stuk), "Opslaan is niet gelukt. Misschien is de opslag van je browser vol.", toonFout)) await klaar("Opgeslagen");
@@ -2548,6 +2708,7 @@ const Formulier = (() => {
   maakKeuzes("pasvorm", "radio", PASVORMEN);
   maakKeuzes("print", "radio", PRINTS);
   maakKeuzes("gelegenheid", "checkbox", GELEGENHEDEN);
+  vind("keuze-deel").innerHTML = DELEN.map((deel) => `<label class="veld">${hoofdletter(deel)} <select name="deel">${["", ...Object.keys(KLEUREN)].map((kleur) => `<option value="${kleur}">${kleur ? hoofdletter(kleur) : "Zelfde"}</option>`).join("")}</select></label>`).join("");
 
   formulier.elements.accent.innerHTML = ["", ...Object.keys(KLEUREN)].map((kleur) => `<option value="${kleur}">${kleur ? hoofdletter(kleur) : "Geen accent"}</option>`).join("");
   formulier.querySelectorAll("[data-veld]").forEach((vak) => vak.firstElementChild.insertAdjacentHTML("beforeend", ' <b class="gok" hidden>Gok, kijk na</b>'));
@@ -2860,10 +3021,11 @@ async function leesKopie(bestand) {
       && WARMTES.includes(stuk.warmte) && Array.isArray(stuk.gelegenheden) && stuk.gelegenheden.length && stuk.gelegenheden.every((g) => GELEGENHEDEN.includes(g)));
     eis((stuk.accent === undefined || Object.hasOwn(KLEUREN, stuk.accent)) && (stuk.hals === undefined || Object.hasOwn(HALZEN, stuk.hals)) && [undefined, true, false].includes(stuk.kraag));
     eis([undefined, true, false].includes(stuk.baggy) && (stuk.soort === undefined || Object.hasOwn(ACCESSOIRES, stuk.soort)) && (stuk.pasvorm === undefined || PASVORMEN.includes(stuk.pasvorm)) && (stuk.print === undefined || PRINTS.includes(stuk.print)));
+    eis(stuk.vlakken === undefined || (Array.isArray(stuk.vlakken) && stuk.vlakken.length === DELEN.length && stuk.vlakken.every((kleur) => Object.hasOwn(KLEUREN, kleur))));
     eis(isFoto(stuk.foto));
     return {
       id: stuk.id, naam: stuk.naam.slice(0, 60), categorie: inhoud.versie === 1 && isOudeTrui(stuk) ? "trui" : stuk.categorie, kleur: stuk.kleur, warmte: stuk.warmte, waterdicht: stuk.waterdicht === true,
-      gelegenheden: stuk.gelegenheden, foto: stuk.foto ? await leesFoto(stuk.foto) : null, inWas: isDatum(stuk.inWas ?? "") ? stuk.inWas : null, ...(stuk.altijd === true && { altijd: true }), ...(stuk.leuk === true && { leuk: true }), ...(stuk.nietLeuk === true && { nietLeuk: true }), ...(stuk.wens === true && { wens: true }), ...(stuk.soort && { soort: stuk.soort }), ...(stuk.baggy !== undefined && { baggy: stuk.baggy }), ...(stuk.pasvorm && { pasvorm: stuk.pasvorm }), ...(stuk.print && { print: stuk.print }), ...(stuk.accent && { accent: stuk.accent }), ...(stuk.hals && { hals: stuk.hals }), ...(stuk.kraag !== undefined && { kraag: stuk.kraag }), ...(stuk.voorbeeld === true && { voorbeeld: true }),
+      gelegenheden: stuk.gelegenheden, foto: stuk.foto ? await leesFoto(stuk.foto) : null, inWas: isDatum(stuk.inWas ?? "") ? stuk.inWas : null, ...(stuk.altijd === true && { altijd: true }), ...(stuk.leuk === true && { leuk: true }), ...(stuk.nietLeuk === true && { nietLeuk: true }), ...(stuk.wens === true && { wens: true }), ...(stuk.soort && { soort: stuk.soort }), ...(stuk.baggy !== undefined && { baggy: stuk.baggy }), ...(stuk.pasvorm && { pasvorm: stuk.pasvorm }), ...(stuk.print && { print: stuk.print }), ...(stuk.accent && { accent: stuk.accent }), ...(stuk.vlakken && { vlakken: stuk.vlakken }), ...(stuk.hals && { hals: stuk.hals }), ...(stuk.kraag !== undefined && { kraag: stuk.kraag }), ...(stuk.voorbeeld === true && { voorbeeld: true }),
     };
   }));
   const favorieten = inhoud.favorieten.map((f) => { eis(isId(f.id) && GELEGENHEDEN.includes(f.gelegenheid) && isDatum(f.datum)); return { id: f.id, stukken: ids(f.stukken), gelegenheid: f.gelegenheid, datum: f.datum }; });
