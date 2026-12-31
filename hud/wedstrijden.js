@@ -5,16 +5,16 @@ const gekozen = { club: "Alles", tour: "ATP" };
 let wedstrijden = null, wedstrijdFout = false;
 
 async function laadWedstrijden() {
+  if (!wedstrijden && (wedstrijden = await bewaarde(WEDSTRIJDEN))) toonWedstrijden();
   try {
-    const antwoord = await fetch(WEDSTRIJDEN, { signal: AbortSignal.timeout(12000) });
-    if (!antwoord.ok) throw new Error("status " + antwoord.status);
-    wedstrijden = await antwoord.json();
+    wedstrijden = await haalOpenbaar(WEDSTRIJDEN);
     wedstrijdFout = false;
   } catch (fout) {
     console.error(fout);
     wedstrijdFout = true;
   }
   toonWedstrijden();
+  toonVandaag();
 }
 
 const wanneerDuel = ({ start, tijdVast }) => `${dagNaam(start)} ${tijdVast ? klokTijd(start) : "tijd volgt"}`;
