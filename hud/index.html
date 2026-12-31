@@ -181,7 +181,8 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #health > *, #vrijetijd > * { grid-column: span 4; }
 #health > .ruim, #vrijetijd > .ruim { grid-column: span 8; }
 #health > .breed, #vrijetijd > .breed { grid-column: 1 / -1; }
-#h-ververs:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+#h-ververs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+#m-ververs[hidden], #m-verversstand:empty { display: none; }
 #m-ververs:disabled { opacity: .5; cursor: progress; }
 #m-verversstand { flex: 1 1 300px; margin: 0; }
 #m-verversstand a { color: var(--a); text-decoration: underline; }
@@ -563,8 +564,8 @@ addEventListener("click", ({ target }) => {
         </div>
         <form id="koppel" hidden>
           <p>Maak een <a href="https://github.com/settings/personal-access-tokens/new?name=HUD+slaap&target_name=stefanbru9&expires_in=365&contents=read&actions=write" target="_blank" rel="noopener">leessleutel bij GitHub</a>. Kies bij Repository access alleen hud-prive, en controleer dat bij Permissions “Contents: Read-only” en “Actions: Read and write” staan. Dat laatste is voor de knop Ververs in Health. De sleutel blijft in deze browser.</p>
-          <label for="sleutel">Leessleutel</label>
-          <input id="sleutel" type="password" autocomplete="off" required>
+          <label for="sleutel">Leessleutel van GitHub</label>
+          <input id="sleutel" type="password" autocomplete="off" pattern="\s*(github_pat_|ghp_)\S+\s*" title="Een sleutel van GitHub begint met github_pat_. Een sleutel van Garmin werkt hier niet." required>
           <button class="knop">Koppel</button>
         </form>
       </section>
@@ -647,10 +648,10 @@ addEventListener("click", ({ target }) => {
     <div id="rubrieken"></div>
   </main>
   <main id="health" hidden>
-    <div class="breed" id="h-ververs" data-cijfers hidden>
-      <button class="knop" id="m-ververs" type="button">Ververs alles</button>
-      <p id="m-verversstand" role="status">Haalt alle cijfers op deze pagina opnieuw op bij Garmin.</p>
-      <form id="m-sleutel" hidden><label for="m-nieuw">Nieuwe sleutel</label><input id="m-nieuw" type="password" autocomplete="off" required><button class="knop">Bewaar en ververs</button></form>
+    <div class="breed" id="h-ververs">
+      <button class="knop" id="m-ververs" type="button" hidden>Ververs alles</button>
+      <p id="m-verversstand" role="status"></p>
+      <form id="m-sleutel" hidden><label for="m-nieuw">Sleutel van GitHub</label><input id="m-nieuw" type="password" autocomplete="off" pattern="\s*(github_pat_|ghp_)\S+\s*" title="Een sleutel van GitHub begint met github_pat_. Een sleutel van Garmin werkt hier niet." required><button class="knop">Bewaar en ververs</button></form>
     </div>
     <section class="paneel" id="h-advies" aria-labelledby="t-advies"><div class="titel"><h2 id="t-advies">MIMIR, advies voor vandaag</h2></div><p id="m-oordeel"></p><div class="briefing" id="m-briefing">Cijfers laden…</div><p class="mono">Vaste regels op je Garmin-cijfers, geen medisch advies. Bij pijn, een blessure of klachten: ga naar je huisarts of fysio.</p></section>
     <section class="paneel" id="h-energie" aria-labelledby="t-energie" data-cijfers hidden><div class="titel"><h2 id="t-energie">Energie en herstel</h2><span class="stand" id="m-wanneer"></span></div>
@@ -1001,9 +1002,16 @@ vind("oefening").onsubmit = (gebeurtenis) => {
   vind("oefening").reset();
   vind("o-naam").focus();
 };
-vind("koppel").onsubmit = (gebeurtenis) => { gebeurtenis.preventDefault(); localStorage.setItem(SLEUTEL, vind("sleutel").value.trim()); vind("sleutel").value = ""; laadAanbevolen(); laadSlaap(); laadAgenda(); laadLog(); laadSchema(); };
+function bewaarSleutel(gebeurtenis, veld) {
+  gebeurtenis.preventDefault();
+  localStorage.setItem(SLEUTEL, vind(veld).value.trim());
+  vind(veld).value = "";
+  laadAanbevolen(); laadAgenda(); laadLog(); laadSchema();
+  return laadSlaap();
+}
+vind("koppel").onsubmit = (gebeurtenis) => bewaarSleutel(gebeurtenis, "sleutel");
 vind("m-ververs").onclick = () => ververs();
-vind("m-sleutel").onsubmit = (gebeurtenis) => { gebeurtenis.preventDefault(); vind("sleutel").value = vind("m-nieuw").value; vind("m-nieuw").value = ""; vind("koppel").requestSubmit(); ververs(); };
+vind("m-sleutel").onsubmit = async (gebeurtenis) => { await bewaarSleutel(gebeurtenis, "m-nieuw"); if (!vind("m-ververs").hidden) ververs(); };
 vind("ontkoppel").onclick = () => { localStorage.removeItem(SLEUTEL); laadAanbevolen(); laadSlaap(); laadAgenda(); laadLog(); laadSchema(); };
 
 const dagNaam = (dag, nu = new Date()) => {
