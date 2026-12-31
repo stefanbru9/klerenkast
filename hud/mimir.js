@@ -510,18 +510,17 @@ function doelVan({ garmin, doel }) {
   // Testte je je maximum (1 tot 4 herhalingen op het zwaarste gewicht)? Dan zegt die dag weinig over je gewone sets en telt je beste van de laatste 3 keer.
   const getest = keren[0].sets.some((set) => set.keer < 5 && set.kilo > keren[0].top.kilo);
   const basis = getest ? keren.reduce((beste, keer) => kracht(keer.top) > kracht(beste.top) ? keer : beste) : keren[0], { sets, top, datum } = basis;
-  const zwaar = (gewicht) => (set) => set.kilo >= gewicht * .95, opGewicht = (set, gewicht) => set.kilo === gewicht ? set.keer : Math.max(1, Math.floor(30 * (kracht(set) / gewicht - 1) + 1e-6));
-  const metGewicht = (gewicht, keer) => sets.map((set) => zwaar(Math.min(gewicht, top.kilo))(set) ? { keer: keer(set), kilo: gewicht } : set);
-  if (getest) {
-    // Volume in plaats van een piek: sets zwaarder dan je zwaarste set binnen het bereik gaan naar dat gewicht, met meer herhalingen.
-    const plafond = Math.max(...sets.filter((set) => set.keer >= van).map((set) => set.kilo ?? 0));
-    return { sets: sets.map((set) => plafond > 0 && set.kilo > plafond ? { keer: Math.min(tot, Math.max(van, opGewicht(set, plafond))), kilo: plafond } : set), uitleg: `volume in plaats van je maximum, op basis van ${kortDag(datum)}` };
-  }
-  const lichter = Math.floor(kracht(top) / (1 + van / 30) / stap) * stap;
-  if (top.keer < van - 1 && lichter > 0 && lichter < top.kilo) return { sets: metGewicht(lichter, () => van), uitleg: `lichter, maar wel ${van} goede herhalingen` };
-  const werk = sets.filter(zwaar(top.kilo)), geschat = basis.geschat ? ", geschat uit je totalen" : "";
-  if (werk.every((set) => opGewicht(set, top.kilo) >= tot)) return { sets: metGewicht(top.kilo + stap, () => van), uitleg: `${cijfer(stap)} kg zwaarder${geschat}` };
-  return { sets: metGewicht(top.kilo, (set) => Math.min(tot, opGewicht(set, top.kilo) + 1)), uitleg: `1 herhaling erbij per zware set${geschat}` };
+  // Werksets: vanaf 85% van je zwaarste set binnen het bereik. Lichtere sets zijn opwarmsets en blijven gelijk.
+  const ijk = Math.max(...sets.filter((set) => set.keer >= van && set.kilo).map((set) => set.kilo)), werk = sets.filter((set) => set.kilo >= (ijk >= top.kilo * .8 ? ijk : top.kilo) * .85);
+  const gedaan = new Set(), doen = (wat, keer, gewicht) => { gedaan.add(wat); return { keer, kilo: gewicht }; };
+  const nieuw = sets.map((set) => {
+    if (!werk.includes(set)) return set;
+    if (set.keer < van - 1) return doen(`sets onder de ${van - 1}: lichter, voor ${van} herhalingen`, van, Math.floor(kracht(set) / (1 + van / 30) / stap) * stap || set.kilo);
+    if (getest) return set;
+    if (werk.every((ander) => ander.kilo !== set.kilo || ander.keer >= tot)) return doen(`${tot} gehaald: ${cijfer(stap)} kg erbij`, van, set.kilo + stap);
+    return set.keer < tot ? doen("1 herhaling erbij", set.keer + 1, set.kilo) : { keer: tot, kilo: set.kilo };
+  });
+  return { sets: nieuw, uitleg: (getest ? `volume in plaats van je maximum, op basis van ${kortDag(datum)}` : [...gedaan].join("; ")) + (basis.geschat ? "; geschat uit je totalen" : "") };
 }
 function toonSchema() {
   if (!schema) return vind("s-oefeningen").replaceChildren(maak("li", { textContent: lees(SLEUTEL) ? "Je schema laden lukt niet." : "Koppel eerst je Garmin in het ochtendrapport." })), vind("s-dagen").replaceChildren();
