@@ -181,11 +181,12 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #health > *, #vrijetijd > * { grid-column: span 4; }
 #health > .ruim, #vrijetijd > .ruim { grid-column: span 8; }
 #health > .breed, #vrijetijd > .breed { grid-column: 1 / -1; }
-#m-ververs { flex: none; min-height: 28px; padding: 2px 10px; font-size: 13px; }
+#h-ververs:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 #m-ververs:disabled { opacity: .5; cursor: progress; }
-#m-verversstand { margin: 0 0 12px; }
+#m-verversstand { flex: 1 1 300px; margin: 0; }
 #m-verversstand a { color: var(--a); text-decoration: underline; }
-#m-verversstand:empty { display: none; }
+#m-sleutel:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; }
+#m-nieuw { flex: 0 1 320px; min-width: 0; min-height: 36px; padding: 0 10px; border: 1px solid var(--lijn); background: transparent; color: inherit; font: inherit; }
 #health h3 { margin: 0; font: 500 16px/1.25 var(--kop); }
 #health details { margin-top: 14px; }
 #health summary { min-height: 28px; cursor: pointer; color: var(--a); }
@@ -644,9 +645,13 @@ addEventListener("click", ({ target }) => {
     <div id="rubrieken"></div>
   </main>
   <main id="health" hidden>
+    <div class="breed" id="h-ververs" data-cijfers hidden>
+      <button class="knop" id="m-ververs" type="button">Ververs alles</button>
+      <p id="m-verversstand" role="status">Haalt alle cijfers op deze pagina opnieuw op bij Garmin.</p>
+      <form id="m-sleutel" hidden><label for="m-nieuw">Nieuwe sleutel</label><input id="m-nieuw" type="password" autocomplete="off" required><button class="knop">Bewaar en ververs</button></form>
+    </div>
     <section class="paneel" id="h-advies" aria-labelledby="t-advies"><div class="titel"><h2 id="t-advies">MIMIR, advies voor vandaag</h2></div><p id="m-oordeel"></p><div class="briefing" id="m-briefing">Cijfers laden…</div><p class="mono">Vaste regels op je Garmin-cijfers, geen medisch advies. Bij pijn, een blessure of klachten: ga naar je huisarts of fysio.</p></section>
-    <section class="paneel" id="h-energie" aria-labelledby="t-energie" data-cijfers hidden><div class="titel"><h2 id="t-energie">Energie en herstel</h2><span class="stand" id="m-wanneer"></span><button class="knop" id="m-ververs" type="button">Ververs</button></div>
-      <p id="m-verversstand" role="status"></p>
+    <section class="paneel" id="h-energie" aria-labelledby="t-energie" data-cijfers hidden><div class="titel"><h2 id="t-energie">Energie en herstel</h2><span class="stand" id="m-wanneer"></span></div>
       <div id="m-energie">
         <div class="reactor" id="m-accu"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="streep" cx="100" cy="100" r="95" stroke-width="7" stroke-dasharray="1.500 6"/><circle cx="100" cy="100" r="80" stroke-width="11"/><circle class="boog" cx="100" cy="100" r="80" stroke-width="11" pathLength="100"/><circle class="streep" cx="100" cy="100" r="66" stroke-dasharray="60 20"/></svg><b></b><span>Body Battery</span></div>
         <dl class="cijfers" id="m-nu"></dl>
@@ -996,6 +1001,7 @@ vind("oefening").onsubmit = (gebeurtenis) => {
 };
 vind("koppel").onsubmit = (gebeurtenis) => { gebeurtenis.preventDefault(); localStorage.setItem(SLEUTEL, vind("sleutel").value.trim()); vind("sleutel").value = ""; laadAanbevolen(); laadSlaap(); laadAgenda(); laadLog(); laadSchema(); };
 vind("m-ververs").onclick = () => ververs();
+vind("m-sleutel").onsubmit = (gebeurtenis) => { gebeurtenis.preventDefault(); vind("sleutel").value = vind("m-nieuw").value; vind("m-nieuw").value = ""; vind("koppel").requestSubmit(); ververs(); };
 vind("ontkoppel").onclick = () => { localStorage.removeItem(SLEUTEL); laadAanbevolen(); laadSlaap(); laadAgenda(); laadLog(); laadSchema(); };
 
 const dagNaam = (dag, nu = new Date()) => {
