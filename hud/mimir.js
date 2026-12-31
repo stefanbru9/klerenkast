@@ -184,15 +184,25 @@ const middelste = (lijst) => { const rij = [...lijst].sort((a, b) => a - b), hal
 const gemiddeld = (lijst) => lijst.reduce((som, waarde) => som + waarde, 0) / lijst.length;
 const oudEerst = () => (metingen?.kracht ?? []).filter(herkend).toReversed();
 
-// Per oefening het hoogste gewicht van elke training, en of dat een record was. De eerste twee keer telt niet: dan is er nog niets te verslaan.
+// Per oefening het hoogste gewicht van elke training, en of er een record bij zat: een zwaarder gewicht, of meer herhalingen dan ooit op een gewicht dat je al eens deed.
+// De eerste twee keer telt niet: dan is er nog niets te verslaan.
 function voortgang() {
-  const perNaam = {};
+  const perNaam = {}, gedaan = {};
   for (const training of oudEerst()) {
-    const top = {};
-    for (const { oefening, kilo: gewicht } of training.oefeningen) if (gewicht) top[naamVan(oefening)] = Math.max(top[naamVan(oefening)] ?? 0, gewicht);
-    for (const naam in top) {
-      const eerder = perNaam[naam] ??= [];
-      eerder.push({ datum: training.datum, waarde: top[naam], record: eerder.length >= 2 && eerder.every(({ waarde }) => waarde < top[naam]) });
+    const nu = {};
+    for (const een of training.oefeningen) if (een.kilo) {
+      const naam = naamVan(een.oefening), dag = nu[naam] ??= { waarde: 0, reeksen: [], sets: [] };
+      dag.waarde = Math.max(dag.waarde, een.kilo);
+      dag.reeksen.push(...een.reeksen ?? []);
+      // Zonder losse sets schat de HUD je herhalingen. Daarmee haal je zelf geen record, maar je moet ze wel verslaan.
+      dag.sets.push(...setsOfSchatting(een) ?? [{ keer: Math.ceil(een.herhalingen / een.sets) || 0, kilo: een.kilo }]);
+    }
+    for (const naam in nu) {
+      const { waarde, reeksen, sets } = nu[naam], eerder = perNaam[naam] ??= [], oud = gedaan[naam] ??= [];
+      const zwaarder = eerder.every((punt) => punt.waarde < waarde);
+      const meer = reeksen.filter((set) => set.kilo >= waarde * .8 && oud.some((ander) => ander.kilo === set.kilo) && oud.every((ander) => ander.kilo < set.kilo || ander.keer < set.keer)).sort((x, y) => y.kilo - x.kilo || y.keer - x.keer)[0]; // onder 80% is het een opwarmset
+      eerder.push({ datum: training.datum, waarde, record: eerder.length >= 2 && Boolean(zwaarder || meer), prestatie: zwaarder || !meer ? kilo(waarde) : `${meer.keer} ${meer.keer === 1 ? "herhaling" : "herhalingen"} op ${kilo(meer.kilo)}` });
+      oud.push(...sets);
     }
   }
   return perNaam;
@@ -228,7 +238,7 @@ function toonProgressie() {
     const punten = perNaam[naam], verschil = punten.at(-1).waarde - punten[0].waarde, beste = punten.findLast(({ record }) => record);
     return maak("li", {}, maak("h3", { textContent: naam }, maak("b", { textContent: kilo(punten.at(-1).waarde), title: kortDag(punten.at(-1).datum) })), grafiek(punten, kilo),
       maak("p", { className: "mono", textContent: `${verschil > 0 ? "+" : ""}${cijfer(verschil)} kg sinds ${kortDag(punten[0].datum)}, ${punten.length} trainingen` }),
-      ...beste ? [maak("p", { className: "mono" }, ...beste.datum >= terug(6) ? [maak("span", { className: "merkje", textContent: "Nieuw" }), " "] : [], `Record: ${kilo(beste.waarde)} op ${kortDag(beste.datum)}`)] : []);
+      ...beste ? [maak("p", { className: "mono" }, ...beste.datum >= terug(6) ? [maak("span", { className: "merkje", textContent: "Nieuw" }), " "] : [], `Laatste record: ${beste.prestatie}, ${kortDag(beste.datum)}`)] : []);
   }));
 }
 
@@ -264,7 +274,7 @@ function weekrapport(maandag, vandaag) {
   if (klaar && kracht.length >= 2) for (const [i, { naam }] of (schema?.dagen ?? []).entries()) if (!kracht.some((training) => schemaDag(training) === i)) beter.push(`Je sloeg ${naam.toLowerCase()} over. Train beide elke week.`);
   const reeks = datums.reduce((lopend, datum) => { lopend.nu = datums.includes(dagErbij(datum, -1)) ? lopend.nu + 1 : 1; lopend.meest = Math.max(lopend.meest, lopend.nu); return lopend; }, { nu: 0, meest: 0 }).meest;
   if (reeks >= 4) beter.push(`${reeks} dagen achter elkaar krachttraining. Plan een rustdag, dan word je sterker van wat je doet.`);
-  for (const { naam, waarde, datum } of recordsTussen(maandag, zondag).filter((een, i, alle) => alle[i + 1]?.naam !== een.naam)) goed.push(`Record op ${naam.toLowerCase()}: ${kilo(waarde)} (${kortDag(datum)}).`);
+  for (const { naam, prestatie, datum } of recordsTussen(maandag, zondag).filter((een, i, alle) => alle[i + 1]?.naam !== een.naam)) goed.push(`Record op ${naam.toLowerCase()}: ${prestatie} (${kortDag(datum)}).`);
   const scores = van(inWeek(sessies()), "score");
   if (scores.length) {
     const sessie = Math.round(gemiddeld(scores));
@@ -456,8 +466,8 @@ function toonKort() {
   const vandaag = terug(0);
   const uitkomst = oordeel(metingen, vandaag);
   Object.assign(vind("m-oordeel"), { className: ["", "let", "rust"][uitkomst.ernst], textContent: uitkomst.tekst });
-  const records = recordsTussen(terug(2), vandaag);
-  vind("m-kort").replaceChildren(adviesRegel(uitkomst), ...records.length ? [adviesRegel({ ernst: 0, tekst: `Nieuw record: ${records.map(({ naam, waarde }) => `${naam.toLowerCase()} ${kilo(waarde)}`).join(", ")}` })] : []);
+  const records = recordsTussen(terug(2), vandaag).filter((een, i, alle) => alle[i + 1]?.naam !== een.naam);
+  vind("m-kort").replaceChildren(adviesRegel(uitkomst), ...records.length ? [adviesRegel({ ernst: 0, tekst: `Nieuw record: ${records.map(({ naam, prestatie }) => `${naam.toLowerCase()} ${prestatie}`).join(", ")}` })] : []);
 }
 
 function toonNacht(nacht) {

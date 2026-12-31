@@ -61,6 +61,13 @@ test("record: pas vanaf de derde keer, en alleen zwaarder dan alles ervoor", () 
   proef(`schema = null; metingen = { kracht: [70, 60, 70, 65, 50].map((kilo, i) => ({ datum: "2026-12-0" + (9 - i), oefeningen: [{ oefening: "ROW", kilo, sets: 1, volume: kilo }] })) };`);
   assert.deepEqual(Array.from(proef(`voortgang().Row`), ({ waarde, record }) => [waarde, record]), [[50, false], [65, false], [70, true], [60, false], [70, false]]);
 });
+test("record: ook meer herhalingen op een gewicht dat je al deed", () => {
+  const dagen = [[[10, 40], [1, 100]], [[8, 80], [1, 100]], [[12, 40], [2, 100]], [[9, 80], [2, 100]], [[3, 90], [1, 100]], [[10, 80]]];
+  Object.assign(pagina, { dagen: dagen.map((sets, i) => ({ datum: "2026-12-0" + (i + 1), oefeningen: [{ oefening: "ROW", kilo: sets.at(-1)[1], sets: sets.length, herhalingen: 9, reeksen: sets.map(([keer, kilo]) => ({ keer, kilo })) }] })).reverse() });
+  proef("schema = null; metingen = { kracht: dagen };");
+  // 12×40 is een opwarmset en 3×90 een gewicht dat nog nooit gedaan is.
+  assert.deepEqual(Array.from(proef("voortgang().Row"), ({ record, prestatie }) => record && prestatie), [false, false, "2 herhalingen op 100 kg", "9 herhalingen op 80 kg", false, "10 herhalingen op 80 kg"]);
+});
 test("samenhang: volgorde telt, een uitschieter niet, en zonder verschil geen verband", () => {
   assert.equal(proef("samenhang([{ x: 1, y: 2 }, { x: 2, y: 3 }, { x: 3, y: 900 }])"), 1);
   assert.equal(proef("samenhang([{ x: 1, y: 9 }, { x: 2, y: 8 }, { x: 3, y: 1 }])"), -1);
