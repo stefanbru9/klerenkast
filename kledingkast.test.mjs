@@ -108,3 +108,15 @@ test("bij elke voorbeeldoutfit blijft elk deel tussen 0 en 25", () => {
     }
   }
 });
+
+test("koppeling: niets raakt kwijt als twee apparaten hun kleding samenvoegen", () => {
+  const { voegSamen } = vm.runInThisContext(`(() => {${deel("koppeling")} return Koppeling; })()`);
+  const a = { naam: "a" }, b = { naam: "b" }, c = { naam: "c" }, a2 = { naam: "a2" }, a3 = { naam: "a3" };
+  assert.deepEqual(voegSamen({}, { a }, { b }), { a, b }, "de eerste keer komt alles bij elkaar");
+  assert.deepEqual(voegSamen({ a, b }, { a, b }, { a }), { a }, "daar weggegooid");
+  assert.deepEqual(voegSamen({ a, b }, { b }, { a, b, c }), { b, c }, "hier weggegooid, daar iets nieuws");
+  assert.deepEqual(voegSamen({ a, b }, { b }, { a: a2, b }), { a: a2, b }, "een wijziging wint van weggooien");
+  assert.deepEqual(voegSamen({ a }, { a: a2 }, { a: a3 }), { a: a2 }, "op beide veranderd: dit apparaat wint");
+  assert.deepEqual(voegSamen({ a, b }, {}, { a, b }), { a, b }, "een gewiste kast gooit niets weg op het andere apparaat");
+  assert.deepEqual(voegSamen({ a: { naam: "a", x: 1 } }, { a: { x: 1, naam: "a", leeg: null } }, { a: a2 }), { a: a2 }, "een lege waarde of andere volgorde is geen wijziging");
+});
