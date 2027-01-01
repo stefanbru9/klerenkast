@@ -1,19 +1,16 @@
 /* Telefoonversie: geladen onder 700px breed, over de opmaak in index.html heen.
    body[data-scherm] (gezet door wissel()) bepaalt welk scherm je ziet. */
 :root { --balk: calc(74px + env(safe-area-inset-bottom)); --rond: 18px; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 12px; }
+html { -webkit-text-size-adjust: 100%; }
 body { min-height: 100dvh; overflow-x: hidden; font-size: 16px;
   background: radial-gradient(130vw 110vw at 50% 210px, #0b3040, transparent 72%) no-repeat, var(--grond); }
 body:not([data-scherm="overzicht"]) { background: var(--grond); }
 
 header { justify-content: space-between; min-height: 44px; padding: env(safe-area-inset-top) 16px 0; background: none; border: 0; }
-.merk { display: flex; flex: 1; gap: 10px; align-items: baseline; }
+.merk { display: flex; flex: 1; gap: 10px; align-items: baseline; justify-content: space-between; }
 .merk h1 { flex: none; }
 .merk p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dag, header nav a:not([href="#health"], [href="#vrijetijd"], [href="#jarvis"]), [data-scherm="kledingkast"] header nav { display: none; }
-header nav { flex: none; margin-right: -12px; }
-header nav a { min-height: 44px; padding: 0 9px; font-size: 13px; letter-spacing: .04em; color: var(--a); }
-header { gap: 0 8px; }
+.dag, header nav { display: none; }
 [data-scherm="kledingkast"] header { background: #050c12; border-bottom: 1px solid var(--lijn); }
 [data-scherm="kledingkast"] .merk { display: none; }
 .terug { display: none; align-items: center; min-height: 44px; padding-right: 20px; font: 500 15px var(--kop); letter-spacing: .06em; color: var(--a); }
@@ -36,7 +33,8 @@ h2 { font-size: 16px; color: color-mix(in srgb, var(--a) 65%, var(--tekst)); }
 
 /* ---------- Reactor met twee kaartjes ---------- */
 .kern { position: relative; margin: 0 -16px; }
-.kern svg { width: 100vw; max-height: none; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--a) 45%, transparent)); }
+.kern svg { width: 100vw; max-height: none; }
+html:not(.start) .ring { animation: none; } /* draaien na de intro kost op een telefoon de hele dag accu */
 .kern .vast { font-size: 19px; letter-spacing: .06em; }
 .kern #tijd { font-size: 50px; }
 .kaartje { position: absolute; top: 50%; translate: 0 -50%; display: flex; flex-direction: column; gap: 3px; width: 82px; min-height: 124px; padding: 11px 9px; background: color-mix(in srgb, #0b1620 90%, transparent); border: 1px solid #3a5361; border-radius: 14px; font: 12px/1.3 var(--mono); color: var(--zacht); overflow-wrap: anywhere; }
@@ -48,12 +46,24 @@ h2 { font-size: 16px; color: color-mix(in srgb, var(--a) 65%, var(--tekst)); }
 .groet { padding: 14px 16px; }
 .groet p:first-child { font-size: 21px; }
 
+/* ---------- Delen van een lang scherm ---------- */
+.elders { display: none !important; }
+#health:has([data-cijfers][hidden]) #h-advies { display: block !important; } /* hier staat waarom je geen cijfers ziet */
+.deelmenu { display: flex; gap: 4px; grid-column: 1 / -1; padding: 4px; background: var(--vlak); border: 1px solid var(--lijn); border-radius: 14px; }
+.deelmenu a::after { display: none; }
+.deelmenu a { flex: 1 1 auto; display: grid; padding: 0; letter-spacing: .02em; text-transform: none; place-items: center; min-height: 42px; border-radius: 10px; font: 500 15px var(--kop); color: var(--zacht); }
+@media (max-width: 379px) { .deelmenu a { font-size: 14px; letter-spacing: 0; } }
+.deelmenu a[aria-current] { background: var(--dof); color: var(--a); box-shadow: inset 0 0 0 1px var(--lijn); }
+
 /* ---------- MIMIR ---------- */
+#health section[aria-labelledby="t-schema"] { order: 1; }
+#health [data-deel="training"]:not([aria-labelledby="t-schema"]) { order: 2; } /* eerst wat je nu gaat doen, dan wat je deed */
+#health [data-deel="training"][aria-labelledby="t-log"] { order: 3; }
 #m-energie { grid-template-columns: 1fr; }
 #m-nacht .cijfers { grid-template-columns: 1fr 1fr; }
 .reactor { width: min(100%, 210px); margin: 0 auto; }
-#w-keuze { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
-#w-keuze button { flex: none; }
+:is(#w-keuze, #r-weken) { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
+:is(#w-keuze, #r-weken) button { flex: none; }
 #health summary { line-height: 44px; }
 #r-oordeel { grid-template-columns: 1fr; gap: 8px; }
 #r-dagen { grid-template-columns: 1fr; }
@@ -70,11 +80,22 @@ h2 { font-size: 16px; color: color-mix(in srgb, var(--a) 65%, var(--tekst)); }
 #s-oefeningen span + span { grid-column: 1 / -1; }
 #vraag { border-radius: 10px; font-size: 16px; }
 #overleg .knop { justify-content: center; width: 100%; clip-path: none; }
+#health:not([data-nu="vandaag"], :has([data-cijfers][hidden])) #h-ververs { display: none; } /* zonder cijfers staat hier het sleutelveld */
 #h-ververs .knop { justify-content: center; width: 100%; clip-path: none; }
 #m-nieuw { flex: 1 1 100%; min-height: 46px; border-radius: 10px; font-size: 16px; }
 
 /* ---------- Tabs Nieuws en Sport ---------- */
-.krantkop h2 { font-size: 24px; }
+.krantkop h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* staat al in de knoppen erboven */
+/* De eerste kaart groot, de rest als rij met een kleine foto. */
+#krant .kaarten li + li a { display: grid; grid-template-columns: 1fr; align-content: center; gap: 4px 12px; min-height: 92px; padding: 10px 14px; }
+#krant .kaarten li + li a:has(img) { grid-template-columns: 1fr 104px; padding-right: 10px; }
+#krant .kaarten li + li a > * { grid-column: 1; margin: 0; }
+#krant .kaarten li + li img { grid-area: 1 / 2 / 3; align-self: center; height: 78px; aspect-ratio: auto; border-radius: 10px; }
+#krant .kaarten li + li p { display: none; }
+#krant.alles :is(#rubrieken li:nth-child(n+3), #duels li:nth-child(n+4)) { display: none; } /* alles staat één tik verder */
+#krant { gap: 12px; }
+#krant a.stand { padding-block: 9px; }
+.titel .stand { flex: none; }
 .krantkop .filters { flex: 0 0 calc(100% + 32px); flex-wrap: nowrap; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
 .krantkop .filters a { flex: none; }
 .kaarten, #rubrieken { grid-template-columns: minmax(0, 1fr); gap: 14px; }
@@ -84,7 +105,8 @@ h2 { font-size: 16px; color: color-mix(in srgb, var(--a) 65%, var(--tekst)); }
 .aftel b { font-size: 26px; }
 #duels li { grid-template-columns: 104px 1fr; }
 #duels li p { flex-direction: column; }
-#duels .filters { flex-wrap: wrap; }
+#duels .filters { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
+#duels .filters button { flex: none; }
 .kaarten a { overflow: hidden; border-radius: var(--rond); }
 
 /* ---------- Tab Vrije tijd ---------- */
@@ -121,6 +143,7 @@ header .lang { display: none; }
 #jarvis.antwoord #j-tekst { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; text-wrap: wrap; font-size: 16px; }
 #jarvis.antwoord[data-stand="spreekt"] #j-stand, #jarvis.antwoord :is(#j-haalstem, #j-bron) { display: none; }
 #j-voorbeelden { flex-wrap: wrap; }
+#j-voorbeelden button, #j-waak { min-height: 40px; }
 #j-stemstand { text-align: center; }
 #j-form input, #j-instellingen :is(input, select) { min-height: 46px; border-radius: 10px; font-size: 16px; }
 #j-instellingen { border-radius: var(--rond); }
@@ -142,10 +165,19 @@ li a { padding: 12px 4px; }
 
 /* ---------- Balk onderaan ---------- */
 .balk { position: fixed; z-index: 10; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; height: var(--balk); padding: 0 4px calc(8px + env(safe-area-inset-bottom)); background: #07111a; border-top: 1px solid var(--lijn); border-radius: 24px 24px 0 0; }
-.balk a { display: grid; justify-items: center; gap: 4px; min-height: 48px; padding: 4px 0 0; font: 500 12px var(--kop); letter-spacing: .03em; text-transform: none; }
+.balk button { border: 0; background: none; color: var(--zacht); }
+:is([data-scherm="agenda"], [data-scherm="vrijetijd"], [data-scherm="jarvis"]) .balk button { color: var(--a); }
+.balk :is(a, button) { display: grid; justify-items: center; gap: 4px; min-height: 48px; padding: 4px 0 0; font: 500 12px var(--kop); letter-spacing: .03em; text-transform: none; }
 .balk a[aria-current] { background: none; }
 .balk a::after { display: none; }
-.balk svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* Meer: een vel boven de balk. Tik ernaast of ga terug om te sluiten. */
+#meer:popover-open { display: grid; }
+#meer { position: fixed; inset: auto 12px calc(var(--balk) + 12px); grid-template-columns: 1fr 1fr; gap: 8px; width: auto; margin: 0; padding: 12px; border: 1px solid var(--lijn); border-radius: 22px; background: #07111a; color: var(--tekst); }
+#meer::backdrop { background: rgb(2 6 10 / .6); }
+#meer a { position: static; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 16px; border-radius: 14px; background: var(--dof); font: 500 16px var(--kop); letter-spacing: .02em; text-transform: none; color: var(--tekst); }
+#meer a::after { display: none; }
+#meer a[aria-current] { color: var(--a); }
+:is(.balk, .meer) svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .balk .hart svg { box-sizing: border-box; width: 62px; height: 62px; margin-top: -30px; padding: 14px; border: 4px solid var(--a); border-radius: 50%; background: #072430; color: var(--tekst); box-shadow: 0 0 20px color-mix(in srgb, var(--a) 60%, transparent); }
 [data-scherm="kledingkast"] .balk { display: none; }
 iframe { flex: none; height: calc(100dvh - 45px - env(safe-area-inset-top)); min-height: 0; }
