@@ -6,7 +6,7 @@ import vm from "node:vm";
 
 const pagina = readFileSync(new URL("./index.html", import.meta.url), "utf8");
 const deel = (naam) => pagina.match(new RegExp(`// ===== js/${naam}\\.js =====([\\s\\S]*?)</script>`))[1];
-const { Regels, Kijker, KLEUREN, SOORTNAMEN, kleurTekst, kleurenVan } = vm.runInThisContext(`(() => {${deel("gegevens")}${deel("kijker")}${deel("regels")} return { Regels, Kijker, KLEUREN, SOORTNAMEN: Kijker.SOORTNAMEN, kleurTekst, kleurenVan }; })()`);
+const { Regels, Kijker, KLEUREN, SOORTNAMEN, VOORBEELDEN, kleurTekst, kleurenVan } = vm.runInThisContext(`(() => {${deel("gegevens")}${deel("kijker")}${deel("regels")} return { Regels, Kijker, KLEUREN, VOORBEELDEN, SOORTNAMEN: Kijker.SOORTNAMEN, kleurTekst, kleurenVan }; })()`);
 
 let id = 0;
 const stuk = (categorie, kleur, extra = {}) => ({ id: ++id, naam: `${kleur} ${categorie}`, categorie, kleur, warmte: "normaal", gelegenheden: ["casual"], ...extra });
@@ -73,4 +73,38 @@ test("bij twijfel vult de app geen soort in, maar geeft hij wel keuzes", () => {
   assert.equal(twijfel.velden.categorie, undefined);
   assert.equal(twijfel.opties[1].velden.naam, "Blauw overhemd");
   assert.equal(Kijker.maakVoorstel(kansen({ pet: 1 })).velden.soort, "pet");
+});
+
+test("stijlscore: een kloppende basis is goed, een laag en structuur maken het beter, botsen maakt het slechter", () => {
+  const top = stuk("top", "wit", { naam: "Wit T-shirt", pasvorm: "normaal", print: "geen" }), jeans = stuk("broek", "blauw", { naam: "Blauwe jeans", pasvorm: "normaal", print: "geen" });
+  const sneakers = stuk("schoenen", "wit", { naam: "Witte sneakers" }), score = (...stukken) => Regels.stijl(stukken, "casual").score;
+  const basis = score(top, jeans, sneakers);
+  assert.ok(basis >= 70 && basis < 80, `basis is ${basis}`);
+  const jas = stuk("jas", "bruin", { naam: "Bruine suède jas", print: "geen" });
+  assert.ok(score(top, jeans, sneakers, jas) >= 80);
+  assert.ok(score(top, { ...jeans, pasvorm: "strak" }, sneakers) < basis);
+  assert.ok(score({ ...top, mankement: true }, jeans, sneakers) < basis);
+  assert.ok(score({ ...top, kleur: "rood" }, { ...jeans, kleur: "groen" }, { ...sneakers, kleur: "geel" }) < 55);
+  assert.ok(score(top, { ...jeans, naam: "Grijze joggingbroek" }, stuk("schoenen", "bruin", { naam: "Bruine leren schoenen" })) < 70);
+  assert.equal(Regels.stijl([top, jeans], "casual"), null);
+  assert.equal(Regels.stijl([top, jeans, sneakers], "sport"), null);
+
+  const tip = Regels.stijlTip([top, jeans, sneakers], [top, jeans, sneakers, jas], null, "casual");
+  assert.equal(tip.stuk, jas);
+  assert.equal(score(...tip.stukken), basis + tip.winst);
+  assert.equal(Regels.stijlTip([top, jeans, sneakers], [{ ...jas, inWas: "2027-01-01" }], null, "casual"), undefined);
+  const warm = { gevoel: 25, regenkans: 0, regen: 0, wind: 0 }; // een jas is dan te warm, dus geen tip
+  assert.equal(Regels.stijlTip([top, jeans, sneakers], [jas], warm, "casual"), undefined);
+});
+
+test("bij elke voorbeeldoutfit blijft elk deel tussen 0 en 25", () => {
+  for (const gelegenheid of ["casual", "school", "netjes"]) {
+    const { outfits } = Regels.stelVoor({ kleding: VOORBEELDEN.map((voorbeeld, i) => ({ ...voorbeeld, id: 1000 + i })), weer: { gevoel: 5, regenkans: 0, regen: 0, wind: 0 }, gelegenheid, aantal: 5 });
+    assert.ok(outfits.length);
+    for (const { stukken } of outfits) {
+      const { score, delen } = Regels.stijl(stukken, gelegenheid);
+      assert.equal(score, delen.reduce((som, deel) => som + deel.punten, 0));
+      assert.ok(delen.every(({ punten }) => Number.isFinite(punten) && punten >= 0 && punten <= 25));
+    }
+  }
 });
