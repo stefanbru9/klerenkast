@@ -33,11 +33,12 @@ const TEKENS = {
 };
 function toonVandaag() {
   const lijst = watTelt({ nu: Date.now(), agenda: agendaNu, taken: leesTaken(), voetbal: wedstrijden?.voetbal, uren: weerNu?.uren });
+  if (vind("telt").contains(document.activeElement)) return; // je staat er met het toetsenbord op
   vind("telt").replaceChildren(...lijst.length ? lijst.map(({ soort, tekst, uitleg, let: let_ }) => {
     const [kleur, vorm] = TEKENS[soort], teken = document.createElementNS("http://www.w3.org/2000/svg", "svg"), lijn = document.createElementNS(teken.namespaceURI, "path");
     teken.setAttribute("viewBox", "0 0 24 24"); teken.setAttribute("aria-hidden", "true"); lijn.setAttribute("d", vorm); teken.append(lijn);
     const rij = maak("a", { href: "#" + soort }, teken, maak("p", {}, tekst, maak("small", { className: let_ ? "let" : "", textContent: uitleg })));
     rij.style.setProperty("--kleur", kleur);
     return maak("li", {}, rij);
-  }) : [maak("li", { className: "leeg", textContent: "Niets dringends vandaag." })]);
+  }) : [maak("li", { className: "leeg", textContent: agendaVers || agendaNu ? "Niets dringends vandaag." : "Je agenda laden lukt niet, dus kijk die zelf even na." })]);
 }

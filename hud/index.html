@@ -863,6 +863,8 @@ async function haalOpenbaar(adres) {
 }
 
 const klokTijd = (tijd) => new Date(tijd).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+// "om 07:30", of "ma 4 jan om 07:30" als het niet van vandaag is.
+const omTijd = (tijd) => `${dagNaam(tijd) === "vandaag" ? "" : dagNaam(tijd) + " "}om ${klokTijd(tijd)}`;
 const datumDeel = (nu, opties) => nu.toLocaleDateString("nl-NL", opties);
 function weeknummer(nu) {
   const donderdag = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() + 3 - (nu.getDay() + 6) % 7);
@@ -939,6 +941,7 @@ async function laad() {
   } catch (fout) {
     console.error(fout);
     vind("stand").textContent = koppen ? "verversen lukt niet" : "nieuws laden lukt niet";
+    laatste -= 540000; // geen internet? Probeer alles over een minuut opnieuw
     toonKrant();
   }
 }
@@ -966,7 +969,7 @@ function toonRapport({ hrv, batterij, gisteren, activiteiten }) {
     if (deel !== undefined) { const balk = maak("i", {}); balk.style.setProperty("--deel", deel + "%"); vak.append(balk); }
     return vak;
   };
-  const energie = batterij && meter("Body Battery", `${batterij.geladen ? `+${batterij.geladen} opgeladen, ` : ""}gemeten om ${klokTijd(batterij.tijd)}`, `${batterij.nu}/100`, batterij.nu);
+  const energie = batterij && meter("Body Battery", `${batterij.geladen ? `+${batterij.geladen} opgeladen, ` : ""}gemeten ${omTijd(batterij.tijd)}`, `${batterij.nu}/100`, batterij.nu);
   const herstel = hrv && meter("HRV (hartslagvariatie)", [HRV[hrv.stand], hrv.week && `weekgemiddelde ${hrv.week} ms`].filter(Boolean).join(", ") || datum(hrv.datum), `${hrv.nacht} ms`);
   vind("energie").replaceChildren(...energie ? [energie] : []);
   vind("herstel").replaceChildren(herstel ?? "Nog geen meting.");
@@ -988,6 +991,13 @@ function toonRapport({ hrv, batterij, gisteren, activiteiten }) {
 }
 
 function toonSlaap(nachten) {
+  if (!nachten.length) { // een nieuw horloge of een tijd niet gedragen: de rest van het rapport blijft nuttig
+    vind("geslapen").textContent = vind("k-score").textContent = "–";
+    vind("gemiddeld").textContent = "";
+    vind("fases").replaceChildren();
+    vind("nacht").textContent = vind("k-slaap").textContent = "nog niet gemeten";
+    return standSlaap("nacht", "geen slaap");
+  }
   const [laatste] = nachten, week = nachten.slice(0, 7), vannacht = laatste.datum === new Date().toLocaleDateString("sv-SE");
   vind("geslapen").textContent = duur(laatste.slaap);
   vind("gemiddeld").textContent = `gem. ${duur(week.reduce((som, nacht) => som + nacht.slaap, 0) / week.length)} (${week.length} nachten)`;
@@ -1057,7 +1067,7 @@ const dagNaam = (dag, nu = new Date()) => {
   return verschil === 0 ? "vandaag" : verschil === 1 ? "morgen" : datumDeel(new Date(dag), { weekday: "short", day: "numeric", month: "short" });
 };
 
-let agendaNu = null, weerNu = null; // ook voor Vandaag telt en Jarvis
+let agendaNu = null, agendaVers = true, weerNu = null; // ook voor Vandaag telt en Jarvis
 const standAgenda = (tekst, waarschuw = false) => { vind("agendastand").textContent = tekst; vind("agendastand").classList.toggle("let", waarschuw); };
 function toonAgenda() {
   const nu = Date.now(), komend = agendaNu.filter(({ eind }) => eind > nu);
@@ -1067,13 +1077,15 @@ function toonAgenda() {
     return maak("li", { className: bezig ? "bezig" : "" }, maak("span", {}, maak("div", { textContent: start <= nu ? "vandaag" : dagNaam(start) }), heleDag ? "hele dag" : klokTijd(start)),
       maak("div", {}, maak("p", { textContent: titel, title: titel }), maak("small", { textContent: [bezig ? `bezig tot ${klokTijd(eind)}` : "", plek ?? ""].filter(Boolean).join(", ") })));
   }));
-  standAgenda(komend.length ? `${komend.filter(({ start }) => start <= nu || dagNaam(start) === "vandaag").length} vandaag` : "niets gepland");
+  if (!agendaVers) standAgenda("niet ververst", true);
+  else standAgenda(komend.length ? `${komend.filter(({ start }) => start <= nu || dagNaam(start) === "vandaag").length} vandaag` : "niets gepland");
   toonVandaag();
 }
 async function laadAgenda() {
   try {
     if (!agendaNu && lees(SLEUTEL) && (agendaNu = await bewaarde(PRIVE + "agenda.json"))) toonAgenda();
     agendaNu = lees(SLEUTEL) ? await haalPrive("agenda.json") : null;
+    agendaVers = true;
     if (agendaNu) return toonAgenda();
     vind("agenda").querySelector("ul").replaceChildren();
     vind("agendahulp").hidden = false;
@@ -1082,8 +1094,10 @@ async function laadAgenda() {
     toonVandaag();
   } catch (fout) {
     console.error(fout);
-    if (agendaNu) toonAgenda();
-    standAgenda(agendaNu ? "niet ververst" : "laden lukt niet", true);
+    agendaVers = false;
+    if (agendaNu) return toonAgenda();
+    standAgenda("laden lukt niet", true);
+    toonVandaag();
   }
 }
 
@@ -1140,11 +1154,13 @@ async function openJarvis() {
 // De kledingkast is de bestaande app in een venster binnen de HUD. Zelfde adres, dus dezelfde bewaarde kleding.
 function wissel() {
   const [vak, deel] = location.hash.slice(1).split("/"), open = vak === "kledingkast", venster = vind("kledingkast-app");
-  if (open && (deel || !venster.src)) {
+  const mislukt = !venster.contentDocument; // er staat een foutpagina van de browser in
+  if (open && (deel || !venster.src || mislukt)) {
     const doel = new URL("../#" + (deel || "home"), location.href).href;
-    if (venster.src) venster.contentWindow.location.replace(doel); else venster.src = doel;
+    if (venster.src && !mislukt) venster.contentWindow.location.replace(doel); else venster.src = doel;
   }
   const terug = !open && !venster.hidden;
+  if (open && venster.hidden) venster.contentDocument?.dispatchEvent(new Event("visibilitychange")); // de kast kijkt dan of er kleding van je telefoon is en of het al een andere dag is
   venster.hidden = !open;
   const health = vak === "health", krant = vak === "nieuws" || vak === "sport", vrij = vak === "vrijetijd", jarvis = vak === "jarvis", eigen = open || health || krant || vrij || jarvis;
   document.querySelector("main").hidden = eigen;
@@ -1220,19 +1236,29 @@ async function laadWeer() {
   <script src="koppel.js"></script>
   <script>
 vind("overleg").onsubmit = overleg;
-vind("rapport").open = new Date().getHours() < 12; // 's ochtends lees je het hele rapport, daarna is één blik genoeg
 // Gaat één onderdeel stuk, dan start de rest gewoon.
 const begin = (...delen) => { for (const deel of delen) try { deel(); } catch (fout) { console.error(fout); } };
-begin(klok); setInterval(() => begin(klok, tikAf), 1000);
 // Elke tien minuten verversen, alleen als je kijkt. Kom je later terug, dan ververst de HUD meteen.
 let laatste = 0;
-const ronde = () => { if (document.hidden || Date.now() - laatste < 590000) return; laatste = Date.now(); begin(laad, laadWedstrijden, laadSlaap, laadAgenda, laadWeer, toonTaken); };
-ronde(); setInterval(ronde, 600000); setInterval(() => begin(laadLive), 2000); document.addEventListener("visibilitychange", ronde);
+const ronde = () => { if (document.hidden || Date.now() - laatste < 590000) return; laatste = Date.now(); begin(laad, laadWedstrijden, laadSlaap, laadAgenda, laadWeer, toonTaken, ...schema ? [] : [laadLog, laadSchema]); };
+// Kijkt elke seconde op de klok in plaats van tien minuten te wachten: zo'n wachttijd staat stil als de pc slaapt.
+let bijgewerkt = null;
+function bijDeTijd() {
+  const nu = new Date(), vorige = bijgewerkt, ochtend = (tijd) => tijd?.getHours() < 12;
+  if (vorige && nu - vorige < 60000 && nu.getMinutes() === vorige.getMinutes()) return;
+  bijgewerkt = nu;
+  if (!vorige || ochtend(nu) !== ochtend(vorige)) vind("rapport").open = ochtend(nu); // 's ochtends lees je het hele rapport, daarna is één blik genoeg
+  if (vorige && dagSleutel(nu) !== dagSleutel(vorige)) { laatste = 0; toonVrijetijd(); } // een nieuwe dag: "morgen" is nu "vandaag"
+  ronde();
+  if (agendaNu) toonAgenda(); else toonVandaag(); // "over 20 min" telt mee
+}
+begin(klok, bijDeTijd); setInterval(() => begin(klok, tikAf, bijDeTijd), 1000); setInterval(() => begin(laadLive), 2000); document.addEventListener("visibilitychange", ronde);
 // Start de app mee met de pc, dan is de wifi er vaak nog niet. Zodra er internet is, alles opnieuw.
 addEventListener("online", () => { laatste = 0; ronde(); begin(laadLog, laadSchema); });
 addEventListener("hashchange", wissel);
 vind("meer").onclick = () => vind("meer").hidePopover();
-begin(laadLog, laadSchema, startVrijetijd);
+begin(startVrijetijd);
+addEventListener("storage", ({ key }) => { if (key === "hud-taken") toonTaken(); }); // een taak uit een ander venster, zoals de app naast de browser
 if (new URLSearchParams(location.search).get("jarvis") === "ai") openJarvis().then(wissel); // terug van het inloggen bij OpenRouter
 navigator.serviceWorker?.register("sw.js").catch(console.error);
   </script>
