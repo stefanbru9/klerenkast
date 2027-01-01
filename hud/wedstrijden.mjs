@@ -47,8 +47,17 @@ export function leesTennis(events, tour, top) {
 }
 
 const OPEN = "https://raw.githubusercontent.com/stefanbru9/klerenkast/nieuws/wedstrijden.json";
-// Rond de jaarwisseling geeft ESPN een lege ranglijst. Dan telt de vorige, of anders de plekken die bij de vorige wedstrijden stonden.
-export const vorigeTop = (vorige, tour) => vorige.ranglijst?.[tour] ?? Object.fromEntries((vorige.tennis ?? []).filter((duel) => duel.tour === tour).flatMap(({ spelers }) => spelers).filter(({ rang }) => rang).map(({ naam, rang }) => [naam, rang]));
+// Top 30 van 28 december 2026, één keer met de hand overgenomen (namen zoals ESPN ze schrijft). Alleen tot ESPN weer een ranglijst geeft.
+// Bewust niet automatisch van atptour.com: hun voorwaarden verbieden dat voor ranglijsten.
+const BEGIN = {
+  ATP: "Alexander Zverev,Jannik Sinner,Carlos Alcaraz,Ben Shelton,Daniil Medvedev,Arthur Fils,Flavio Cobolli,Frances Tiafoe,Taylor Fritz,Rafael Jodar,Alex de Minaur,Novak Djokovic,Tommy Paul,Jiri Lehecka,Jakub Mensik,Alejandro Davidovich Fokina,Felix Auger-Aliassime,Casper Ruud,Brandon Nakashima,Francisco Cerundolo,Luciano Darderi,Learner Tien,Andrey Rublev,Karen Khachanov,Alexander Bublik,Valentin Vacherot,Lorenzo Musetti,Alexander Blockx,Tomas Martin Etcheverry,Hubert Hurkacz",
+  WTA: "Elena Rybakina,Mirra Andreeva,Aryna Sabalenka,Coco Gauff,Jessica Pegula,Elina Svitolina,Linda Noskova,Karolina Muchova,Iga Swiatek,Marta Kostyuk,Diana Shnaider,Maja Chwalinska,Iva Jovic,Elise Mertens,Alexandra Eala,Sorana Cirstea,Naomi Osaka,Leylah Fernandez,Madison Keys,Belinda Bencic,Victoria Mboko,Zheng Qinwen,Amanda Anisimova,Marie Bouzkova,Jelena Ostapenko,Anna Kalinskaya,Emma Navarro,Anastasia Potapova,Maria Sakkari,Nikola Bartunkova",
+};
+// Is de ranglijst van ESPN leeg, dan telt de vorige, mits die volledig is.
+export function vorigeTop(vorige, tour) {
+  const oud = vorige.ranglijst?.[tour] ?? {};
+  return Object.keys(oud).length >= TOP ? oud : Object.fromEntries(BEGIN[tour].split(",").map((naam, plek) => [naam, plek + 1]));
+}
 
 async function vraag(pad) {
   const antwoord = await fetch(new URL(pad, ESPN), { signal: AbortSignal.timeout(20000) });
@@ -72,6 +81,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   await writeFile(process.argv[2], JSON.stringify({
     opgehaald: Date.now(), voetbal: voegSamen(clubs.flatMap((lijst) => lijst.slice(0, 8))),
     tennis: tours.flatMap(({ wedstrijden }) => wedstrijden), toernooien: tours.flatMap(({ toernooien }) => toernooien),
-    ranglijst: Object.fromEntries(tours.filter(({ top }) => Object.keys(top).length).map(({ tour, top }) => [tour, top])),
+    ranglijst: Object.fromEntries(tours.map(({ tour, top }) => [tour, top])),
   }));
 }
