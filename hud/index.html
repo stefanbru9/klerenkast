@@ -138,6 +138,9 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #agenda small { display: block; color: var(--zacht); font-size: 13px; }
 /* Nieuws en Sport vullen op de pc hun kolom. Wat niet meer past, schuift naar een tweede kolom buiten beeld; pas() maakt dat onbereikbaar. */
 @media (min-width: 1100px) {
+  #nieuwetaak { display: flex; flex-wrap: wrap; }
+  #taak { flex: 9 1 300px; }
+  #nieuwetaak input[type=date] { flex: 1 0 138px; }
   :is(#nieuws, #sport) { display: flex; flex-direction: column; flex: 1 1 380px; }
   :is(#nieuws, #sport) ul { flex: 1 1 0; display: flex; flex-flow: column wrap; justify-content: space-between; min-height: 0; overflow: hidden; }
   :is(#nieuws, #sport) li { width: 100%; }
