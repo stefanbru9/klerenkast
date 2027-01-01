@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { leesVoetbal, voegSamen, leesTennis } from "./wedstrijden.mjs";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { leesVoetbal, voegSamen, leesTennis, vorigeTop } from "./wedstrijden.mjs";
 
 const status = (state, name = "STATUS_SCHEDULED") => ({ type: { state, name } });
 const duel = (id, thuis, uit, stand = status("pre")) => ({ id, date: "2027-01-03T15:15Z", league: { name: "Spanish LALIGA" }, competitions: [{ status: stand, timeValid: true, competitors: [
@@ -22,4 +24,26 @@ test("tennis: alleen duels met een speler uit de top, en een toernooi zonder lot
   ], "ATP", { 7: 2 });
   assert.deepEqual(wedstrijden.map(({ id, toernooi: naam, ronde, spelers }) => [id, naam, ronde, spelers.map((een) => een.naam)]), [["1", "Brisbane", "laatste 16", ["Jannik Sinner", "Buiten Top"]], ["3", "Brisbane", "laatste 16", ["Jannik Sinner", null]]]);
   assert.deepEqual(toernooien, [{ tour: "ATP", naam: "Hong Kong", start: "2027-01-03" }]);
+});
+
+test("zonder nieuwe ranglijst telt de vorige, anders de plekken uit de vorige wedstrijden", () => {
+  const tennis = [{ tour: "WTA", spelers: [{ naam: "Iga", rang: 2 }, { naam: null, rang: null }] }, { tour: "ATP", spelers: [{ naam: "Jannik", rang: 1 }] }];
+  assert.deepEqual(vorigeTop({ tennis }, "WTA"), { Iga: 2 });
+  assert.deepEqual(vorigeTop({ tennis, ranglijst: { WTA: { 5: 3 } } }, "WTA"), { 5: 3 });
+  assert.deepEqual(vorigeTop({}, "ATP"), {});
+  const duel = { id: "1", date: "2027-01-04T05:00Z", status: status("pre"), competitors: [{ id: "8", athlete: { displayName: "Iga" } }] };
+  assert.equal(leesTennis([{ name: "X", date: "2027-01-03", groupings: [{ grouping: { slug: "womens-singles" }, competitions: [duel] }] }], "WTA", { Iga: 2 }).wedstrijden[0].spelers[0].rang, 2);
+});
+
+test("live: stand, minuut en rust bij voetbal, sets bij tennis, en geen stand bij een uitgesteld duel", async () => {
+  const pagina = vm.createContext({});
+  vm.runInContext(readFileSync(new URL("wedstrijden.js", import.meta.url), "utf8"), pagina);
+  const voetbal = (id, state, name, [thuis, uit], extra = {}) => ({ id, competitions: [{ status: { displayClock: "67'", period: 2, type: { state, name, completed: name === "STATUS_FULL_TIME" } }, competitors: [{ homeAway: "home", score: thuis, ...extra }, { homeAway: "away", score: uit }] }] });
+  const tennis = { groupings: [{ competitions: [{ id: "9", status: { period: 2, type: { state: "in", name: "STATUS_IN_PROGRESS" } }, competitors: [{ homeAway: "home", athlete: { displayName: "A" }, linescores: [{ value: 6 }, { value: 0 }] }, { homeAway: "away", athlete: { displayName: "B" }, linescores: [{ value: 3 }, { value: 2 }] }] }] }] };
+  const uit = JSON.parse(JSON.stringify(pagina.leesLive([voetbal("1", "in", "STATUS_SECOND_HALF", ["0", "2"]), voetbal("2", "in", "STATUS_HALFTIME", ["3", "0"]), voetbal("3", "post", "STATUS_POSTPONED", ["0", "0"]), voetbal("4", "in", "STATUS_SHOOTOUT", ["1", "1"], { shootoutScore: 0 }), voetbal("5", "post", "STATUS_FULL_TIME", ["1", "0"]), tennis], 5)));
+  assert.deepEqual(uit, {
+    1: { staat: "in", tijd: "67'", punten: { home: "0", away: "2" }, gezien: 5 }, 2: { staat: "in", tijd: "rust", punten: { home: "3", away: "0" }, gezien: 5 },
+    3: { staat: "post", tijd: "uitgesteld", punten: {}, gezien: 5 }, 4: { staat: "in", tijd: "strafschoppen", punten: { home: "1 (0)", away: "1" }, gezien: 5 },
+    5: { staat: "post", tijd: "afgelopen", punten: { home: "1", away: "0" }, gezien: 5 }, 9: { staat: "in", tijd: "set 2", punten: { A: "6 0", B: "3 2" }, gezien: 5 },
+  });
 });

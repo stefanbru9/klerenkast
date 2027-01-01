@@ -29,14 +29,14 @@ export const voegSamen = (wedstrijden) => Object.values(wedstrijden.reduce((alle
   return alle;
 }, {})).sort((a, b) => a.start - b.start);
 
-// `top` koppelt het nummer van een speler aan de plek op de wereldranglijst.
+// `top` koppelt het nummer (of de naam, zie onder) van een speler aan de plek op de wereldranglijst.
 export function leesTennis(events, tour, top) {
   const soort = tour === "ATP" ? "mens-singles" : "womens-singles";
   const toernooien = (events ?? []).flatMap(({ name, date, groupings }) => {
     const duels = groupings?.find(({ grouping }) => grouping?.slug === soort)?.competitions ?? [];
     return duels.length ? [{ naam: name.replace(/ presented by .*/i, ""), start: date.slice(0, 10), duels }] : [];
   });
-  const speler = ({ id, athlete }) => ({ naam: !athlete?.displayName || athlete.displayName === "TBD" ? null : athlete.displayName, rang: top[id] ?? null });
+  const speler = ({ id, athlete }) => ({ naam: !athlete?.displayName || athlete.displayName === "TBD" ? null : athlete.displayName, rang: top[id] ?? top[athlete?.displayName] ?? null });
   const wedstrijden = toernooien.flatMap(({ naam, duels }) => duels.filter(komt).map((duel) => ({
     id: duel.id, tour, toernooi: naam, ronde: vertaal(duel.round?.displayName), start: Date.parse(duel.date), tijdVast: duel.timeValid !== false, bezig: duel.status.type.state === "in",
     spelers: duel.competitors.map(speler).sort((a, b) => (a.rang ?? 999) - (b.rang ?? 999)),
@@ -46,25 +46,32 @@ export function leesTennis(events, tour, top) {
   return { wedstrijden, toernooien: zonderLoting.map(({ naam, start }) => ({ tour, naam, start })) };
 }
 
+const OPEN = "https://raw.githubusercontent.com/stefanbru9/klerenkast/nieuws/wedstrijden.json";
+// Rond de jaarwisseling geeft ESPN een lege ranglijst. Dan telt de vorige, of anders de plekken die bij de vorige wedstrijden stonden.
+export const vorigeTop = (vorige, tour) => vorige.ranglijst?.[tour] ?? Object.fromEntries((vorige.tennis ?? []).filter((duel) => duel.tour === tour).flatMap(({ spelers }) => spelers).filter(({ rang }) => rang).map(({ naam, rang }) => [naam, rang]));
+
 async function vraag(pad) {
-  const antwoord = await fetch(ESPN + pad, { signal: AbortSignal.timeout(20000) });
+  const antwoord = await fetch(new URL(pad, ESPN), { signal: AbortSignal.timeout(20000) });
   if (!antwoord.ok) throw new Error(`status ${antwoord.status} bij ${pad}`);
   return antwoord.json();
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const dag = (verder) => new Date(Date.now() + verder * 86400000).toISOString().slice(0, 10).replaceAll("-", "");
+  const vorige = await vraag(OPEN).catch(() => ({}));
   const voetbal = Promise.all(Object.entries(CLUBS).map(async ([club, nummer]) => leesVoetbal((await vraag(`soccer/all/teams/${nummer}/schedule?fixture=true`)).events, club)));
   const tennis = Promise.all(["ATP", "WTA"].map(async (tour) => {
     const pad = `tennis/${tour.toLowerCase()}/`;
     const [lijst, bord] = await Promise.all([vraag(pad + "rankings"), vraag(`${pad}scoreboard?dates=${dag(-1)}-${dag(DAGEN)}`)]);
-    const top = Object.fromEntries((lijst.rankings?.[0]?.ranks ?? []).filter(({ current }) => current <= TOP).map(({ current, athlete }) => [athlete.id, current]));
-    if (!Object.keys(top).length) throw new Error("geen ranglijst voor " + tour);
-    return leesTennis(bord.events, tour, top);
+    const nieuw = Object.fromEntries((lijst.rankings?.[0]?.ranks ?? []).filter(({ current }) => current <= TOP).map(({ current, athlete }) => [athlete.id, current]));
+    const top = Object.keys(nieuw).length ? nieuw : vorigeTop(vorige, tour);
+    if (top !== nieuw) console.error(`geen ranglijst voor ${tour}, de vorige telt`);
+    return { ...leesTennis(bord.events, tour, top), tour, top };
   }));
   const [clubs, tours] = await Promise.all([voetbal, tennis]); // lukt er iets niet, dan blijft de vorige versie staan
   await writeFile(process.argv[2], JSON.stringify({
     opgehaald: Date.now(), voetbal: voegSamen(clubs.flatMap((lijst) => lijst.slice(0, 8))),
     tennis: tours.flatMap(({ wedstrijden }) => wedstrijden), toernooien: tours.flatMap(({ toernooien }) => toernooien),
+    ranglijst: Object.fromEntries(tours.filter(({ top }) => Object.keys(top).length).map(({ tour, top }) => [tour, top])),
   }));
 }
