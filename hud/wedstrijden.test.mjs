@@ -26,13 +26,12 @@ test("tennis: alleen duels met een speler uit de top, en een toernooi zonder lot
   assert.deepEqual(toernooien, [{ tour: "ATP", naam: "Hong Kong", start: "2027-01-03" }]);
 });
 
-test("zonder nieuwe ranglijst telt de vorige, anders de plekken uit de vorige wedstrijden", () => {
-  const tennis = [{ tour: "WTA", spelers: [{ naam: "Iga", rang: 2 }, { naam: null, rang: null }] }, { tour: "ATP", spelers: [{ naam: "Jannik", rang: 1 }] }];
-  assert.deepEqual(vorigeTop({ tennis }, "WTA"), { Iga: 2 });
-  assert.deepEqual(vorigeTop({ tennis, ranglijst: { WTA: { 5: 3 } } }, "WTA"), { 5: 3 });
-  assert.deepEqual(vorigeTop({}, "ATP"), {});
-  const duel = { id: "1", date: "2027-01-04T05:00Z", status: status("pre"), competitors: [{ id: "8", athlete: { displayName: "Iga" } }] };
-  assert.equal(leesTennis([{ name: "X", date: "2027-01-03", groupings: [{ grouping: { slug: "womens-singles" }, competitions: [duel] }] }], "WTA", { Iga: 2 }).wedstrijden[0].spelers[0].rang, 2);
+test("zonder nieuwe ranglijst telt de vorige als die volledig is, anders de beginlijst", () => {
+  const vol = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i + 100, i + 1]));
+  assert.deepEqual(vorigeTop({ ranglijst: { WTA: vol } }, "WTA"), vol);
+  for (const tour of ["ATP", "WTA"]) assert.deepEqual(Object.values(vorigeTop({ ranglijst: { [tour]: { 5: 3 } } }, tour)), Object.values(vol));
+  const duel = { id: "1", date: "2027-01-04T05:00Z", status: status("pre"), competitors: [{ id: "8", athlete: { displayName: "Iga Swiatek" } }] };
+  assert.equal(leesTennis([{ name: "X", date: "2027-01-03", groupings: [{ grouping: { slug: "womens-singles" }, competitions: [duel] }] }], "WTA", vorigeTop({}, "WTA")).wedstrijden[0].spelers[0].rang, 9);
 });
 
 test("live: stand, minuut en rust bij voetbal, sets bij tennis, en geen stand bij een uitgesteld duel", async () => {

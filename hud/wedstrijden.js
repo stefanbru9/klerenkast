@@ -122,7 +122,7 @@ function toonWedstrijden() {
 
   const vanTour = ({ tour }) => tour === gekozen.tour;
   const tennis = (wedstrijden?.tennis ?? []).filter((duel) => vanTour(duel) && (isBezig(duel) || !duel.tijdVast || duel.start + 14400000 > nu)), toernooien = (wedstrijden?.toernooien ?? []).filter(vanTour);
-  vul("d-tennis", tennis, tennis.find(isBezig) ?? tennis.find((duel) => duel.tijdVast && !isKlaar(duel)) ?? tennis.find((duel) => !isKlaar(duel)) ?? tennis[0], !wedstrijden ? wacht : wedstrijden.ranglijst && !wedstrijden.ranglijst[gekozen.tour] ? "De wereldranglijst is er nu niet, dus de top 30 is nog niet bekend. Dit wordt vanzelf aangevuld." : toernooien.length ? "Er is nog niet geloot. Zodra de loting er is, staan hier de wedstrijden van de top 30. Deze toernooien komen eraan:" : "Geen wedstrijden van de top 30 in de komende twee weken.");
+  vul("d-tennis", tennis, tennis.find(isBezig) ?? tennis.find((duel) => duel.tijdVast && !isKlaar(duel)) ?? tennis.find((duel) => !isKlaar(duel)) ?? tennis[0], !wedstrijden ? wacht : toernooien.length ? "Er is nog niet geloot. Zodra de loting er is, staan hier de wedstrijden van de top 30. Deze toernooien komen eraan:" : "Geen wedstrijden van de top 30 in de komende twee weken.");
   vind("d-tennis").querySelector("ul").append(...tennis.length > 3 ? [] : toernooien.map(({ naam, start }) => maak("li", {}, maak("span", { className: "mono", textContent: dagNaam(start + "T12:00") }), maak("div", {}, maak("p", { textContent: naam }), maak("small", { textContent: "loting volgt" })))));
   tikAf();
 }
