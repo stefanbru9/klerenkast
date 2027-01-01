@@ -2006,6 +2006,49 @@ function weerInWoorden() {
   return `${look} voor een ${warmte}${extra} dag`;
 }
 
+// ---------- Claude laten kijken ----------
+// Een eigen pagina op claude.ai, zodat het via je Claude-account gaat: geen sleutel en geen extra kosten.
+const CLAUDE_STYLIST = "https://claude.ai/artifact/7gdUoXaRnmXDVbXsAaM4ak";
+
+// Zet de outfit in één plaatje: de foto's met naam en daaronder wat de app ervan vindt.
+async function tekenVoorClaude(stukken) {
+  const VAK = 300, RIJ = 340, REGEL = 32, BREED = VAK * 4, weer = app.weerVoorRegels();
+  const { score, redenen } = Regels.stijl?.(stukken, app.gelegenheid) ?? Regels.beoordeel(stukken, weer, app.gelegenheid);
+  const beelden = await Promise.all(stukken.map(async (stuk) => {
+    const beeld = new Image();
+    beeld.src = beeldVan(stuk);
+    await beeld.decode();
+    return beeld;
+  }));
+  const doek = maakDoek(BREED, 1), pen = doek.getContext("2d"), letter = "22px sans-serif";
+  pen.font = letter;
+  const past = (tekst, breed) => tekst.split(" ").reduce((regels, woord) => {
+    const langer = regels.at(-1) ? `${regels.at(-1)} ${woord}` : woord;
+    if (regels.at(-1) && pen.measureText(langer).width > breed) regels.push(woord); else regels[regels.length - 1] = langer;
+    return regels;
+  }, [""]);
+  const tekst = [
+    `Gelegenheid: ${app.gelegenheid}. Weer: voelt als ${weer.gevoel} graden, ${weer.regenkans}% kans op regen.`,
+    ...stukken.map((stuk) => `${hoofdletter(stuk.categorie)}: ${stuk.naam} (${[kleurTekst(stuk), stuk.warmte, ...pasvormTekst(stuk), !stuk.foto && "tekening, geen echte foto"].filter(Boolean).join(", ")})`),
+    `Score van de app: ${score} van 100`,
+    ...redenen.map((reden) => `${reden.goed ? "+" : "-"} ${reden.tekst}`),
+  ].flatMap((zin) => past(zin, BREED - 40));
+  const onder = Math.ceil(stukken.length / 4) * RIJ;
+  doek.height = onder + tekst.length * REGEL + 30; // zet ook de letter terug
+  pen.fillStyle = "#d5dde0"; // zwart én wit moet zichtbaar blijven
+  pen.fillRect(0, 0, doek.width, doek.height);
+  pen.fillStyle = "#000";
+  pen.font = letter;
+  beelden.forEach((beeld, i) => {
+    const x = (i % 4) * VAK, y = Math.floor(i / 4) * RIJ, schaal = (VAK - 20) / Math.max(beeld.naturalWidth, beeld.naturalHeight);
+    const b = beeld.naturalWidth * schaal, h = beeld.naturalHeight * schaal;
+    pen.drawImage(beeld, x + (VAK - b) / 2, y + (VAK - h) / 2, b, h);
+    pen.fillText(stukken[i].naam, x + 10, y + VAK + 20, VAK - 20);
+  });
+  tekst.forEach((regel, i) => pen.fillText(regel, 20, onder + 30 + i * REGEL));
+  return doekNaarFoto(doek, "image/png");
+}
+
 // ---------- Schermen ----------
 
 const LEGE_KAST = () => leeg("Je kast is nog leeg", "Voeg je eerste kledingstuk toe, of begin met voorbeeldkleding om alles uit te proberen. Je hebt geen account nodig. Je kleding en foto's blijven op dit apparaat, niemand anders ziet ze.</p><p class=\"hulp\">Had je hier al kleding? Je kast hoort bij één browser op één apparaat. Kijk dan of je de app eerder in een andere browser, op een ander apparaat of als bestand op je computer opende.",
@@ -2127,6 +2170,7 @@ const Schermen = {
           <div class="knoppen">${knop(app.invulDag ? `Dit droeg ik op ${mooieDatum(app.invulDag, { weekday: "long" })}` : draagtDit ? `${icoon("vink")}Je draagt dit vandaag` : "Dit draag ik vandaag", "draag", "hoofd", `aria-pressed="${draagtDit}" ${stukken.length && !wensen.length ? "" : "disabled"}`)}${knop(`${icoon("ververs")}${vastgezet ? "Rest wisselen" : "Andere outfit"}`, "andere")}</div>
           ${wensen.length ? `<p class="hulp">${veilig(opsomming(wensen.map((stuk) => stuk.naam)))} staat nog op je verlanglijst.</p>` : ""}
           <ul class="redenen">${redenen.map((reden) => `<li class="${reden.goed ? "" : "min"}">${icoon(reden.goed ? "vink" : "let-op")}${veilig(reden.tekst)}</li>`).join("")}</ul>
+          ${Regels.mist(stukken).length ? "" : `<div>${knop("Laat Claude kijken", "claude-kijkt")}<p class="hulp">Gratis via je Claude-account. Alleen de foto's van deze outfit gaan mee.</p></div>`}
           ${stukken.length ? `<p class="hulp">Zet met het slotje vast wat je wilt houden. De app wisselt dan alleen de rest.</p>` : ""}
           <div class="stukken">${[...(delen.onderlaag ? ["onderlaag"] : []), ...CATEGORIEEN].map((categorie) => {
             const stuk = delen[categorie];
@@ -2988,15 +3032,19 @@ function bewaarSmaak(stukken, leuk) {
 
 // ---------- Reservekopie ----------
 
+function bewaarBestand(inhoud, naam) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(inhoud);
+  link.download = naam;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
 async function maakKopie() {
   const kleding = await Promise.all([...app.kleding, ...app.wensen].reverse().map(async (stuk) => ({ ...stuk, foto: stuk.foto && await fotoNaarTekst(stuk.foto) })));
   const gedragen = await Promise.all(app.gedragen.map(async (dag) => (dag.foto ? { ...dag, foto: await fotoNaarTekst(dag.foto) } : dag)));
   const inhoud = JSON.stringify({ app: "klerenkast", versie: 2, kleding, favorieten: app.favorieten, gedragen, smaak: app.smaak });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([inhoud], { type: "application/json" }));
-  link.download = `klerenkast-${datumSleutel()}.json`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  bewaarBestand(new Blob([inhoud], { type: "application/json" }), `klerenkast-${datumSleutel()}.json`);
   Instellingen.bewaar("kopie", datumSleutel());
   toon();
 }
@@ -3241,6 +3289,17 @@ const ACTIES = {
   "kopie-later"() {
     Instellingen.bewaar("kopie-later", dagenLater(datumSleutel(), 3));
     toon();
+  },
+  async "claude-kijkt"() {
+    const bestand = tekenVoorClaude(app.outfit), telefoon = matchMedia("(pointer: coarse)").matches;
+    if (!await probeer(async () => {
+      // Een foto plakken werkt niet op elke telefoon, dus daar wordt het een bestand.
+      if (telefoon) bewaarBestand(await bestand, "outfit.png");
+      else await navigator.clipboard.write([new ClipboardItem({ "image/png": bestand })]);
+    }, "De outfit klaarzetten lukt niet. Geef deze pagina toestemming voor het klembord en probeer het opnieuw.")) return;
+    // Eerst kopiëren, dan openen: anders is deze pagina niet meer actief en weigert de browser het kopiëren.
+    open(CLAUDE_STYLIST, "_blank", "noopener");
+    meld(telefoon ? "Opgeslagen als outfit.png. Kies die foto bij Claude" : "Gekopieerd. Druk bij Claude op Ctrl+V");
   },
   async delen() {
     const url = "https://stefanbru9.github.io/klerenkast/";
