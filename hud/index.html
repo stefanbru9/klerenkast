@@ -1192,6 +1192,8 @@ begin(klok); setInterval(() => begin(klok, tikAf), 1000);
 let laatste = 0;
 const ronde = () => { if (document.hidden || Date.now() - laatste < 590000) return; laatste = Date.now(); begin(laad, laadWedstrijden, laadSlaap, laadAgenda, laadWeer, toonTaken); };
 ronde(); setInterval(ronde, 600000); document.addEventListener("visibilitychange", ronde);
+// Start de app mee met de pc, dan is de wifi er vaak nog niet. Zodra er internet is, alles opnieuw.
+addEventListener("online", () => { laatste = 0; ronde(); begin(laadLog, laadSchema); });
 addEventListener("hashchange", wissel);
 begin(laadLog, laadSchema, startVrijetijd);
 if (new URLSearchParams(location.search).get("jarvis") === "ai") openJarvis().then(wissel); // terug van het inloggen bij OpenRouter
