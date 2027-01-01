@@ -16,7 +16,9 @@ function advies({ slaap, batterij, gisteren, hrv, dagen = [] }, vandaag) {
     else if (uren < 7) zeg(1, `Slaap onder de 7 uur (${duur(nacht.slaap)}). Plan vanavond eerder naar bed.`);
     else zeg(0, `Slaap op orde (${duur(nacht.slaap)})${nacht.nodig - nacht.slaap >= 3600 ? `, al had je volgens Garmin ${duur(nacht.nodig)} nodig` : ""}.`);
   }
-  if (batterij) {
+  const gemeten = batterij && new Date(batterij.tijd).toLocaleDateString("sv-SE");
+  if (gemeten < vandaag) zeg(1, `Nog geen Body Battery van vandaag. De laatste stand was ${batterij.nu} op ${kortDag(gemeten)}.`);
+  else if (batterij) {
     const stand = `(${batterij.nu} om ${klokTijd(batterij.tijd)})`;
     if (batterij.nu < 40) zeg(2, `Body Battery is laag ${stand}. Kies herstel: wandelen of mobiliteit.`);
     else if (batterij.nu < 70) zeg(0, `Body Battery gemiddeld ${stand}. Een normale training kan, zonder PR-pogingen.`);
@@ -41,6 +43,8 @@ function advies({ slaap, batterij, gisteren, hrv, dagen = [] }, vandaag) {
 function oordeel({ slaap, batterij, hrv, kracht, dagen = [] }, vandaag) {
   const nacht = slaap?.[0];
   if (kracht?.[0]?.datum === vandaag) return { ernst: 0, tekst: "Je krachttraining van vandaag zit erop: nu eten en op tijd slapen" };
+  const dagenOud = nacht ? Math.round((Date.parse(vandaag) - Date.parse(nacht.datum)) / 86400000) : 0;
+  if (dagenOud > 2) return { ernst: 1, tekst: `Je cijfers lopen ${dagenOud} dagen achter. Synchroniseer je horloge. Helpt dat niet, dan is je Garmin-sleutel misschien verlopen` };
   if (nacht?.datum !== vandaag) return { ernst: 1, tekst: "Synchroniseer je horloge voor het advies van vandaag" };
   const regels = advies({ slaap, batterij, hrv, dagen }, vandaag);
   if (regels.some(({ ernst }) => ernst === 2)) return { ernst: 2, tekst: "Doe vandaag rustig aan: herstel of licht bewegen" };
@@ -403,7 +407,7 @@ function toonMimir(gezondheid) {
   vind("m-accu").classList.toggle("let", batterij?.nu < 40);
   vind("m-accu").querySelector("b").textContent = batterij?.nu ?? "–";
   vind("m-accu").querySelector(".boog").setAttribute("stroke-dasharray", `${batterij?.nu ?? 0} 100`);
-  vind("m-wanneer").textContent = batterij ? `om ${klokTijd(batterij.tijd)}` : "";
+  vind("m-wanneer").textContent = batterij ? omTijd(batterij.tijd) : "";
   vind("m-nu").replaceChildren(...cijfers(
     ["HRV", hrv && `${hrv.nacht} ms`, hrv && (hrv.laag ? `normaal ${hrv.laag} tot ${hrv.hoog}` : HRV[hrv.stand])],
     ["Rusthartslag", pols?.rustpols, pols && kortDag(pols.datum)],
@@ -449,7 +453,8 @@ async function ververs() {
       beurt = await laatste().catch(() => beurt); // één gemiste controle is niet erg
     }
     if (!beurt || beurt.id === vorige || beurt.status !== "completed") return meld("GitHub is nog bezig. Nieuwe cijfers verschijnen hier vanzelf als het klaar is.");
-    if (beurt.conclusion !== "success") return meld("Ophalen bij Garmin is mislukt. Probeer het later opnieuw.");
+    if (beurt.conclusion !== "success") return meld("Ophalen bij Garmin is mislukt. Probeer het later opnieuw. Blijft het mislukken, dan is je Garmin-sleutel misschien verlopen: ",
+      maak("a", { href: "https://connect.garmin.com/app/settings/personalApiToken", target: "_blank", rel: "noopener", textContent: "maak een nieuwe" }), " en bewaar hem ", maak("a", { href: "https://github.com/stefanbru9/hud-prive/settings/secrets/actions", target: "_blank", rel: "noopener", textContent: "als secret GARMIN_API_KEY" }), ".");
     await laadSlaap();
     meld(`Alles opgehaald om ${klokTijd(Date.now())}. Is je Body Battery ouder? Open dan Garmin Connect, zodat je horloge synchroniseert, en ververs opnieuw.`);
   } catch (fout) {
@@ -490,7 +495,7 @@ function mimirZonderData(gekoppeld) {
   vind("m-oordeel").textContent = "";
   vind("m-ververs").hidden = true;
   if (!gekoppeld) vraagSleutel(lees(SLEUTEL) ? "GitHub weigert de sleutel in deze browser, dus je cijfers zijn niet te lezen." : "Er staat nog geen sleutel van GitHub in deze browser, dus je cijfers zijn niet te lezen.");
-  const uitleg = gekoppeld ? "Je cijfers laden lukt niet. MIMIR probeert het over 10 minuten opnieuw." : "Vul eerst je sleutel van GitHub in, bovenaan Health.";
+  const uitleg = gekoppeld ? "Je cijfers laden lukt niet. MIMIR probeert het zo opnieuw." : "Vul eerst je sleutel van GitHub in, bovenaan Health.";
   vind("m-kort").textContent = vind("m-briefing").textContent = uitleg;
 }
 

@@ -60,3 +60,8 @@ test("elk bestand dat de kopie voor zonder internet nodig heeft, bestaat, en elk
   for (const bestand of lijst.slice(1)) assert.ok(existsSync(new URL(bestand, import.meta.url)), bestand);
   for (const [, bestand] of html.matchAll(/<script src="([^"]+)"/g)) assert.ok(lijst.includes(bestand), bestand);
 });
+
+test("de kledingkast heeft ook alles voor zonder internet", () => {
+  const lijst = JSON.parse(lees("../sw.js").match(/PAGINA = (\[.*\])/)[1]);
+  for (const bestand of [...lijst.slice(1), "hud/sw-basis.js"]) assert.ok(existsSync(new URL("../" + bestand, import.meta.url)), bestand);
+});

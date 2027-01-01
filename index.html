@@ -3800,6 +3800,10 @@ document.addEventListener("visibilitychange", async () => {
   if (app.weerStatus !== "laden" && Date.now() - (app.weer?.opgehaald ?? 0) > VERS) laadWeer();
 });
 
+// Blijft de app in beeld staan, dan komt er 's nachts geen seintje van de browser.
+setInterval(() => { if (dagVanScherm !== datumSleutel()) document.dispatchEvent(new Event("visibilitychange")); }, 60000);
+navigator.serviceWorker?.register("sw.js").catch(console.error);
+
 (async () => {
   navigator.storage?.persist?.(); // vraagt de browser om je kast niet zelf op te ruimen
   const oudWeer = Instellingen.lees("weer");

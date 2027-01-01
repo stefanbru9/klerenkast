@@ -25,6 +25,12 @@ test("oude nacht wordt gemeld, ontbrekende metingen vallen weg", () => {
   assert.deepEqual(ernst({ slaap: nacht(6.5, "2026-12-27"), batterij: null, gisteren: null, dagen: dagen(50) }), [1, 1]);
   assert.deepEqual(ernst({ slaap: [], batterij: null, gisteren: null }), []);
 });
+test("een accu van gisteren geeft geen advies voor een zware dag, en lang geen cijfers wijst op de sleutel", () => {
+  const regels = pagina.advies({ slaap: nacht(8), batterij: { nu: 90, tijd: Date.parse("2026-12-27T12:00Z") } }, "2026-12-28");
+  assert.match(regels[1].tekst, /Nog geen Body Battery van vandaag/);
+  assert.ok(!regels.some(({ tekst }) => tekst.includes("zware dag")));
+  assert.match(pagina.oordeel({ slaap: nacht(8, "2026-12-24") }, "2026-12-28").tekst, /4 dagen achter/);
+});
 test("oordeel: zwaar, normaal, rustig, of eerst synchroniseren", () => {
   const ernst = (gezondheid) => pagina.oordeel(gezondheid, "2026-12-28").ernst, accu = (nu) => ({ nu });
   assert.equal(ernst({ slaap: nacht(8), batterij: accu(80), dagen: dagen(50, 50) }), 0);
