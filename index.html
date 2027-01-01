@@ -184,6 +184,7 @@ button.look:hover { border-color: #2f6675; box-shadow: 0 6px 20px rgb(18 19 22 /
 .zoek:focus-within { outline: 2px solid var(--inkt); }
 .zoek input { flex: 1; height: 50px; border: 0; outline: 0; background: none; color: var(--inkt); }
 .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.filterlade summary { min-height: 44px; align-content: center; cursor: pointer; color: var(--blauw); }
 .filters label { font-size: .875rem; color: var(--zacht); }
 select, .veld input { display: block; width: 100%; height: 48px; margin-top: 5px; padding: 0 12px; border: 1px solid #2f6675; border-radius: 3px; background: var(--vlak); color: var(--inkt); font-size: 1rem; font-weight: 400; }
 .regel { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; margin: 12px 0 8px; color: var(--zacht); }
@@ -305,6 +306,7 @@ legend { padding: 0; margin-bottom: 8px; }
 }
 @media (min-width: 700px) {
   .filters { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .filterlade summary { display: none; }
   .chips { flex-wrap: wrap; }
 }
 
@@ -2221,7 +2223,7 @@ const Schermen = {
       <header class="kop"><h1>Kledingkast</h1><a class="knop" href="#wensen">${icoon("ster")}Verlanglijst</a></header>
       <label class="zoek">${icoon("zoek")}<input id="zoek" type="search" placeholder="Zoek in je kast" aria-label="Zoek in je kast" value="${veilig(f.zoek)}"></label>
       ${chips("categorie", [["", "Alles"], ...CATEGORIEEN.map((c) => [c, MEERVOUD[c]])], f.categorie, "Categorie")}
-      <div class="filters">${keuze("kleur", Object.keys(KLEUREN))}${keuze("warmte", WARMTES)}${keuze("gelegenheid", GELEGENHEDEN)}${keuze("waterdicht", ["ja", "nee"])}${keuze("was", ["ja", "nee"], "In de was")}</div>
+      <details class="filterlade" ${matchMedia("(min-width: 700px)").matches || f.kleur || f.warmte || f.gelegenheid || f.waterdicht || f.was ? "open" : ""}><summary>Meer filters</summary><div class="filters">${keuze("kleur", Object.keys(KLEUREN))}${keuze("warmte", WARMTES)}${keuze("gelegenheid", GELEGENHEDEN)}${keuze("waterdicht", ["ja", "nee"])}${keuze("was", ["ja", "nee"], "In de was")}</div></details>
       ${zonderHals.length ? `<div class="vraag hals"><p><b>${zonderHals.length === 1 ? "Eén trui heeft" : `${zonderHals.length} truien hebben`} nog geen hals.</b> Vul die in, dan weet de app of er een kraag onder past.</p>${knop("Hals invullen", "hals", "", `data-id="${zonderHals[0].id}"`)}</div>` : ""}
       ${zonderPasvorm ? `<div class="vraag hals pasvorm"><p><b>Is het strak, normaal of baggy, en zit er print op?</b> Dat weet de app nog niet van ${zonderPasvorm === 1 ? "één kledingstuk" : `${zonderPasvorm} kledingstukken`}. Hoogstens twee tikken per stuk.</p>${knop("Nu invullen", "pasvorm")}</div>` : ""}
       <div id="resultaat">${Schermen.resultaat()}</div>`;
