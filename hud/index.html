@@ -184,7 +184,12 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #health > .ruim, #vrijetijd > .ruim { grid-column: span 8; }
 #health > .breed, #vrijetijd > .breed { grid-column: 1 / -1; }
 #h-ververs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-#m-ververs[hidden], #m-verversstand:empty { display: none; }
+#m-ververs[hidden], #m-ververs[hidden] ~ #m-telefoon, #m-verversstand:empty, .scan { display: none; }
+#koppeling { width: min(420px, calc(100vw - 24px)); padding: 0 18px 18px; border: 1px solid var(--a); background: var(--vlak); color: var(--tekst); }
+#koppeling::backdrop { background: rgb(0 0 0 / .7); }
+#koppeling :is(svg, video) { display: block; width: 100%; margin: 14px 0; background: #fff; }
+#koppeling video { aspect-ratio: 1; object-fit: cover; background: #000; }
+#koppeling li { margin-left: 20px; }
 #m-ververs:disabled { opacity: .5; cursor: progress; }
 #m-verversstand { flex: 1 1 300px; margin: 0; }
 #m-verversstand a { color: var(--a); text-decoration: underline; }
@@ -576,7 +581,8 @@ addEventListener("click", ({ target }) => {
           </details>
         </div>
         <form id="koppel" hidden>
-          <p>Maak een <a href="https://github.com/settings/personal-access-tokens/new?name=HUD+slaap&target_name=stefanbru9&expires_in=365&contents=write&actions=write" target="_blank" rel="noopener">leessleutel bij GitHub</a>. Kies bij Repository access alleen hud-prive, en controleer dat bij Permissions “Contents: Read-only” en “Actions: Read and write” staan. Dat laatste is voor de knop Ververs in Health. De sleutel blijft in deze browser.</p>
+          <button class="knop scan" type="button" data-scan>Scan de code op je pc</button>
+          <p>Maak een <a href="https://github.com/settings/personal-access-tokens/new?name=HUD+slaap&target_name=stefanbru9&expires_in=365&contents=write&actions=write" target="_blank" rel="noopener">leessleutel bij GitHub</a>. Kies bij Repository access alleen hud-prive, en controleer dat bij Permissions “Contents” en “Actions” op “Read and write” staan. Het eerste houdt je kleding gelijk op al je apparaten, het tweede is voor de knop Ververs in Health. De sleutel blijft in deze browser.</p>
           <label for="sleutel">Leessleutel van GitHub</label>
           <input id="sleutel" type="password" autocomplete="off" pattern="\s*(github_pat_|ghp_)\S+\s*" title="Een sleutel van GitHub begint met github_pat_. Een sleutel van Garmin werkt hier niet." required>
           <button class="knop">Koppel</button>
@@ -661,7 +667,8 @@ addEventListener("click", ({ target }) => {
     <div class="breed" id="h-ververs">
       <button class="knop" id="m-ververs" type="button" hidden>Ververs alles</button>
       <p id="m-verversstand" role="status"></p>
-      <form id="m-sleutel" hidden><label for="m-nieuw">Sleutel van GitHub</label><input id="m-nieuw" type="password" autocomplete="off" pattern="\s*(github_pat_|ghp_)\S+\s*" title="Een sleutel van GitHub begint met github_pat_. Een sleutel van Garmin werkt hier niet." required><button class="knop">Bewaar en ververs</button></form>
+      <button class="knop" id="m-telefoon" type="button">Koppel je telefoon</button>
+      <form id="m-sleutel" hidden><button class="knop scan" type="button" data-scan>Scan de code op je pc</button><label for="m-nieuw">Sleutel van GitHub</label><input id="m-nieuw" type="password" autocomplete="off" pattern="\s*(github_pat_|ghp_)\S+\s*" title="Een sleutel van GitHub begint met github_pat_. Een sleutel van Garmin werkt hier niet." required><button class="knop">Bewaar en ververs</button></form>
     </div>
     <section data-deel="vandaag" class="paneel" id="h-advies" aria-labelledby="t-advies"><div class="titel"><h2 id="t-advies">MIMIR, advies voor vandaag</h2></div><p id="m-oordeel"></p><div class="briefing" id="m-briefing">Cijfers laden…</div><p class="mono">Vaste regels op je Garmin-cijfers, geen medisch advies. Bij pijn, een blessure of klachten: ga naar je huisarts of fysio.</p></section>
     <section data-deel="vandaag" class="paneel" id="h-energie" aria-labelledby="t-energie" data-cijfers hidden><div class="titel"><h2 id="t-energie">Energie en herstel</h2><span class="stand" id="m-wanneer"></span></div>
@@ -1205,6 +1212,7 @@ async function laadWeer() {
   <script src="wedstrijden.js"></script>
   <script src="vandaag.js"></script>
   <script src="vrijetijd.js"></script>
+  <script src="koppel.js"></script>
   <script>
 vind("overleg").onsubmit = overleg;
 vind("rapport").open = new Date().getHours() < 12; // 's ochtends lees je het hele rapport, daarna is één blik genoeg
