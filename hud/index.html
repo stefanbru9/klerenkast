@@ -32,16 +32,16 @@ header { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 28px; padd
 .merk { align-self: center; padding: 8px 0; }
 .merk h1 { font: 600 17px var(--kop); letter-spacing: .14em; }
 .mono, .merk p, time { font-family: var(--mono); font-size: 12px; color: var(--zacht); }
-nav { display: flex; flex-wrap: wrap; flex: 1; }
-nav a { position: relative; display: flex; align-items: center; min-height: 58px; padding: 0 16px; font: 500 14px var(--kop); letter-spacing: .1em; text-transform: uppercase; color: var(--zacht); }
-nav a:hover { color: var(--tekst); }
-nav a[aria-current] { color: var(--a); background: var(--dof); }
-nav a[aria-current]::after { content: ""; position: absolute; inset: auto 10px 0; height: 2px; background: var(--a); }
+header nav { display: flex; flex-wrap: wrap; flex: 1; }
+header nav a { position: relative; display: flex; align-items: center; min-height: 58px; padding: 0 16px; font: 500 14px var(--kop); letter-spacing: .1em; text-transform: uppercase; color: var(--zacht); }
+header nav a:hover { color: var(--tekst); }
+header nav a[aria-current] { color: var(--a); background: var(--dof); }
+header nav a[aria-current]::after { content: ""; position: absolute; inset: auto 10px 0; height: 2px; background: var(--a); }
 .dag { align-self: center; text-align: right; }
 .dag b { display: block; font: 500 17px var(--mono); }
 
 /* ---------- Panelen ---------- */
-main { flex: 1; display: grid; grid-template-columns: minmax(300px, 340px) minmax(0, 1fr) minmax(300px, 340px); gap: 20px; padding: 22px 32px 28px; }
+main { flex: 1; display: grid; grid-template-columns: minmax(300px, 340px) minmax(0, 1fr) minmax(300px, 340px); gap: 16px; padding: 22px 32px 28px; }
 .kolom { display: flex; flex-direction: column; gap: 16px; }
 .paneel { position: relative; padding: 0 16px 16px; background: var(--lijn); clip-path: polygon(0 0, calc(100% - var(--hoek)) 0, 100% var(--hoek), 100% 100%, var(--hoek) 100%, 0 calc(100% - var(--hoek))); }
 .paneel::before { content: ""; position: absolute; inset: 1px; background: var(--vlak); clip-path: inherit; }
@@ -53,7 +53,8 @@ h2 { font: 500 14px var(--kop); letter-spacing: .1em; text-transform: uppercase;
 .stand:empty { display: none; }
 .stand.let { border-color: var(--let); color: var(--let); }
 
-.filters { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.filters { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; }
+.filters:empty { display: none; }
 .filters button { min-height: 28px; padding: 0 8px; border: 0; background: var(--dof); color: var(--zacht); font: 500 12px var(--mono); }
 .filters button:hover { color: var(--tekst); }
 .filters button[aria-pressed="true"] { background: var(--a); color: #04121a; }
@@ -100,7 +101,7 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 .knop { display: flex; align-items: center; min-height: 36px; padding: 0 14px; border: 0; background: var(--a); color: #04121a; font: 600 13px var(--kop); letter-spacing: .08em; text-transform: uppercase; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
 
 /* ---------- Midden ---------- */
-.midden { display: flex; flex-direction: column; gap: 6px; }
+.midden { display: flex; flex-direction: column; gap: 16px; }
 .groet { text-align: center; }
 .groet p:first-child { font: 500 34px/1.15 var(--kop); }
 .groet em { font-style: normal; color: var(--a); }
@@ -124,6 +125,7 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #taken li:first-child label { border-top: 0; }
 #taken li input { width: 18px; height: 18px; margin: 0; accent-color: var(--a); }
 #taken li p { -webkit-line-clamp: 2; }
+#taken .leeg { padding: 8px 4px; color: var(--zacht); }
 #taken li span { color: var(--zacht); }
 #taken li .let { color: var(--let); }
 #taken li :checked ~ p { color: var(--zacht); text-decoration: line-through; }
@@ -134,11 +136,18 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #agenda li.bezig { background: var(--dof); }
 #agenda li p { -webkit-line-clamp: 1; }
 #agenda small { display: block; color: var(--zacht); font-size: 13px; }
+/* Nieuws en Sport vullen op de pc hun kolom. Wat niet meer past, schuift naar een tweede kolom buiten beeld; pas() maakt dat onbereikbaar. */
+@media (min-width: 1100px) {
+  :is(#nieuws, #sport) { display: flex; flex-direction: column; flex: 1 1 380px; }
+  :is(#nieuws, #sport) ul { flex: 1 1 0; display: flex; flex-flow: column wrap; justify-content: space-between; min-height: 0; overflow: hidden; }
+  :is(#nieuws, #sport) li { width: 100%; }
+}
+@media (max-width: 1099px) { :is(#nieuws, #sport) li:nth-child(n+6) { display: none; } }
 #agendahulp a { color: var(--a); text-decoration: underline; }
 
 /* ---------- Tabs Nieuws en Sport ---------- */
-#krant { display: flex; flex-direction: column; width: 100%; max-width: 1680px; margin: 0 auto; }
-.krantkop { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+#krant { display: flex; flex-direction: column; width: 100%; }
+.krantkop { min-height: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 .krantkop h2 { font-size: 26px; }
 .krantkop .filters { flex: 1; gap: 6px; margin: 0; }
 .filters a { display: flex; align-items: center; min-height: 34px; padding: 0 12px; background: var(--dof); color: var(--zacht); font: 500 13px var(--mono); }
@@ -159,7 +168,7 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #krantstand:empty { display: none; }
 #rubrieken li h3 { margin: 0; font-size: 15px; font-family: inherit; }
 #duels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
-.eerst { margin: 6px 0 12px; padding: 14px; background: var(--dof); }
+.eerst { margin: 0 0 12px; padding: 14px; background: var(--dof); }
 .duel { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin: 10px 0 14px; font: 500 21px/1.25 var(--kop); }
 .duel span, #duels li p span { display: flex; align-items: center; gap: 8px; }
 .duel span + span { padding-left: 16px; border-left: 1px solid var(--lijn); }
@@ -314,9 +323,10 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 /* ---------- Tab Experimenteel Jarvis ---------- */
 #jarvis { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
 #j-kop { display: flex; align-items: center; gap: 14px; align-self: stretch; }
-#j-kop h2 { color: var(--zacht); }
+#j-kop h2 { font-size: 26px; }
 #j-open { margin-left: auto; }
-#j-waak { min-height: 32px; background: none; white-space: nowrap; cursor: pointer; }
+#j-kop .stand { min-height: 32px; align-content: center; }
+#j-waak { background: none; white-space: nowrap; cursor: pointer; }
 #j-waak[aria-pressed="true"] { background: var(--a); color: var(--grond); }
 #j-bol { position: relative; width: min(440px, 80vw); margin: auto 0 0; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--a) 13%, transparent), transparent 68%); }
 #j-bol canvas { display: block; width: 100%; aspect-ratio: 1; }
@@ -460,7 +470,6 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 .weg { width: 40px; height: 40px; border: 0; background: none; color: var(--zacht); font-size: 22px; }
 .weg:hover { color: var(--tekst); }
 #l-gezien { margin-top: 10px; }
-#a-kaarten { margin-top: 6px; }
 #a-kaarten:empty { display: none; }
 #a-kaarten > li { display: flex; flex-direction: column; padding: 0; background: var(--dof); }
 #a-kaarten a { flex: 1; height: auto; background: none; border: 0; }
@@ -473,9 +482,10 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #a-kaarten .doe button + button { border-left: 1px solid var(--lijn); color: var(--zacht); }
 #a-kaarten .doe button:hover { background: var(--lijn); color: var(--tekst); }
 #a-hulp { margin-top: 10px; }
+#a-hulp li:first-child { border-top: 0; }
 #a-hulp li { padding: 8px 4px; border-top: 1px solid var(--dof); }
 #a-hulp li a { display: inline; padding: 0; border: 0; background: none; color: var(--a); text-decoration: underline; }
-#e-dagen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 20px; margin-top: 6px; }
+#e-dagen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 16px; }
 #e-dagen li a { display: flex; gap: 12px; padding: 10px 4px; }
 #e-dagen img { flex: 0 0 104px; width: 104px; height: 78px; object-fit: cover; background: var(--dof); }
 #e-dagen p { font: 500 16px/1.3 var(--kop); }
@@ -521,7 +531,22 @@ iframe { flex: 1; width: 100%; min-height: calc(100vh - 59px); border: 0; }
 @keyframes s-paneel { from { opacity: 0; filter: brightness(3); clip-path: polygon(0 0, 0 0, 0 0, 0 2px, 0 2px, 0 2px); }
   45% { opacity: 1; clip-path: polygon(0 0, calc(100% - var(--hoek)) 0, 100% 2px, 100% 2px, var(--hoek) 2px, 0 2px); } }
 
-@media (min-width: 1100px) { #h-recent { flex: 1; } #v-lijst { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1100px) {
+  #h-recent { flex: 1; }
+  #v-lijst { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Een halve rij rekt uit, zodat er geen gaten overblijven. */
+  #w-oefeningen, #p-oefeningen, #m-trends { display: flex; flex-wrap: wrap; }
+  #w-oefeningen > li { flex: 1 1 250px; }
+  :is(#p-oefeningen, #m-trends) > li { flex: 1 1 calc(25% - 12px); }
+  #h-workout { display: flex; flex-direction: column; }
+  #w-oefeningen { flex: 1; }
+  #duels:not(:has(> [hidden])) { grid-template-columns: 2fr 1fr; }
+  #rubrieken { display: flex; flex-wrap: wrap; }
+  #rubrieken > * { flex: 1 1 calc(25% - 16px); }
+  #rubrieken:has(> :nth-child(6):last-child) > * { flex-basis: calc(33% - 16px); }
+  #d-voetbal ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+  #d-voetbal li:nth-child(2) { border-top: 0; }
+}
 @media (max-width: 1099px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } .kern { margin: 0; } header { padding-inline: 16px; } .midden { order: -1; } #health > *, #health > .ruim { grid-column: 1 / -1; } .kaarten { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); } }
 @media (max-width: 699px) { .kern text:not(#tijd):not(.vast) { display: none; } }
   </style>
@@ -725,12 +750,12 @@ addEventListener("click", ({ target }) => {
     <nav class="deelmenu" aria-label="Delen van Vrije tijd"><a href="#vrijetijd/muziek">Muziek</a><a href="#vrijetijd/lijst">Lijst</a><a href="#vrijetijd/tips">Tips</a><a href="#vrijetijd/breda">Breda</a></nav>
     <section data-deel="muziek" class="paneel" aria-labelledby="t-spotify"><div class="titel"><h2 id="t-spotify">Muziek</h2><span class="stand" id="sp-stand"></span></div>
       <form id="sp-koppel" hidden>
-        <ol>
+        <details><summary>Zo koppel je Spotify</summary><ol>
           <li>Je hebt Spotify Premium nodig. Open het <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">dashboard van Spotify</a>, log in en kies Create app.</li>
           <li>Verzin een naam zonder “Spotify” erin. Plak dit adres bij Redirect URIs:<code id="sp-terug"></code><button class="tekst" id="sp-kopieer" type="button">kopieer adres</button></li>
           <li>Vink Web API aan, accepteer de voorwaarden en kies Save.</li>
           <li>Kopieer de Client ID en plak hem hieronder. De Client Secret heb je niet nodig. Plak die nergens.</li>
-        </ol>
+        </ol></details>
         <label for="sp-id">Client ID</label>
         <input id="sp-id" autocomplete="off" spellcheck="false" pattern="\s*[0-9a-f]{32}\s*" title="32 tekens: cijfers en de letters a tot en met f" required>
         <button class="knop">Log in bij Spotify</button>
@@ -835,7 +860,7 @@ addEventListener("click", ({ target }) => {
   <script>
 // Een GitHub Action zet hier elk half uur de nieuwste koppen klaar (.github/workflows/nieuws.yml).
 const KOPPEN = "https://raw.githubusercontent.com/stefanbru9/klerenkast/nieuws/nieuws.json";
-const telefoon = matchMedia("(max-width: 699px)"), AANTAL = 5;
+const telefoon = matchMedia("(max-width: 699px)"), AANTAL = 24; // meer dan er op een hoog scherm past
 const vind = (id) => document.getElementById(id);
 const maak = (soort, eigen, ...kinderen) => { const el = Object.assign(document.createElement(soort), eigen); el.append(...kinderen); return el; };
 const lees = (naam) => { try { return localStorage.getItem(naam); } catch { return null; } };
@@ -886,8 +911,13 @@ const uniek = (items, gezien = new Set()) => items.filter(({ link }) => !gezien.
 // Op Overzicht staan alleen de belangrijkste koppen: van elke soort de eerste. Alles staat in de tabs.
 function toon(naam) {
   const teller = {}, items = uniek(koppen[naam]).map((item) => ({ ...item, rang: teller[item.soort] = (teller[item.soort] ?? 0) + 1 })).sort((a, b) => a.rang - b.rang);
-  vind(naam).querySelector("ul").replaceChildren(...items.slice(0, AANTAL).map(bericht));
+  const lijst = vind(naam).querySelector("ul");
+  lijst.replaceChildren(...items.slice(0, AANTAL).map(bericht));
+  pas(lijst);
 }
+const pas = (lijst) => { for (const rij of lijst.children) rij.inert = rij.offsetLeft > lijst.firstElementChild.offsetLeft; };
+const past = new ResizeObserver((vakken) => vakken.forEach(({ target }) => pas(target)));
+for (const naam of ["nieuws", "sport"]) past.observe(vind(naam).querySelector("ul"));
 
 // De tabs Nieuws en Sport: #nieuws toont van elk onderwerp het belangrijkste, #nieuws/Tech alles over één onderwerp.
 function toonKrant() {
@@ -1096,7 +1126,7 @@ function toonTaken() {
     return maak("li", {}, maak("label", {},
       maak("input", { type: "checkbox", checked: Boolean(klaar), onchange: ({ target }) => bewaarTaken(leesTaken().map((taak) => taak.id === id ? { ...taak, klaar: target.checked ? dagSleutel() : null } : taak)) }),
       maak("p", { textContent: tekst }), maak("span", { className: dringend ? "let" : "", textContent: !deadline ? "" : deadline < vandaag && !klaar ? "te laat" : dagNaam(deadline + "T12:00") })));
-  }) : [maak("li", { textContent: "Niets te doen. Zet hieronder je eerste taak." })]);
+  }) : [maak("li", { className: "leeg", textContent: "Niets te doen. Zet hieronder je eerste taak." })]);
   toonVandaag();
 }
 function bewaarTaken(taken) {
