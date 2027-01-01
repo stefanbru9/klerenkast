@@ -16,6 +16,7 @@
   --lijn: color-mix(in srgb, var(--a) 28%, #0b1820); --dof: color-mix(in srgb, var(--a) 12%, #0a151d); --hoek: 16px;
   --kop: "Chakra Petch", "Segoe UI", sans-serif; --mono: "JetBrains Mono", Consolas, monospace; }
 * { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 70px; } /* anders schuift de browser het menu uit beeld als je #health of #vrijetijd opent */
 [hidden] { display: none !important; }
 h1, h2, p, ul, dl, dd { margin: 0; padding: 0; }
 ul { list-style: none; }
@@ -243,6 +244,8 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 .kaarten > li { padding: 12px; background: var(--dof); }
 .kaarten h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .kaarten b { font: 500 21px var(--mono); }
+#krant .kaarten > li { padding: 0; background: none; }
+#krant .kaarten b { font: inherit; color: var(--a); }
 .grafiek { position: relative; height: 96px; margin: 10px 0 6px; border-bottom: 1px solid var(--lijn); touch-action: pan-y; cursor: crosshair; }
 .grafiek svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .grafiek polyline { fill: none; stroke: var(--a); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -479,7 +482,7 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 .bronnen a { text-decoration: underline; }
 @media (max-width: 1099px) { #vrijetijd > *, #vrijetijd > .ruim { grid-column: 1 / -1; } }
 iframe { flex: 1; width: 100%; min-height: calc(100vh - 59px); border: 0; }
-.balk, .kaartje, .terug { display: none; }
+.balk, #meer, .deelmenu, .kaartje, .terug { display: none; }
 
 /* ---------- Openingsanimatie: de kern start op, daarna klappen de panelen open ---------- */
 .schok { display: none; }
@@ -643,6 +646,7 @@ addEventListener("click", ({ target }) => {
     </div>
   </main>
   <main id="krant" aria-labelledby="t-krant" hidden>
+    <nav class="deelmenu" aria-label="Nieuws of sport"><a href="#nieuws">Nieuws</a><a href="#sport">Sport</a></nav>
     <div class="krantkop"><h2 id="t-krant"></h2><div class="filters" role="group" aria-label="Onderwerpen"></div></div>
     <p id="krantstand" role="status"></p>
     <div id="duels" hidden>
@@ -653,20 +657,21 @@ addEventListener("click", ({ target }) => {
     <div id="rubrieken"></div>
   </main>
   <main id="health" hidden>
+    <nav class="deelmenu" aria-label="Delen van Health"><a href="#health/vandaag">Vandaag</a><a href="#health/training">Training</a><a href="#health/week">Week</a><a href="#health/voortgang">Voortgang</a></nav>
     <div class="breed" id="h-ververs">
       <button class="knop" id="m-ververs" type="button" hidden>Ververs alles</button>
       <p id="m-verversstand" role="status"></p>
       <form id="m-sleutel" hidden><label for="m-nieuw">Sleutel van GitHub</label><input id="m-nieuw" type="password" autocomplete="off" pattern="\s*(github_pat_|ghp_)\S+\s*" title="Een sleutel van GitHub begint met github_pat_. Een sleutel van Garmin werkt hier niet." required><button class="knop">Bewaar en ververs</button></form>
     </div>
-    <section class="paneel" id="h-advies" aria-labelledby="t-advies"><div class="titel"><h2 id="t-advies">MIMIR, advies voor vandaag</h2></div><p id="m-oordeel"></p><div class="briefing" id="m-briefing">Cijfers laden…</div><p class="mono">Vaste regels op je Garmin-cijfers, geen medisch advies. Bij pijn, een blessure of klachten: ga naar je huisarts of fysio.</p></section>
-    <section class="paneel" id="h-energie" aria-labelledby="t-energie" data-cijfers hidden><div class="titel"><h2 id="t-energie">Energie en herstel</h2><span class="stand" id="m-wanneer"></span></div>
+    <section data-deel="vandaag" class="paneel" id="h-advies" aria-labelledby="t-advies"><div class="titel"><h2 id="t-advies">MIMIR, advies voor vandaag</h2></div><p id="m-oordeel"></p><div class="briefing" id="m-briefing">Cijfers laden…</div><p class="mono">Vaste regels op je Garmin-cijfers, geen medisch advies. Bij pijn, een blessure of klachten: ga naar je huisarts of fysio.</p></section>
+    <section data-deel="vandaag" class="paneel" id="h-energie" aria-labelledby="t-energie" data-cijfers hidden><div class="titel"><h2 id="t-energie">Energie en herstel</h2><span class="stand" id="m-wanneer"></span></div>
       <div id="m-energie">
         <div class="reactor" id="m-accu"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="streep" cx="100" cy="100" r="95" stroke-width="7" stroke-dasharray="1.500 6"/><circle cx="100" cy="100" r="80" stroke-width="11"/><circle class="boog" cx="100" cy="100" r="80" stroke-width="11" pathLength="100"/><circle class="streep" cx="100" cy="100" r="66" stroke-dasharray="60 20"/></svg><b></b><span>Body Battery</span></div>
         <dl class="cijfers" id="m-nu"></dl>
       </div>
     </section>
-    <section class="paneel" id="h-nacht" aria-labelledby="t-nacht" data-cijfers hidden><div class="titel"><h2 id="t-nacht">Laatste nacht</h2><span class="stand" id="m-score"></span></div><div id="m-nacht"></div></section>
-    <section class="paneel ruim" id="h-workout" aria-labelledby="t-workout" data-cijfers hidden><div class="titel"><h2 id="t-workout">Vorige workout</h2><span class="stand" id="w-wanneer"></span></div>
+    <section data-deel="vandaag" class="paneel" id="h-nacht" aria-labelledby="t-nacht" data-cijfers hidden><div class="titel"><h2 id="t-nacht">Laatste nacht</h2><span class="stand" id="m-score"></span></div><div id="m-nacht"></div></section>
+    <section data-deel="training" class="paneel ruim" id="h-workout" aria-labelledby="t-workout" data-cijfers hidden><div class="titel"><h2 id="t-workout">Vorige workout</h2><span class="stand" id="w-wanneer"></span></div>
       <div class="filters" id="w-keuze"></div>
       <dl class="cijfers" id="w-kop"></dl>
       <p id="w-hulp" hidden>Je horloge raadde hier zelf de oefeningen. Zet ze goed in Garmin Connect, dan staan ze hier na de volgende ophaalbeurt ook goed.</p>
@@ -674,23 +679,23 @@ addEventListener("click", ({ target }) => {
       <details id="w-alle"><summary></summary><ol></ol></details>
     </section>
     <div class="kolom" data-cijfers hidden>
-      <section class="paneel" id="h-zones" aria-labelledby="t-zones"><div class="titel"><h2 id="t-zones">Hartslag in deze workout</h2></div><ul id="w-zones"></ul></section>
-      <section class="paneel" id="h-recent" aria-labelledby="t-recent"><div class="titel"><h2 id="t-recent">Laatste activiteiten</h2></div><ul id="m-recent"></ul></section>
+      <section data-deel="training" class="paneel" id="h-zones" aria-labelledby="t-zones"><div class="titel"><h2 id="t-zones">Hartslag in deze workout</h2></div><ul id="w-zones"></ul></section>
+      <section data-deel="training" class="paneel" id="h-recent" aria-labelledby="t-recent"><div class="titel"><h2 id="t-recent">Laatste activiteiten</h2></div><ul id="m-recent"></ul></section>
     </div>
-    <section class="paneel breed" id="h-week" aria-labelledby="t-week" data-cijfers hidden><div class="titel"><h2 id="t-week">Weekrapport van MIMIR</h2><span class="stand" id="r-stand"></span></div><div class="filters" id="r-weken"></div>
+    <section data-deel="week" class="paneel breed" id="h-week" aria-labelledby="t-week" data-cijfers hidden><div class="titel"><h2 id="t-week">Weekrapport van MIMIR</h2><span class="stand" id="r-stand"></span></div><div class="filters" id="r-weken"></div>
       <ol id="r-dagen"></ol>
       <div id="r-oordeel"><div><h3>Ging goed</h3><div class="briefing" id="r-goed"></div></div><div><h3>Moet beter</h3><div class="briefing" id="r-beter"></div></div></div>
     </section>
-    <section class="paneel breed" id="h-voortgang" aria-labelledby="t-voortgang" data-cijfers hidden><div class="titel"><h2 id="t-voortgang">Voortgang per oefening</h2><span class="stand" id="p-stand"></span></div><div class="filters" id="p-groepen"></div><ul class="kaarten" id="p-oefeningen"></ul><p class="mono">Hoogste gewicht per training. Een record is een zwaarder gewicht, of meer herhalingen dan ooit op een gewicht dat je al deed. Het telt vanaf je derde training met die oefening, binnen je Garmin-geschiedenis.</p></section>
-    <section class="paneel breed" id="h-verbanden" aria-labelledby="t-verbanden" data-cijfers hidden><div class="titel"><h2 id="t-verbanden">Verbanden in je cijfers</h2></div><ul class="kaarten" id="v-lijst"></ul>
+    <section data-deel="voortgang" class="paneel breed" id="h-voortgang" aria-labelledby="t-voortgang" data-cijfers hidden><div class="titel"><h2 id="t-voortgang">Voortgang per oefening</h2><span class="stand" id="p-stand"></span></div><div class="filters" id="p-groepen"></div><ul class="kaarten" id="p-oefeningen"></ul><p class="mono">Hoogste gewicht per training. Een record is een zwaarder gewicht, of meer herhalingen dan ooit op een gewicht dat je al deed. Het telt vanaf je derde training met die oefening, binnen je Garmin-geschiedenis.</p></section>
+    <section data-deel="voortgang" class="paneel breed" id="h-verbanden" aria-labelledby="t-verbanden" data-cijfers hidden><div class="titel"><h2 id="t-verbanden">Verbanden in je cijfers</h2></div><ul class="kaarten" id="v-lijst"></ul>
       <p class="mono">Sessie: hoeveel je per set verplaatste (herhalingen × kg), vergeleken met je vorige keren. 100% is normaal voor jou. Elke stip is één dag: hoe hoger, hoe hoger je sessie, slaapscore of stress. Een verband is geen bewijs dat het één het ander veroorzaakt.</p>
     </section>
-    <section class="paneel breed" aria-labelledby="t-trends" data-cijfers hidden><div class="titel"><h2 id="t-trends">Je cijfers over tijd</h2></div><div class="filters" id="m-periode"></div><ul class="kaarten" id="m-trends"></ul>
+    <section data-deel="voortgang" class="paneel breed" aria-labelledby="t-trends" data-cijfers hidden><div class="titel"><h2 id="t-trends">Je cijfers over tijd</h2></div><div class="filters" id="m-periode"></div><ul class="kaarten" id="m-trends"></ul>
       <details><summary>Alle dagen als tabel</summary><div class="rol" tabindex="0" role="region" aria-labelledby="t-trends"><table id="m-tabel"></table></div></details>
     </section>
-    <section class="paneel ruim" aria-labelledby="t-schema"><div class="titel"><h2 id="t-schema">Jouw upper en lower</h2></div><div class="filters" id="s-dagen"></div><ol id="s-oefeningen"></ol><p class="mono" id="s-uitleg" hidden>Je werkt per set van 8 naar 10 herhalingen. Haal je 10 in alle sets op dat gewicht, dan gaat het gewicht omhoog en begin je weer bij 8. Opwarmsets blijven gelijk. Stop een set als je techniek slordig wordt. Pijn? Stop de oefening en ga naar een fysio of huisarts.</p></section>
+    <section data-deel="training" class="paneel ruim" aria-labelledby="t-schema"><div class="titel"><h2 id="t-schema">Jouw upper en lower</h2></div><div class="filters" id="s-dagen"></div><ol id="s-oefeningen"></ol><p class="mono" id="s-uitleg" hidden>Je werkt per set van 8 naar 10 herhalingen. Haal je 10 in alle sets op dat gewicht, dan gaat het gewicht omhoog en begin je weer bij 8. Opwarmsets blijven gelijk. Stop een set als je techniek slordig wordt. Pijn? Stop de oefening en ga naar een fysio of huisarts.</p></section>
     <div class="kolom">
-    <section class="paneel" aria-labelledby="t-overleg"><div class="titel"><h2 id="t-overleg">Overleg met MIMIR</h2><span class="stand">via Claude</span></div>
+    <section data-deel="vandaag" class="paneel" aria-labelledby="t-overleg"><div class="titel"><h2 id="t-overleg">Overleg met MIMIR</h2><span class="stand">via Claude</span></div>
       <form id="overleg">
         <label for="vraag">Je vraag</label>
         <textarea id="vraag" rows="3" maxlength="1000" placeholder="Bijvoorbeeld: ik heb morgen tennis, wat train ik vandaag?" required></textarea>
@@ -698,7 +703,7 @@ addEventListener("click", ({ target }) => {
         <p class="mono" id="overlegstand" role="status">Je vraag wordt gekopieerd met je Garmin-cijfers, trainingen en schema. Plak hem in Claude en verstuur hem daar.</p>
       </form>
     </section>
-    <section class="paneel" aria-labelledby="t-log">
+    <section data-deel="training" class="paneel" aria-labelledby="t-log">
       <div class="titel"><h2 id="t-log">Trainingslog</h2></div>
       <ul id="m-log"></ul>
       <form id="oefening">
@@ -710,7 +715,8 @@ addEventListener("click", ({ target }) => {
     </div>
   </main>
   <main id="vrijetijd" hidden>
-    <section class="paneel" aria-labelledby="t-spotify"><div class="titel"><h2 id="t-spotify">Muziek</h2><span class="stand" id="sp-stand"></span></div>
+    <nav class="deelmenu" aria-label="Delen van Vrije tijd"><a href="#vrijetijd/muziek">Muziek</a><a href="#vrijetijd/lijst">Lijst</a><a href="#vrijetijd/tips">Tips</a><a href="#vrijetijd/breda">Breda</a></nav>
+    <section data-deel="muziek" class="paneel" aria-labelledby="t-spotify"><div class="titel"><h2 id="t-spotify">Muziek</h2><span class="stand" id="sp-stand"></span></div>
       <form id="sp-koppel" hidden>
         <ol>
           <li>Je hebt Spotify Premium nodig. Open het <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">dashboard van Spotify</a>, log in en kies Create app.</li>
@@ -740,7 +746,7 @@ addEventListener("click", ({ target }) => {
       </div>
       <p id="sp-melding" role="status"></p>
     </section>
-    <section class="paneel ruim" aria-labelledby="t-lijst"><div class="titel"><h2 id="t-lijst">Kijk- en gamelijst</h2><span class="stand" id="l-stand"></span></div>
+    <section data-deel="lijst" class="paneel ruim" aria-labelledby="t-lijst"><div class="titel"><h2 id="t-lijst">Kijk- en gamelijst</h2><span class="stand" id="l-stand"></span></div>
       <form id="l-form">
         <div class="filters" id="l-soort" role="group" aria-label="Soort"></div>
         <input id="l-zoek" type="search" aria-label="Zoek een titel" placeholder="Zoek een titel" maxlength="80" autocomplete="off" required>
@@ -752,13 +758,13 @@ addEventListener("click", ({ target }) => {
       <details id="l-gezien" hidden><summary></summary><ul></ul></details>
       <p class="mono bronnen">Datums van <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> en <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a>, elke 12 uur nagekeken.</p>
     </section>
-    <section class="paneel breed" aria-labelledby="t-aanbevolen"><div class="titel"><h2 id="t-aanbevolen">Aanbevolen</h2><span class="stand" id="a-stand" role="status"></span></div>
+    <section data-deel="tips" class="paneel breed" aria-labelledby="t-aanbevolen"><div class="titel"><h2 id="t-aanbevolen">Aanbevolen</h2><span class="stand" id="a-stand" role="status"></span></div>
       <div class="filters" id="a-soort" role="group" aria-label="Soort"></div>
       <ul class="kaarten" id="a-kaarten"></ul>
       <ul id="a-hulp"></ul>
       <p class="mono bronnen">Films en series: <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Waar je kunt kijken: <a href="https://www.justwatch.com/nl" target="_blank" rel="noopener">JustWatch</a>. Games: <a href="https://store.steampowered.com" target="_blank" rel="noopener">Steam</a>.</p>
     </section>
-    <section class="paneel breed" aria-labelledby="t-breda"><div class="titel"><h2 id="t-breda">Te doen in Breda</h2><span class="stand" id="e-stand" role="status"></span></div>
+    <section data-deel="breda" class="paneel breed" aria-labelledby="t-breda"><div class="titel"><h2 id="t-breda">Te doen in Breda</h2><span class="stand" id="e-stand" role="status"></span></div>
       <div class="filters" id="e-periode" role="group" aria-label="Periode"></div>
       <div id="e-dagen"></div>
       <details id="e-loopt" hidden><summary></summary><ul></ul></details>
@@ -807,10 +813,16 @@ addEventListener("click", ({ target }) => {
   </main>
   <nav class="balk" aria-label="Menu onderaan">
     <a href="#nieuws"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7 9h10M7 12h5M7 15h5M15 12h2v3h-2z"/></svg>Nieuws</a>
-    <a href="#sport"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.600 5.600c4 3.500 4 9.300 0 12.800M18.400 5.600c-4 3.500-4 9.300 0 12.800"/></svg>Sport</a>
+    <a href="#health"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Health</a>
     <a class="hart" href="#overzicht"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="10" stroke-dasharray="7 3.470"/></svg>Overzicht</a>
-    <a href="#agenda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>Planning</a>
     <a href="#kledingkast"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6a2 2 0 1 1 2 2v3M12 11 3 17v2h18v-2Z"/></svg>Kast</a>
+    <button type="button" popovertarget="meer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/></svg>Meer</button>
+  </nav>
+  <nav id="meer" class="meer" aria-label="Meer" popover>
+    <a href="#agenda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>Planning</a>
+    <a href="#sport"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.600 5.600c4 3.500 4 9.300 0 12.800M18.400 5.600c-4 3.500-4 9.300 0 12.800"/></svg>Sport</a>
+    <a href="#vrijetijd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0ZM19 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0Z"/></svg>Vrije tijd</a>
+    <a href="#jarvis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4M9 6v12M13 9v6M17 4v16M21 10v4"/></svg>Jarvis</a>
   </nav>
   <iframe id="kledingkast-app" title="Kledingkast" allow="geolocation; camera; clipboard-read; clipboard-write; web-share" hidden></iframe>
   <script>
@@ -1137,8 +1149,18 @@ function wissel() {
   const scherm = eigen ? vak : { agenda: "agenda", taken: "agenda" }[vak] ?? "overzicht";
   document.body.dataset.scherm = scherm;
   if (telefoon.matches && !open) { if (["gezondheid", "taken", "weervak"].includes(vak)) vind(vak).scrollIntoView(); else scrollTo(0, 0); }
-  for (const link of document.querySelectorAll("header nav a, .balk a")) {
-    if (link.hash === "#" + (eigen || link.closest(".balk") ? scherm : "overzicht")) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+  // Op de telefoon is een lang scherm verdeeld in delen: #health/training. De pc toont ze allemaal.
+  vind("krant").classList.toggle("alles", !deel);
+  for (const blad of [vind("health"), vind("vrijetijd")]) {
+    const delen = [...blad.querySelectorAll("[data-deel]")], nu = delen.some((stuk) => stuk.dataset.deel === deel) ? deel : delen[0].dataset.deel;
+    blad.dataset.nu = nu;
+    for (const stuk of delen) stuk.classList.toggle("elders", stuk.dataset.deel !== nu);
+    for (const link of blad.querySelectorAll(".deelmenu a")) link.toggleAttribute("aria-current", link.hash.endsWith("/" + nu));
+  }
+  for (const link of document.querySelectorAll("#krant .deelmenu a")) link.toggleAttribute("aria-current", link.hash === "#" + vak);
+  for (const link of document.querySelectorAll("header nav a, .balk a, #meer a")) {
+    const balk = link.closest(".balk, #meer"); // Sport zit op de telefoon onder Nieuws
+    if (link.hash === "#" + (eigen || balk ? balk?.matches(".balk") && scherm === "sport" ? "nieuws" : scherm : "overzicht")) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
   }
   if (vrij) toonVrijetijd();
 }
@@ -1164,6 +1186,7 @@ async function laadWeer() {
       maak("small", { textContent: hourly.time[i].slice(11, 16) }), `${Math.round(hourly.temperature_2m[i])}°`,
       maak("small", { className: hourly.precipitation_probability[i] >= 50 ? "nat" : "", textContent: `${hourly.precipitation_probability[i] ?? 0}%`, title: "kans op neerslag" }))));
     vind("k-graden").textContent = graden;
+    vind("k-graden").parentElement.href = "#weervak";
     vind("k-weer").textContent = `${lucht}, ${kans} kans op neerslag`;
     toonVandaag();
   } catch (fout) {
@@ -1195,6 +1218,7 @@ ronde(); setInterval(ronde, 600000); document.addEventListener("visibilitychange
 // Start de app mee met de pc, dan is de wifi er vaak nog niet. Zodra er internet is, alles opnieuw.
 addEventListener("online", () => { laatste = 0; ronde(); begin(laadLog, laadSchema); });
 addEventListener("hashchange", wissel);
+vind("meer").onclick = () => vind("meer").hidePopover();
 begin(laadLog, laadSchema, startVrijetijd);
 if (new URLSearchParams(location.search).get("jarvis") === "ai") openJarvis().then(wissel); // terug van het inloggen bij OpenRouter
 navigator.serviceWorker?.register("sw.js").catch(console.error);
