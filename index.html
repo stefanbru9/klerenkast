@@ -585,8 +585,12 @@ details#meer-details { padding: 12px 0; border-block: 1px solid #2f6675; }
       <button class="knop" type="submit">Opslaan</button>
     </form>
     <section>
+      <h3>Pc en telefoon</h3>
+      <p id="koppel-status" class="hulp" role="status"></p>
+    </section>
+    <section>
       <h3>Reservekopie</h3>
-      <p class="hulp">Je kast staat alleen in deze browser. Bewaar af en toe een kopie. Daarmee zet je je kast ook over naar een ander apparaat.</p>
+      <p class="hulp">Je favorieten en je dagboek staan alleen in deze browser, en zonder koppeling je kleding ook. Bewaar daarom af en toe een kopie.</p>
       <p id="bewaar-status" class="hulp"></p>
       <div class="knoppen">
         <button class="knop" type="button" data-actie="kopie-maken">Kopie maken</button>
@@ -734,6 +738,7 @@ const opsomming = (lijst) => new Intl.ListFormat("nl").format(lijst);
 
 const Opslag = (() => {
   let database;
+  const gewijzigd = (lade) => { if (lade === "kleding") dispatchEvent(new Event("kleding-gewijzigd")); };
 
   function open() {
     database ??= new Promise((gelukt, mislukt) => {
@@ -779,8 +784,20 @@ const Opslag = (() => {
   return {
     alles: (lade) => voerUit(lade, "readonly", (t) => t.objectStore(lade).getAll()),
     // Zonder id komt er iets nieuws bij, met id wordt het oude vervangen.
-    bewaar: (lade, ...dingen) => voerUit(lade, "readwrite", (t) => { dingen.forEach((ding) => t.objectStore(lade).put(ding)); }),
-    verwijder: (lade, ...sleutels) => voerUit(lade, "readwrite", (t) => { sleutels.forEach((sleutel) => t.objectStore(lade).delete(sleutel)); }),
+    bewaar: (lade, ...dingen) => voerUit(lade, "readwrite", (t) => { dingen.forEach((ding) => t.objectStore(lade).put(ding)); }).then(() => gewijzigd(lade)),
+    verwijder: (lade, ...sleutels) => voerUit(lade, "readwrite", (t) => { sleutels.forEach((sleutel) => t.objectStore(lade).delete(sleutel)); }).then(() => gewijzigd(lade)),
+    // Zet kleding van een ander apparaat erin: [{ id, oud, nieuw }]. Zonder oud komt het erbij, zonder nieuw gaat het weg.
+    // Heb je een stuk intussen zelf aangepast (dan klopt oud niet meer), dan blijft jouw versie staan.
+    wissel: (wissels, gelijk) => voerUit("kleding", "readwrite", (t) => {
+      const kleding = t.objectStore("kleding");
+      for (const wissel of wissels) {
+        if (!wissel.oud) { kleding.put(wissel.nieuw).onsuccess = ({ target }) => { wissel.id = target.result; }; continue; }
+        kleding.get(wissel.id).onsuccess = ({ target }) => {
+          if (!target.result || !gelijk(target.result, wissel.oud)) return;
+          if (wissel.nieuw) kleding.put(wissel.nieuw); else kleding.delete(wissel.id);
+        };
+      }
+    }),
     // Vervangt alles in één keer. Gaat er iets mis, dan blijft de oude inhoud staan.
     vervangAlles: (inhoud) => voerUit(Object.keys(inhoud), "readwrite", (t) => {
       for (const [lade, dingen] of Object.entries(inhoud)) {
@@ -800,6 +817,164 @@ const Instellingen = {
     try { localStorage.setItem("klerenkast-" + naam, JSON.stringify(waarde)); } catch (fout) { console.error(fout); } // de app werkt ook zonder
   },
 };
+</script>
+  <script>
+// ===== js/koppeling.js =====
+// Houdt je kleding gelijk op al je apparaten, via de branch "kledingkast" in je privé-repository hud-prive.
+// Dat werkt alleen met de GitHub-sleutel uit de HUD. Zonder sleutel blijft de kast gewoon op dit apparaat.
+
+const Koppeling = (() => {
+  const REPO = "https://api.github.com/repos/stefanbru9/hud-prive/", TAK = "kledingkast", SLEUTEL = "hud-leessleutel", KAST = "kast.json";
+  const PER_KEER = 20; // zoveel nieuwe stukken per keer, zodat je weinig kwijt bent als je de app halverwege sluit
+  const RUST = 800; // GitHub staat hoogstens 80 nieuwe bestanden per minuut toe
+
+  // Zelfde inhoud, ook als de volgorde anders is of een leeg veld ontbreekt.
+  const vorm = (ding) => JSON.stringify(ding, (_, waarde) => waarde && typeof waarde === "object" && !Array.isArray(waarde)
+    ? Object.fromEntries(Object.entries(waarde).filter(([, inhoud]) => inhoud != null).sort(([a], [b]) => (a < b ? -1 : 1))) : waarde);
+  const gelijk = (a, b) => vorm(a) === vorm(b);
+
+  // basis: de stand van de vorige keer. Zo is te zien op welk apparaat iets is veranderd.
+  // Is een stuk op beide veranderd, dan wint dit apparaat. Een wijziging wint van weggooien, zodat er niets kwijtraakt.
+  function voegSamen(basis, hier, daar) {
+    // Is een kant helemaal leeg, dan is die waarschijnlijk gewist. Dat telt niet als weggooien.
+    if (Object.keys(basis).length > 1 && (!Object.keys(hier).length || !Object.keys(daar).length)) basis = {};
+    const samen = {};
+    for (const code of new Set([...Object.keys(daar), ...Object.keys(hier)])) {
+      const stuk = gelijk(hier[code], basis[code]) ? daar[code] : gelijk(daar[code], basis[code]) ? hier[code] : hier[code] ?? daar[code];
+      if (stuk) samen[code] = stuk;
+    }
+    return samen;
+  }
+
+  // De code die GitHub zelf ook aan een bestand geeft. Zo hoeft een foto die er al staat niet nog eens over het internet.
+  async function fotoCode(foto) {
+    const hash = await crypto.subtle.digest("SHA-1", await new Blob([`blob ${foto.size}\0`, foto]).arrayBuffer());
+    return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function github(pad, body, method = body ? "POST" : "GET") {
+    const antwoord = await fetch(REPO + pad, {
+      method, cache: "no-store", signal: AbortSignal.timeout(60000), body: body && JSON.stringify(body),
+      headers: { Authorization: "Bearer " + localStorage.getItem(SLEUTEL), Accept: body || pad.startsWith("git/ref") ? "application/vnd.github+json" : "application/vnd.github.raw+json" },
+    });
+    if (!antwoord.ok) throw Object.assign(new Error("status " + antwoord.status), { status: antwoord.status, schrijven: Boolean(body) });
+    return antwoord;
+  }
+  const maak = async (pad, body) => (await (await github(pad, body)).json()).sha;
+
+  const zonderFoto = ({ id, foto, ...rest }) => ({ ...rest, foto: foto?.size });
+  const zelfde = (a, b) => gelijk(zonderFoto(a), zonderFoto(b));
+
+  // Eén keer heen en weer. Geeft true als er nog kleding wacht op de volgende keer.
+  async function ronde(nieuwHier) {
+    let basis = Instellingen.lees("koppeling") ?? { commit: null, stukken: {}, ids: {} };
+    const stukken = new Map((await Opslag.alles("kleding")).filter((stuk) => !stuk.voorbeeld).map((stuk) => [stuk.id, stuk]));
+    const fotos = new Map(), regels = new Map();
+    for (const [id, { id: _, foto, ...rest }] of stukken) {
+      const code = foto ? await fotoCode(foto) : undefined;
+      if (code) fotos.set(code, foto);
+      regels.set(id, JSON.parse(vorm({ ...rest, foto: code, fotosoort: foto?.type })));
+    }
+
+    const commit = (await (await github(`git/ref/heads/${TAK}`)).json()).object.sha;
+    const daar = commit === basis.commit ? basis.stukken : (await (await github(`contents/${KAST}?ref=${commit}`)).json()).kleding;
+
+    // Elk stuk heeft een code die op alle apparaten gelijk is; het nummer in de kast verschilt per apparaat.
+    const ids = { ...basis.ids }, bekend = new Set(Object.values(ids)), hier = {};
+    for (const [code, id] of Object.entries(ids)) if (regels.has(id)) hier[code] = regels.get(id);
+    const nieuw = [...regels].filter(([id]) => !bekend.has(id)), los = [];
+    for (const [id, regel] of nieuw) { // staat precies hetzelfde stuk er al, dan is het geen nieuw stuk
+      const code = Object.keys(daar).find((code) => !hier[code] && !basis.stukken[code] && gelijk(daar[code], regel));
+      if (code) { hier[code] = regel; ids[code] = id; } else los.push([id, regel]);
+    }
+    for (const [id, regel] of los.slice(0, PER_KEER)) { const code = crypto.randomUUID(); hier[code] = regel; ids[code] = id; }
+    const samen = voegSamen(basis.stukken, hier, daar);
+
+    // Eerst ophalen. Dat lukt ook met een sleutel die alleen mag lezen.
+    const anders = [...new Set([...Object.keys(hier), ...Object.keys(samen)])].filter((code) => !gelijk(hier[code], samen[code]));
+    const wissels = [];
+    for (const code of anders) {
+      const regel = samen[code], wissel = { code, id: ids[code], oud: hier[code] && stukken.get(ids[code]) };
+      if (regel) {
+        const { foto, fotosoort, ...rest } = regel;
+        const { kleding: [stuk] } = await leesKopie(new Blob([JSON.stringify({ app: "klerenkast", versie: 2, kleding: [{ ...rest, id: wissel.id ?? 1 }], favorieten: [], gedragen: [] })]));
+        if (foto) {
+          if (!/^[0-9a-f]{40}$/.test(foto) || !/^image\/(jpeg|png|webp)$/.test(fotosoort)) throw new Error("Onbekende foto");
+          stuk.foto = fotos.get(foto) ?? new Blob([await (await github("git/blobs/" + foto)).arrayBuffer()], { type: fotosoort });
+        }
+        if (!wissel.id) delete stuk.id;
+        wissel.nieuw = stuk;
+      }
+      wissels.push(wissel);
+      toon(`Kleding ophalen: ${wissels.length} van ${anders.length}…`);
+    }
+    if (wissels.length) {
+      await Opslag.wissel(wissels, zelfde);
+      for (const { code, id } of wissels) ids[code] = id;
+    }
+    const onthoud = (commit, kleding) => {
+      basis = { commit, stukken: kleding, ids: Object.fromEntries(Object.keys(kleding).filter((code) => ids[code]).map((code) => [code, ids[code]])) };
+      Instellingen.bewaar("koppeling", basis);
+    };
+    onthoud(commit, daar);
+    if (wissels.length) await nieuwHier();
+
+    if (!gelijk(samen, daar)) {
+      const opGithub = new Set(Object.values(daar).map(({ foto }) => foto)), sturen = [...new Set(Object.values(samen).map(({ foto }) => foto))].filter((foto) => foto && !opGithub.has(foto));
+      for (const [i, code] of sturen.entries()) {
+        toon(`Foto's versturen: ${i + 1} van ${sturen.length}…`);
+        const tekst = await fotoNaarTekst(fotos.get(code));
+        if (await maak("git/blobs", { content: tekst.slice(tekst.indexOf(",") + 1), encoding: "base64" }) !== code) throw new Error("Foto kwam niet goed aan");
+        await new Promise((klaar) => setTimeout(klaar, RUST));
+      }
+      const bestand = (path, inhoud) => ({ path, mode: "100644", type: "blob", ...inhoud });
+      const tree = await maak("git/trees", { tree: [bestand(KAST, { content: JSON.stringify({ kleding: samen }) }),
+        ...[...new Set(Object.values(samen).map(({ foto }) => foto).filter(Boolean))].map((sha) => bestand("foto/" + sha, { sha }))] });
+      const nieuwste = await maak("git/commits", { message: "Kledingkast bijgewerkt", tree, parents: [commit] });
+      await github(`git/refs/heads/${TAK}`, { sha: nieuwste }, "PATCH"); // weigert als een ander apparaat net voor was
+      onthoud(nieuwste, samen);
+    }
+    return los.length > PER_KEER;
+  }
+
+  let stand = "", fout = "", bezig = null, nogEens = false;
+  function toon(tekst) { stand = tekst; vind("koppel-status").textContent = tekst; }
+
+  function uitleg({ status, schrijven }) {
+    if (status === 401) return "Je GitHub-sleutel is verlopen of ingetrokken. Koppel dit apparaat opnieuw in de HUD, bij Health.";
+    if (schrijven && [403, 404].includes(status)) return "Je GitHub-sleutel mag alleen lezen, dus nieuwe kleding gaat nog niet naar je andere apparaat.";
+    if ([403, 404].includes(status)) return "Je GitHub-sleutel kan niet bij je gedeelde kast.";
+    return "";
+  }
+
+  async function werkBij(nieuwHier) {
+    if (!localStorage.getItem(SLEUTEL)) return toon("Niet gekoppeld. Je kleding staat alleen op dit apparaat.");
+    for (let poging = 0; poging < 3;) {
+      try {
+        // Staat de kast twee keer open, dan wachten ze op elkaar.
+        while (await navigator.locks.request("kast-koppeling", () => ronde(nieuwHier)));
+        fout = "";
+        return toon(`Gelijk met je andere apparaten sinds ${new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}.`);
+      } catch (mis) {
+        console.error(mis);
+        if (mis.status === 422 && ++poging < 3) continue; // een ander apparaat was net voor: opnieuw ophalen en samenvoegen
+        fout = uitleg(mis);
+        return toon(fout || "Gelijkzetten lukt nu niet. De app probeert het later opnieuw.");
+      }
+    }
+  }
+
+  return {
+    voegSamen,
+    get fout() { return fout; },
+    get werkt() { return stand.startsWith("Gelijk met"); },
+    // Nooit twee keer tegelijk. Komt er onderweg een wijziging bij, dan volgt er nog een keer.
+    start(nieuwHier) {
+      if (bezig) { nogEens = true; return bezig; }
+      return bezig = werkBij(nieuwHier).finally(() => { bezig = null; if (nogEens) { nogEens = false; return this.start(nieuwHier); } });
+    },
+  };
+})();
 </script>
   <script>
 // ===== js/plaatjes.js =====
@@ -2187,7 +2362,8 @@ const Schermen = {
     return `
       <header class="kop"><h1>${groet}</h1><button type="button" class="avatar" data-actie="instellingen" aria-label="Instellingen">${app.voornaam ? veilig(app.voornaam[0].toUpperCase()) : icoon("filter")}</button></header>
       ${app.kleding.length ? "" : LEGE_KAST()}
-      ${kopieNodig() ? `<div class="herinner"><p><b>Maak een kopie van je kast</b> ${Instellingen.lees("kopie") ? `Je laatste kopie is van ${mooieDatum(Instellingen.lees("kopie"))}.` : "Je kast staat alleen in deze browser."} Raakt die leeg, dan zet je met een kopie alles zo terug.</p><div class="knoppen">${knop("Kopie maken", "kopie-maken", "hoofd")}${knop("Later", "kopie-later")}</div></div>` : ""}
+      ${Koppeling.fout ? `<div class="herinner"><p><b>Je kast is niet gelijk met je andere apparaat</b> ${Koppeling.fout}</p>${Koppeling.fout.includes("alleen lezen") ? `<p>Open je sleutel bij GitHub, zet bij Permissions “Contents” op “Read and write” en kies Update.</p><div class="knoppen"><a class="knop hoofd" href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">Open mijn sleutels</a>${knop("Probeer opnieuw", "koppel-opnieuw")}</div>` : ""}</div>` : ""}
+      ${kopieNodig() ? `<div class="herinner"><p><b>Maak een kopie van je kast</b> ${Instellingen.lees("kopie") ? `Je laatste kopie is van ${mooieDatum(Instellingen.lees("kopie"))}.` : Koppeling.werkt ? "Je favorieten en je dagboek staan alleen in deze browser." : "Je kast staat alleen in deze browser."} Raakt die leeg, dan zet je met een kopie alles zo terug.</p><div class="knoppen">${knop("Kopie maken", "kopie-maken", "hoofd")}${knop("Later", "kopie-later")}</div></div>` : ""}
       <div class="thuis">
         <section class="tegels" aria-label="Wat wil je doen?">
           ${tegel("Outfitsuggestie", "#outfit", `<img src="${tekening({ naam: "blazer", categorie: "jas", kleur: "blauw", warmte: "normaal" })}" alt="">`, "groot")}
@@ -3199,9 +3375,10 @@ vind("kopie-bestand").addEventListener("change", async (gebeurtenis) => {
   if (!bestand) return;
   let inhoud;
   if (!await probeer(async () => { inhoud = await leesKopie(bestand); }, "Dit bestand is geen goede kopie van je klerenkast. Er is niets veranderd.")) return;
-  if (!confirm(`Deze kopie bevat ${inhoud.kleding.length} kledingstukken. Alles wat nu in je kast zit, wordt vervangen. Doorgaan?`)) return;
+  if (!confirm(`Deze kopie bevat ${inhoud.kleding.length} kledingstukken. Alles wat nu in je kast zit, wordt vervangen.${Koppeling.werkt ? " Kleding die ook op je andere apparaat staat, komt daarna vanzelf weer terug." : ""} Doorgaan?`)) return;
   const { smaak, ...laden } = inhoud;
   if (!await probeer(() => Opslag.vervangAlles(laden), "Terugzetten is niet gelukt. Je oude kast staat er nog.")) return;
+  Instellingen.bewaar("koppeling", null); // de nummers in je kast zijn nu anders
   app.smaak = smaak;
   app.geswipet = [];
   Instellingen.bewaar("smaak", smaak);
@@ -3210,6 +3387,7 @@ vind("kopie-bestand").addEventListener("change", async (gebeurtenis) => {
   vind("instellingen").close();
   await vernieuw();
   meld("Je kopie is teruggezet");
+  koppel();
 });
 
 // ---------- Wat elke knop doet ----------
@@ -3576,6 +3754,19 @@ ACTIES["plaats-gekozen"] = (id) => kiesPlaats(gevondenPlaatsen[id]);
 
 // ---------- Starten ----------
 
+// Zet de kleding gelijk met je andere apparaten. Het scherm verandert alleen als er iets nieuws is.
+async function koppel() {
+  if (!app.kastOpen) return;
+  const fout = Koppeling.fout;
+  await Koppeling.start(vernieuw);
+  if (fout !== Koppeling.fout && huidigScherm() === "home") toon();
+}
+ACTIES["koppel-opnieuw"] = koppel;
+let koppelKlok;
+addEventListener("kleding-gewijzigd", () => { clearTimeout(koppelKlok); koppelKlok = setTimeout(koppel, 2000); });
+addEventListener("online", koppel);
+addEventListener("storage", ({ key }) => { if (key === "hud-leessleutel") koppel(); }); // je hebt net gekoppeld in de HUD
+
 const VERS = 30 * 60 * 1000; // na een half uur halen we nieuw weer op
 let dagVanScherm = datumSleutel();
 document.addEventListener("visibilitychange", async () => {
@@ -3585,6 +3776,7 @@ document.addEventListener("visibilitychange", async () => {
     app.weer = null;
     await vernieuw();
   }
+  koppel();
   if (app.weerStatus !== "laden" && Date.now() - (app.weer?.opgehaald ?? 0) > VERS) laadWeer();
 });
 
@@ -3597,6 +3789,7 @@ document.addEventListener("visibilitychange", async () => {
   const traag = setTimeout(() => { app.kastOpen = false; toon(); }, 1500); // blijft het openen hangen, dan zie je uitleg in plaats van een leeg scherm
   await vernieuw();
   clearTimeout(traag);
+  koppel();
   await weerKlaar;
 })();
 </script>

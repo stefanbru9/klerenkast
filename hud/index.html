@@ -573,7 +573,7 @@ addEventListener("click", ({ target }) => {
           </details>
         </div>
         <form id="koppel" hidden>
-          <p>Maak een <a href="https://github.com/settings/personal-access-tokens/new?name=HUD+slaap&target_name=stefanbru9&expires_in=365&contents=read&actions=write" target="_blank" rel="noopener">leessleutel bij GitHub</a>. Kies bij Repository access alleen hud-prive, en controleer dat bij Permissions “Contents: Read-only” en “Actions: Read and write” staan. Dat laatste is voor de knop Ververs in Health. De sleutel blijft in deze browser.</p>
+          <p>Maak een <a href="https://github.com/settings/personal-access-tokens/new?name=HUD+slaap&target_name=stefanbru9&expires_in=365&contents=write&actions=write" target="_blank" rel="noopener">leessleutel bij GitHub</a>. Kies bij Repository access alleen hud-prive, en controleer dat bij Permissions “Contents: Read-only” en “Actions: Read and write” staan. Dat laatste is voor de knop Ververs in Health. De sleutel blijft in deze browser.</p>
           <label for="sleutel">Leessleutel van GitHub</label>
           <input id="sleutel" type="password" autocomplete="off" pattern="\s*(github_pat_|ghp_)\S+\s*" title="Een sleutel van GitHub begint met github_pat_. Een sleutel van Garmin werkt hier niet." required>
           <button class="knop">Koppel</button>
