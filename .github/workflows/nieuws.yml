@@ -8,16 +8,21 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: nieuws
+concurrency:
+  group: nieuws
+  cancel-in-progress: true
 jobs:
   nieuws:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 320
     steps:
       # De koppen staan op een eigen branch met steeds één commit, zodat main schoon blijft.
-      - env:
+      - name: Nieuws ophalen, elk half uur opnieuw
+        env:
           TOKEN: ${{ github.token }}
         run: |
+          cat > ronde.sh <<'RONDE'
+          rm -rf code uit
           git clone --quiet --depth 1 "https://github.com/$GITHUB_REPOSITORY" code
           mkdir uit && node code/hud/nieuws.mjs uit/nieuws.json
           # Lukt het ophalen van wedstrijden niet, dan blijven de vorige staan en gaat het nieuws gewoon door.
@@ -27,3 +32,7 @@ jobs:
           git add .
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit --quiet -m "Koppen van $(date -u +%FT%RZ)"
           git push --quiet --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" nieuws
+          RONDE
+          bash -e ronde.sh
+          # shortcut: GitHub slaat de meeste geplande beurten over, dus deze beurt blijft vijf uur doorgaan tot een nieuwe hem aflost. Valt er een gat langer dan dat, dan is het nieuws zo lang oud.
+          for beurt in 1 2 3 4 5 6 7 8 9 10; do sleep 1800; bash -e ronde.sh || echo "::warning::Deze ronde lukte niet"; done
