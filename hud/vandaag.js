@@ -22,8 +22,8 @@ function watTelt({ nu, agenda, taken, voetbal, uren }) {
   const nat = (uren ?? []).find(({ tijd, kans }) => tijd > nu - 3600000 && tijd <= nu + STRAKS && kans >= 60 && new Date(tijd).getHours() >= 6);
   if (nat) lijst.push({ soort: "weervak", tekst: nat.tijd <= nu ? "Nu grote kans op neerslag" : `Grote kans op neerslag vanaf ${klokTijd(nat.tijd)}`, uitleg: `${nat.kans}%, neem een jas mee` });
 
-  const duel = (voetbal ?? []).filter(({ start, tijdVast }) => tijdVast && start + 9000000 > nu && binnenkort(start)).sort((a, b) => isHatewatch(a) - isHatewatch(b) || a.start - b.start)[0];
-  if (duel) lijst.push({ soort: "sport", tekst: `${duel.thuis.naam} tegen ${duel.uit.naam}`, uitleg: duel.start <= nu ? "nu bezig" : moment(duel.start) + (isHatewatch(duel) ? ", hatewatch" : "") });
+  const duel = (voetbal ?? []).filter(({ start, tijdVast, live }) => tijdVast && live?.staat !== "post" && (start + 9000000 > nu || live?.staat === "in") && binnenkort(start)).sort((a, b) => isHatewatch(a) - isHatewatch(b) || a.start - b.start)[0];
+  if (duel) lijst.push({ soort: "sport", tekst: `${duel.thuis.naam} tegen ${duel.uit.naam}`, uitleg: duel.start <= nu ? duel.live ? [[duel.live.punten.home, duel.live.punten.away].filter(Boolean).join("-"), duel.live.tijd].filter(Boolean).join(", ") : "nu bezig" : moment(duel.start) + (isHatewatch(duel) ? ", hatewatch" : "") });
   return lijst.slice(0, 3);
 }
 

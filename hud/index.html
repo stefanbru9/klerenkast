@@ -186,6 +186,11 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #duels li p span { font: inherit; color: var(--tekst); }
 #duels li p img { width: 20px; height: 20px; }
 #duels li small { color: var(--zacht); }
+#duels .punten { margin-left: auto; font: 600 1em var(--mono); color: var(--a); white-space: nowrap; }
+.duel .punten { font-size: 30px; }
+.duel:has(.punten) { grid-template-columns: 1fr; } /* onder elkaar, zodat de sets recht staan */
+.duel:has(.punten) span + span { padding-left: 0; border-left: 0; }
+#duels li .live { color: var(--a); }
 
 /* ---------- MIMIR ---------- */
 #health, #vrijetijd { grid-template-columns: repeat(12, minmax(0, 1fr)); align-content: start; width: 100%; }
@@ -1252,7 +1257,7 @@ begin(klok); setInterval(() => begin(klok, tikAf), 1000);
 // Elke tien minuten verversen, alleen als je kijkt. Kom je later terug, dan ververst de HUD meteen.
 let laatste = 0;
 const ronde = () => { if (document.hidden || Date.now() - laatste < 590000) return; laatste = Date.now(); begin(laad, laadWedstrijden, laadSlaap, laadAgenda, laadWeer, toonTaken); };
-ronde(); setInterval(ronde, 600000); document.addEventListener("visibilitychange", ronde);
+ronde(); setInterval(ronde, 600000); setInterval(() => begin(laadLive), 2000); document.addEventListener("visibilitychange", ronde);
 // Start de app mee met de pc, dan is de wifi er vaak nog niet. Zodra er internet is, alles opnieuw.
 addEventListener("online", () => { laatste = 0; ronde(); begin(laadLog, laadSchema); });
 addEventListener("hashchange", wissel);
