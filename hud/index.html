@@ -195,6 +195,40 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 .duel:has(.punten) span + span { padding-left: 0; border-left: 0; }
 #duels li .live { color: var(--a); }
 
+/* ---------- Deeltab Beurs ---------- */
+#krant.beurs > :is(.kaarten, #rubrieken) { display: none; }
+#beurs { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); align-items: start; gap: 16px; }
+#beurs .let { color: var(--let); }
+#beurs :is(p, ul):empty { display: none; }
+#beurs small { font: 13px/1.35 var(--mono); color: var(--zacht); }
+#beurs small.let { color: var(--let); }
+#b-verloop { margin-top: 14px; }
+#b-melding { margin-top: 4px; }
+:is(#b-lijst, #b-posten ul) li { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 16px; align-items: center; min-height: 52px; padding: 8px 4px; border-top: 1px solid var(--dof); }
+:is(#b-lijst, #b-posten ul) :is(p, small, .wanneer b) { display: block; }
+#b-lijst { margin-top: 12px; }
+#b-lijst p { font: 500 17px/1.3 var(--kop); }
+#b-lijst label { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+#b-lijst input { width: 120px; }
+#b-posten { margin-top: 12px; }
+#b-posten summary { min-height: 28px; cursor: pointer; color: var(--a); }
+#beurs :is(input, select) { min-height: 40px; padding: 0 10px; border: 1px solid var(--lijn); background: var(--grond); color: inherit; font: inherit; }
+#beurs form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+#beurs form > :is(p, label[for]) { grid-column: 1 / -1; }
+#b-koppel a { color: var(--a); text-decoration: underline; }
+#beurs #b-post { grid-template-columns: 1fr 1fr; margin-top: 10px; }
+#b-post .breed { grid-column: 1 / -1; }
+#b-post label :is(input, select) { display: block; width: 100%; margin-top: 4px; }
+#b-post input:read-only { border-color: transparent; background: var(--dof); }
+#b-zoekstand { margin-top: 10px; color: var(--zacht); }
+#b-gevonden button { display: block; width: 100%; min-height: 44px; margin-top: 6px; padding: 8px 12px; border: 0; background: var(--dof); text-align: left; }
+#b-gevonden button:hover { background: var(--lijn); }
+#b-gevonden :is(span, small) { display: block; }
+#b-gevonden span { font: inherit; color: inherit; }
+#beurs .voet { gap: 12px; }
+#beurs .voet .tekst { flex: none; }
+@media (max-width: 1099px) { #beurs { grid-template-columns: minmax(0, 1fr); } }
+
 /* ---------- MIMIR ---------- */
 #health, #vrijetijd { grid-template-columns: repeat(12, minmax(0, 1fr)); align-content: start; width: 100%; }
 #health > *, #vrijetijd > * { grid-column: span 4; }
@@ -685,7 +719,7 @@ addEventListener("click", ({ target }) => {
     </div>
   </main>
   <main id="krant" aria-labelledby="t-krant" hidden>
-    <nav class="deelmenu" aria-label="Nieuws of sport"><a href="#nieuws">Nieuws</a><a href="#sport">Sport</a></nav>
+    <nav class="deelmenu" aria-label="Nieuws, beurs of sport"><a href="#nieuws">Nieuws</a><a href="#nieuws/beurs">Beurs</a><a href="#sport">Sport</a></nav>
     <div class="krantkop"><h2 id="t-krant"></h2><div class="filters" role="group" aria-label="Onderwerpen"></div></div>
     <p id="krantstand" role="status"></p>
     <div id="duels" hidden>
@@ -694,6 +728,42 @@ addEventListener("click", ({ target }) => {
     </div>
     <ul class="kaarten"></ul>
     <div id="rubrieken"></div>
+    <div id="beurs" hidden>
+      <section class="paneel" aria-labelledby="t-bezit"><div class="titel"><h2 id="t-bezit">Mijn beleggingen</h2><span class="stand" id="b-stand" role="status"></span></div>
+        <dl class="cijfers" id="b-kop"></dl>
+        <p id="b-melding" role="status"></p>
+        <div id="b-verloop"></div>
+        <ul id="b-lijst"></ul>
+        <details id="b-posten" hidden><summary></summary><p class="let" id="b-postfout" role="alert"></p><ul></ul></details>
+      </section>
+      <section class="paneel" aria-labelledby="t-invullen"><div class="titel"><h2 id="t-invullen">Aankoop of verkoop</h2></div>
+        <form id="b-koppel" hidden>
+          <p>Voor de koersen heb je een gratis sleutel nodig. Vraag hem aan bij <a href="https://www.alphavantage.co/support/#api-key" target="_blank" rel="noopener">Alpha Vantage</a> en plak hem hier. Zonder sleutel vul je de koers zelf in.</p>
+          <label for="b-sleutel">Sleutel van Alpha Vantage</label>
+          <input id="b-sleutel" type="password" autocomplete="off" pattern="\s*[A-Za-z0-9]{8,40}\s*" title="Alleen letters en cijfers" required>
+          <button class="knop">Koppel</button>
+        </form>
+        <form id="b-zoekform" hidden>
+          <label for="b-zoek">Zoek je aandeel of ETF (een mandje aandelen)</label>
+          <input id="b-zoek" type="search" placeholder="Naam of ticker" maxlength="60" autocomplete="off" required>
+          <button class="knop">Zoek</button>
+        </form>
+        <p id="b-zoekstand" role="status"></p>
+        <ul id="b-gevonden"></ul>
+        <button class="tekst" id="b-zelf" type="button">Zelf invullen, zonder zoeken</button>
+        <form id="b-post" hidden>
+          <label class="breed">Naam<input id="b-naam" maxlength="80" autocomplete="off" required></label>
+          <label>Wat deed je?<select id="b-kant"><option value="koop">Gekocht</option><option value="verkoop">Verkocht</option></select></label>
+          <label>Datum<input id="b-datum" type="date" min="1990-01-01" required></label>
+          <label>Aantal stuks<input id="b-aantal" type="number" min="0.000001" step="any" inputmode="decimal" required></label>
+          <label>Totaal in euro<input id="b-bedrag" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+          <p class="mono breed">Neem het totaal over van je broker, met de kosten erbij. Bij verkoop: wat je echt terugkreeg.</p>
+          <p class="let breed" id="b-fout" role="alert"></p>
+          <div class="voet breed"><button class="knop">Bewaar</button><button class="tekst" id="b-sluit" type="button">Sluit</button></div>
+        </form>
+        <div class="voet"><span class="mono">Slotkoersen van Alpha Vantage, wisselkoersen van de ECB. Je bedragen blijven in deze browser. Geen beleggingsadvies.</span><button class="tekst" id="b-ontkoppel" type="button" hidden>ontkoppel</button></div>
+      </section>
+    </div>
   </main>
   <main id="health" hidden>
     <nav class="deelmenu" aria-label="Delen van Health"><a href="#health/vandaag">Vandaag</a><a href="#health/training">Training</a><a href="#health/week">Week</a><a href="#health/voortgang">Voortgang</a></nav>
@@ -939,12 +1009,14 @@ for (const naam of ["nieuws", "sport"]) past.observe(vind(naam).querySelector("u
 function toonKrant() {
   const [vak, deel] = location.hash.slice(1).split("/");
   if (vak !== "nieuws" && vak !== "sport") return;
-  const krant = vind("krant"), [filters, kaarten, rubrieken] = [".filters", ".kaarten", "#rubrieken"].map((naam) => krant.querySelector(naam));
+  const beurs = vak === "nieuws" && deel === "beurs", krant = vind("krant"), [filters, kaarten, rubrieken] = [".filters", ".kaarten", "#rubrieken"].map((naam) => krant.querySelector(naam));
   vind("t-krant").textContent = vak === "nieuws" ? "Nieuws" : "Sport";
-  vind("krantstand").textContent = koppen ? "" : vind("stand").textContent;
+  vind("krantstand").textContent = koppen || beurs ? "" : vind("stand").textContent;
+  krant.classList.toggle("beurs", beurs);
+  if (vind("beurs").hidden === beurs) { vind("beurs").hidden = !beurs; toonBeurs(); }
   if (!koppen) return [filters, kaarten, rubrieken].forEach((lijst) => lijst.replaceChildren());
 
-  const soorten = [...new Set(koppen[vak].map((item) => item.soort))], gekozen = soorten.find((soort) => soort === deel);
+  const soorten = [...new Set(koppen[vak].map((item) => item.soort))], gekozen = beurs ? "beurs" : soorten.find((soort) => soort === deel);
   const naar = (soort, tekst = soort) => { const link = maak("a", { href: `#${vak}/${soort}`, textContent: tekst }); if (soort === (gekozen ?? "")) link.setAttribute("aria-current", "page"); return link; };
   const wanneer = (tijd) => `${dagNaam(tijd) === "vandaag" ? "" : dagNaam(tijd) + " "}${klokTijd(tijd)}`;
   const link = ({ link: adres, soort, bron, tijd, kop }, metSoort, ...rest) => maak("a", { href: adres.startsWith("https://") ? adres : "#", target: "_blank", rel: "noopener" }, ...rest,
@@ -956,7 +1028,7 @@ function toonKrant() {
     if (item.tekst) vel.append(maak("p", { textContent: item.tekst }));
     return maak("li", {}, vel);
   };
-  filters.replaceChildren(naar("", "Alles"), ...soorten.map((soort) => naar(soort)));
+  filters.replaceChildren(naar("", "Alles"), ...vak === "nieuws" ? [naar("beurs", "Beurs")] : [], ...soorten.map((soort) => naar(soort)));
   const van = (soort) => koppen[vak].filter((item) => item.soort === soort);
   // Bij Alles bovenaan van de eerste vier onderwerpen het eerste bericht met foto.
   const top = gekozen ? van(gekozen) : uniek(soorten.map((soort) => van(soort).find(({ foto }) => foto)).filter(Boolean)).slice(0, 4);
@@ -1224,7 +1296,7 @@ function wissel() {
     for (const stuk of delen) stuk.classList.toggle("elders", stuk.dataset.deel !== nu);
     for (const link of blad.querySelectorAll(".deelmenu a")) link.toggleAttribute("aria-current", link.hash.endsWith("/" + nu));
   }
-  for (const link of document.querySelectorAll("#krant .deelmenu a")) link.toggleAttribute("aria-current", link.hash === "#" + vak);
+  for (const link of document.querySelectorAll("#krant .deelmenu a")) link.toggleAttribute("aria-current", link.hash === "#" + vak + (vak === "nieuws" && deel === "beurs" ? "/beurs" : ""));
   for (const link of document.querySelectorAll("header nav a, .balk a, #meer a")) {
     const balk = link.closest(".balk, #meer"); // Sport zit op de telefoon onder Nieuws
     if (link.hash === "#" + (eigen || balk ? balk?.matches(".balk") && scherm === "sport" ? "nieuws" : scherm : "overzicht")) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
@@ -1272,6 +1344,7 @@ async function laadWeer() {
   <script src="wedstrijden.js"></script>
   <script src="vandaag.js"></script>
   <script src="vrijetijd.js"></script>
+  <script src="beurs.js"></script>
   <script src="koppel.js"></script>
   <script src="spreek.js"></script>
   <script>
@@ -1280,7 +1353,7 @@ vind("overleg").onsubmit = overleg;
 const begin = (...delen) => { for (const deel of delen) try { deel(); } catch (fout) { console.error(fout); } };
 // Elke tien minuten verversen, alleen als je kijkt. Kom je later terug, dan ververst de HUD meteen.
 let laatste = 0;
-const ronde = () => { if (document.hidden || Date.now() - laatste < 590000) return; laatste = Date.now(); begin(laad, laadWedstrijden, laadSlaap, laadAgenda, laadWeer, toonTaken, ...schema ? [] : [laadLog, laadSchema]); };
+const ronde = () => { if (document.hidden || Date.now() - laatste < 590000) return; laatste = Date.now(); begin(laad, laadBeurs, laadWedstrijden, laadSlaap, laadAgenda, laadWeer, toonTaken, ...schema ? [] : [laadLog, laadSchema]); };
 // Kijkt elke seconde op de klok in plaats van tien minuten te wachten: zo'n wachttijd staat stil als de pc slaapt.
 let bijgewerkt = null;
 function bijDeTijd() {
@@ -1342,7 +1415,7 @@ for (const blad of document.querySelectorAll("main:has(> .deelmenu)")) {
   blad.addEventListener("touchcancel", laatLos);
 }
 vind("meer").onclick = () => vind("meer").hidePopover();
-begin(startVrijetijd);
+begin(startBeurs, startVrijetijd);
 addEventListener("storage", ({ key }) => { if (key === "hud-taken") toonTaken(); }); // een taak uit een ander venster, zoals de app naast de browser
 if (new URLSearchParams(location.search).get("jarvis") === "ai") openJarvis().then(wissel); // terug van het inloggen bij OpenRouter
 navigator.serviceWorker?.register("sw.js").catch(console.error);

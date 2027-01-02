@@ -1,6 +1,6 @@
-// Het vak "Vandaag telt" op Overzicht: hoogstens drie dingen die nu aandacht vragen. Gebruikt dagNaam, klokTijd en dagSleutel uit index.html.
+// Het vak "Vandaag telt" op Overzicht: hoogstens drie dingen die nu aandacht vragen, en daaronder je beleggingen als je die hebt ingevuld. Gebruikt dagNaam, klokTijd en dagSleutel uit index.html.
 const STRAKS = 12 * 3600000; // 's avonds telt de ochtend erna ook mee
-function watTelt({ nu, agenda, taken, voetbal, uren }) {
+function watTelt({ nu, agenda, taken, voetbal, uren, beurs }) {
   const lijst = [], binnenkort = (tijd) => tijd <= nu + STRAKS || dagNaam(tijd, nu) === "vandaag";
   const moment = (tijd) => dagNaam(tijd, nu) === "vandaag" ? klokTijd(tijd) : `${dagNaam(tijd, nu)} ${klokTijd(tijd)}`;
 
@@ -24,15 +24,18 @@ function watTelt({ nu, agenda, taken, voetbal, uren }) {
 
   const duel = (voetbal ?? []).filter(({ start, tijdVast, live }) => tijdVast && live?.staat !== "post" && (start + 9000000 > nu || live?.staat === "in") && binnenkort(start)).sort((a, b) => isHatewatch(a) - isHatewatch(b) || a.start - b.start)[0];
   if (duel) lijst.push({ soort: "sport", tekst: `${duel.thuis.naam} tegen ${duel.uit.naam}`, uitleg: duel.start <= nu ? duel.live ? [[duel.live.punten.home, duel.live.punten.away].filter(Boolean).join("-"), duel.live.tijd].filter(Boolean).join(", ") : "nu bezig" : moment(duel.start) + (isHatewatch(duel) ? ", hatewatch" : "") });
-  return lijst.slice(0, 3);
+  // Geen waarschuwingskleur bij verlies: een slechte beursdag vraagt niet om actie.
+  const geld = beurs && { soort: "nieuws/beurs", tekst: `Beleggingen ${euro(beurs.waarde)}`, uitleg: `${metTeken(beurs.winst)} (${procent(beurs.deel)})${beurs.dag === null ? "" : `, laatste verandering ${metTeken(beurs.dag)}`}` };
+  return [...lijst.slice(0, 3), ...geld ? [geld] : []];
 }
 
 const TEKENS = {
+  "nieuws/beurs": ["#3fd9f2", "M4 4v16h16M7 15l4-5 3 3 5-7"],
   agenda: ["#3b9dff", "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"], taken: ["#2fd08a", "M12 3a9 9 0 1 0 .1 0M8 12l3 3 5-6"],
   weervak: ["#a77bff", "M7 15a4 4 0 1 1 1-8 5 5 0 0 1 9.500 2A3 3 0 0 1 17 15zM8 18l-1 3M12 18l-1 3M16 18l-1 3"], sport: ["#ffb347", "M12 3a9 9 0 1 0 .1 0M5.600 5.600c4 3.500 4 9.300 0 12.800M18.400 5.600c-4 3.500-4 9.300 0 12.800"],
 };
 function toonVandaag() {
-  const lijst = watTelt({ nu: Date.now(), agenda: agendaNu, taken: leesTaken(), voetbal: wedstrijden?.voetbal, uren: weerNu?.uren });
+  const lijst = watTelt({ nu: Date.now(), agenda: agendaNu, taken: leesTaken(), voetbal: wedstrijden?.voetbal, uren: weerNu?.uren, beurs: beursNu() });
   if (vind("telt").contains(document.activeElement)) return; // je staat er met het toetsenbord op
   vind("telt").replaceChildren(...lijst.length ? lijst.map(({ soort, tekst, uitleg, let: let_ }) => {
     const [kleur, vorm] = TEKENS[soort], teken = document.createElementNS("http://www.w3.org/2000/svg", "svg"), lijn = document.createElementNS(teken.namespaceURI, "path");
