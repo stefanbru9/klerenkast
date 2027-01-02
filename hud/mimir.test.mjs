@@ -143,3 +143,13 @@ test("push: duwt bij een achterstand, niet bij te weinig herstel of na je traini
   assert.match(push([oud], { ...dag, slaap: 18000 }), /geen push/);
   assert.match(push([keer("2027-01-20", 105), oud]), /Vandaag staat erin/);
 });
+
+test("jaardoel: ideale lijn van je beste in december naar het doel, en pas gehaald als je het echt tilt", () => {
+  const jaar = (keren, doel = "{ kilo: 120, keer: 8 }") => { pagina.keren = keren.map(([datum, ...reeksen]) => ({ datum, oefeningen: [{ oefening: "ROW", reeksen: reeksen.map(([keer, kilo]) => ({ keer, kilo })) }] })); return proef(`metingen = { kracht: keren }; var j = jaarVan({ garmin: ["ROW"], jaar: ${doel} }, { van: "2027-01-01", tot: "2027-12-31" }); j && JSON.stringify({ begin: j.begin, nu: j.nu, eind: j.ideaalOp("2027-12-31"), start: j.ideaalOp("2026-12-01"), punten: j.punten.length, lijn: j.ideaal.length, gehaald: j.gehaald ?? null, stand: jaarStand(j, "2027-01-02")[0] })`); };
+  const uit = JSON.parse(jaar([["2026-12-29", [8, 80]], ["2026-12-15", [8, 100], [1, 110]], ["2026-10-01", [8, 200]]]));
+  assert.deepEqual([uit.begin, uit.start, Math.round(uit.eind), uit.punten, uit.lijn, uit.gehaald], [100, 100, 120, 2, 365, null]);
+  assert.equal(JSON.parse(jaar([["2027-02-01", [10, 115]], ["2026-12-15", [8, 100]]])).gehaald, null); // schatting haalt het, de set niet
+  assert.equal(JSON.parse(jaar([["2027-02-01", [8, 120]], ["2026-12-15", [8, 100]]])).stand, "Gehaald");
+  assert.equal(JSON.parse(jaar([["2026-12-20", [1, 100]]], "{ kilo: 130, keer: 1 }")).begin, 100);
+  assert.equal(jaar([]), null);
+});
