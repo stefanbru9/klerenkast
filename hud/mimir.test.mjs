@@ -119,3 +119,27 @@ test("doel: eerst herhalingen, dan gewicht, en een maximale test telt niet", () 
   assert.equal(pond.sets.map(({ keer, kilo }) => `${keer}×${kilo}`).join(" "), "10×23 8×52 8×45");
   assert.match(pond.uitleg, /15 lb erbij.*in pounds: 10×50, 8×115, 8×100$/);
 });
+
+test("maanddoel: 15% boven je beste van voor deze maand, in haalbare stappen, en een maximale poging telt niet", () => {
+  const maand = (keren, doel = "{ van: 8, tot: 10, stap: 5 }") => { pagina.keren = keren.map(([datum, ...reeksen]) => ({ datum, oefeningen: [{ oefening: "ROW", reeksen: reeksen.map(([keer, kilo]) => ({ keer, kilo })) }] })); return JSON.parse(proef(`metingen = { kracht: keren }; JSON.stringify(maandVan({ garmin: ["ROW"], doel: ${doel} }, "2027-01-15"))`)); };
+  const nieuw = maand([["2026-12-29", [10, 20], [10, 40], [1, 90]]]);
+  assert.deepEqual([nieuw.groei, nieuw.getraind, nieuw.eind], [0, false, "8×50"]); // 53,3 moet 61,3 worden: 10×45 is 60, 8×50 is 63,3
+  const halverwege = maand([["2027-01-12", [8, 45]], ["2027-01-05", [9, 40]], ["2026-12-29", [10, 40]], ["2026-12-20", [8, 40]]]);
+  assert.deepEqual([Math.round(halverwege.groei * 1000), halverwege.vooruit, halverwege.eind], [69, true, "8×50"]);
+  assert.equal(maand([["2027-01-12", [8, 30]], ["2026-12-29", [10, 40]]]).groei, 0);
+  assert.equal(maand([["2026-12-29", [1, 90]]]), null);
+  assert.match(maand([["2026-12-29", [10, 20]]], "{ van: 8, tot: 10, stap: 5, pond: true }").eind, /\(\d+ lb\)$/);
+});
+
+test("push: duwt bij een achterstand, niet bij te weinig herstel of na je training", () => {
+  const dag = { datum: "2027-01-20", slaap: 28800 }, keer = (datum, kilo) => ({ datum, oefeningen: [{ oefening: "ROW", reeksen: [{ keer: 8, kilo }] }] });
+  const push = (kracht, slaap = dag, vandaag = "2027-01-20") => { pagina.nu = { kracht, slaap: [slaap], dagen: [] }; pagina.dag = { naam: "Upper", oefeningen: [{ garmin: ["ROW"], doel: { van: 8, tot: 10, stap: 5 } }] }; return proef(`metingen = nu; pushTekst(dag, "${vandaag}")`); };
+  const oud = keer("2026-12-29", 100);
+  assert.match(push([oud]), /op 0%.*ongeveer 3 keer Upper/);
+  assert.match(push([keer("2027-01-18", 105), oud]), /5% van de 15%: je loopt achter\. Vorige keer ging je wel vooruit/);
+  assert.match(push([keer("2027-01-18", 100), oud]), /maar 0 van de 1/);
+  assert.match(push([keer("2027-01-18", 112), oud]), /op schema/);
+  assert.match(push([keer("2027-01-18", 120), oud]), /Maanddoel gehaald/);
+  assert.match(push([oud], { ...dag, slaap: 18000 }), /geen push/);
+  assert.match(push([keer("2027-01-20", 105), oud]), /Vandaag staat erin/);
+});
