@@ -52,6 +52,7 @@ html:not(.start) .ring { animation: none; } /* draaien na de intro kost op een t
 .deelmenu { display: flex; gap: 4px; grid-column: 1 / -1; padding: 4px; background: var(--vlak); border: 1px solid var(--lijn); border-radius: 14px; }
 .deelmenu a { flex: 1 1 auto; display: grid; padding: 0; letter-spacing: .02em; text-transform: none; place-items: center; min-height: 42px; border-radius: 10px; font: 500 15px var(--kop); color: var(--zacht); }
 @media (max-width: 379px) { .deelmenu a { font-size: 14px; letter-spacing: 0; } }
+.deelmenu ~ * { translate: var(--veeg, 0); }
 .deelmenu a[aria-current] { background: var(--dof); color: var(--a); box-shadow: inset 0 0 0 1px var(--lijn); }
 
 /* ---------- MIMIR ---------- */
