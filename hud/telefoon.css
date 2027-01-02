@@ -97,6 +97,15 @@ html:not(.start) .ring { animation: none; } /* draaien na de intro kost op een t
 .titel .stand { flex: none; }
 .krantkop .filters { flex: none; width: calc(100% + 32px); flex-wrap: nowrap; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
 .krantkop .filters a { flex: none; }
+.krantkop .filters a[href="#nieuws/beurs"], #krant.beurs .krantkop { display: none; } /* Beurs staat al in de knoppen erboven */
+#beurs { gap: 14px; }
+#beurs :is(input, select) { min-height: 46px; border-radius: 10px; font-size: 16px; }
+#beurs .knop { clip-path: none; justify-content: center; }
+#beurs summary { line-height: 44px; }
+#b-gevonden button { border-radius: 10px; }
+#b-lijst li { grid-template-columns: 1fr auto; }
+#b-lijst .tekst { grid-column: 1 / -1; justify-self: start; }
+#beurs .wanneer { display: block; grid-area: auto; text-align: right; }
 .kaarten, #rubrieken { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .eerst { border-radius: 12px; }
 .duel { font-size: 18px; }

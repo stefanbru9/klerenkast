@@ -8,6 +8,7 @@ const lees = (bestand) => readFileSync(new URL(bestand, import.meta.url), "utf8"
 const pagina = vm.createContext({});
 // De hulpjes komen uit de pagina zelf, zodat de proef niet op een eigen kopie draait.
 for (const stuk of [/const klokTijd = .*/, /const datumDeel = .*/, /const dagSleutel = .*/, /const dagNaam = [\s\S]*?\n};/]) vm.runInContext(html.match(stuk)[0], pagina);
+vm.runInContext("const leesJson = () => null;" + lees("beurs.js"), pagina);
 vm.runInContext(lees("vandaag.js") + "\nvar isHatewatch = ({ clubs }) => clubs.includes('Barcelona');", pagina);
 const om = (dag, uur, min = 0) => new Date(2027, 0, dag, uur, min).getTime();
 const telt = (gegevens) => JSON.parse(JSON.stringify(pagina.watTelt(gegevens)));
@@ -53,6 +54,8 @@ test("nooit meer dan drie, en je eigen club gaat voor de hatewatch", () => {
   assert.equal(telt({ nu: om(5, 9), voetbal })[0].tekst, "PSV tegen X");
   const alles = { nu: om(5, 9), voetbal, agenda: [les("A", om(5, 10), om(5, 11))], taken: [taak("B", "2027-01-05")], uren: [{ tijd: om(5, 12), kans: 80 }] };
   assert.deepEqual(telt(alles).map(({ soort }) => soort), ["agenda", "taken", "weervak"]);
+  const beurs = { waarde: 510, winst: 10, deel: .02, dag: -2 };
+  assert.deepEqual(telt({ ...alles, beurs }).map(({ soort }) => soort), ["agenda", "taken", "weervak", "nieuws/beurs"]);
 });
 
 test("elk bestand dat de kopie voor zonder internet nodig heeft, bestaat, en elk script van de pagina zit erin", () => {
