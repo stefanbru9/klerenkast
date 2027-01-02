@@ -25,7 +25,7 @@ function watTelt({ nu, agenda, taken, voetbal, uren, beurs }) {
   const duel = (voetbal ?? []).filter(({ start, tijdVast, live }) => tijdVast && live?.staat !== "post" && (start + 9000000 > nu || live?.staat === "in") && binnenkort(start)).sort((a, b) => isHatewatch(a) - isHatewatch(b) || a.start - b.start)[0];
   if (duel) lijst.push({ soort: "sport", tekst: `${duel.thuis.naam} tegen ${duel.uit.naam}`, uitleg: duel.start <= nu ? duel.live ? [[duel.live.punten.home, duel.live.punten.away].filter(Boolean).join("-"), duel.live.tijd].filter(Boolean).join(", ") : "nu bezig" : moment(duel.start) + (isHatewatch(duel) ? ", hatewatch" : "") });
   // Geen waarschuwingskleur bij verlies: een slechte beursdag vraagt niet om actie.
-  const geld = beurs && { soort: "nieuws/beurs", tekst: `Beleggingen ${euro(beurs.waarde)}`, uitleg: `${metTeken(beurs.winst)} (${procent(beurs.deel)})${beurs.dag === null ? "" : `, laatste beursdag ${metTeken(beurs.dag)}`}` };
+  const geld = beurs && { soort: "nieuws/beurs", tekst: `Beleggingen ${euro(beurs.waarde)}`, uitleg: `${metTeken(beurs.winst)} (${procent(beurs.deel)})${beurs.dag === null ? "" : `, laatste verandering ${metTeken(beurs.dag)}`}` };
   return [...lijst.slice(0, 3), ...geld ? [geld] : []];
 }
 

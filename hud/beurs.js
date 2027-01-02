@@ -89,7 +89,7 @@ async function laadBeurs(nu = false) {
 
 /* ---------- Tonen ---------- */
 const euro = (bedrag) => bedrag.toLocaleString("nl-NL", { style: "currency", currency: "EUR" });
-const metTeken = (bedrag) => (bedrag > 0 ? "+" : "") + euro(bedrag);
+const metTeken = (bedrag) => (bedrag > 0 ? "+" : bedrag < 0 ? "-" : "") + euro(Math.abs(bedrag));
 const procent = (deel) => deel.toLocaleString("nl-NL", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" });
 const stuks = (aantal) => aantal.toLocaleString("nl-NL", { maximumFractionDigits: 6 });
 const beursDag = (datum) => datumDeel(new Date(datum + "T12:00"), { day: "numeric", month: "short", year: "numeric" });
@@ -105,7 +105,7 @@ function toonBeurs() {
   vind("b-kop").replaceChildren(...(stand ? [
     ["Waarde nu", euro(stand.waarde), `ingelegd ${euro(stand.ingelegd)}`],
     [stand.winst < 0 ? "Verlies" : "Winst", metTeken(stand.winst), procent(stand.deel), stand.winst],
-    ...stand.dag === null ? [] : [["Laatste beursdag", metTeken(stand.dag), dagNaam(stand.laatste + "T12:00"), stand.dag]],
+    ...stand.dag === null ? [] : [["Laatste verandering", metTeken(stand.dag), dagNaam(stand.laatste + "T12:00"), stand.dag]],
   ] : []).map(([naam, waarde, uitleg, kleur = 0]) => maak("div", {}, maak("dt", { textContent: naam }), maak("dd", { className: kleur < 0 ? "let" : "", textContent: waarde }), maak("dd", { textContent: uitleg }))));
   vind("b-melding").textContent = [!posten.length && "Nog niets ingevuld. Zet je eerste aankoop erin, dan zie je hier hoe het gaat.", beursMelding,
     zonder.length && !beursBezig && `Nog geen koers van ${zonder.join(" en ")}${sleutel ? "" : ". Koppel de gratis koersen"}. Daarom staat er nog geen totaal.`].filter(Boolean).join(" ");

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const pagina = vm.createContext({});
-vm.runInContext(readFileSync(new URL("beurs.js", import.meta.url), "utf8"), pagina);
+vm.runInContext(readFileSync(new URL("beurs.js", import.meta.url), "utf8") + "\nvar proef = { tekort, leesReeks };", pagina);
 const gewoon = (iets) => JSON.parse(JSON.stringify(iets));
 const post = (fonds, datum, aantal, bedrag) => ({ fonds, datum, aantal, bedrag });
 const stand = (bezit, koersen, dag = "2027-01-08") => gewoon(pagina.beursStand(bezit, koersen, dag));
@@ -45,11 +45,11 @@ test("ontbreekt een koers, dan komt er geen half totaal", () => {
 });
 
 test("meer verkopen dan je op die dag had, kan niet", () => {
-  assert.equal(pagina.tekort([post("ETF", "2027-01-05", .1, 1), post("ETF", "2027-01-05", .2, 1), post("ETF", "2027-01-06", -.3, -1)], "ETF"), false);
-  assert.equal(pagina.tekort([post("ETF", "2027-01-06", 1, 1), post("ETF", "2027-01-05", -1, -1)], "ETF"), true);
+  assert.equal(pagina.proef.tekort([post("ETF", "2027-01-05", .1, 1), post("ETF", "2027-01-05", .2, 1), post("ETF", "2027-01-06", -.3, -1)], "ETF"), false);
+  assert.equal(pagina.proef.tekort([post("ETF", "2027-01-06", 1, 1), post("ETF", "2027-01-05", -1, -1)], "ETF"), true);
 });
 
 test("leest de antwoorden van de koersbron", () => {
-  assert.deepEqual(gewoon(pagina.leesReeks({ "Time Series (Daily)": { "2027-01-07": { "4. close": "105.5000" }, "2027-01-06": { "4. close": "110.0000" } } })), [["2027-01-06", 110], ["2027-01-07", 105.5]]);
-  assert.deepEqual(gewoon(pagina.leesReeks({})), []);
+  assert.deepEqual(gewoon(pagina.proef.leesReeks({ "Time Series (Daily)": { "2027-01-07": { "4. close": "105.5000" }, "2027-01-06": { "4. close": "110.0000" } } })), [["2027-01-06", 110], ["2027-01-07", 105.5]]);
+  assert.deepEqual(gewoon(pagina.proef.leesReeks({})), []);
 });
