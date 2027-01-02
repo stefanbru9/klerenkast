@@ -69,18 +69,22 @@ function knoppen(id, namen, gekozen, kies) {
 
 // Eén grafiek voor alle reeksen: staven vanaf nul voor hoeveelheden, een lijn voor standen. Wijs een dag aan om de waarde te lezen.
 const SVG = "http://www.w3.org/2000/svg";
-function grafiek(punten, schrijf, { staaf, band } = {}) {
+// ideaal: de punten van een streeflijn. Die mag verder lopen dan je metingen.
+function grafiek(punten, schrijf, { staaf, band, ideaal } = {}) {
   const tijd = ({ datum }) => Date.parse(datum + "T12:00Z") / 86400000, waarden = punten.map(({ waarde }) => waarde);
-  const eerste = tijd(punten[0]), dagen = tijd(punten.at(-1)) - eerste + 1;
-  const laag = Math.min(...waarden, ...band ?? []), hoog = Math.max(...waarden, ...band ?? []), rand = (hoog - laag) * .1 || 1;
+  const alle = [...waarden, ...band ?? [], ...(ideaal ?? []).map(({ waarde }) => waarde)];
+  const eerste = Math.min(tijd(punten[0]), ...ideaal ? [tijd(ideaal[0])] : []), dagen = tijd((ideaal ?? punten).at(-1)) - eerste + 1;
+  const laag = Math.min(...alle), hoog = Math.max(...alle), rand = (hoog - laag) * .1 || 1;
   const onder = staaf ? 0 : laag - rand, boven = staaf ? hoog || 1 : hoog + rand;
   const x = (punt) => (tijd(punt) - eerste + .5) / dagen * 100, y = (waarde) => 100 - (waarde - onder) / (boven - onder) * 100;
   const teken = (soort, eigen) => { const el = document.createElementNS(SVG, soort); for (const naam in eigen) el.setAttribute(naam, eigen[naam]); return el; };
   const beeld = teken("svg", { viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" }), stip = maak("i", {});
   if (band) beeld.append(teken("rect", { class: "band", x: 0, width: 100, y: y(band[1]), height: y(band[0]) - y(band[1]) }));
   if (staaf) beeld.append(...punten.map((punt) => teken("rect", { x: x(punt) - 35 / dagen, width: 70 / dagen, y: y(punt.waarde), height: 100 - y(punt.waarde) })));
-  else beeld.append(teken("polyline", { points: punten.map((punt) => `${x(punt)},${y(punt.waarde)}`).join(" ") }));
-  const samen = punten.length > 1 ? `gem. ${schrijf(gemiddeld(waarden))}, laagste ${schrijf(Math.min(...waarden))}, hoogste ${schrijf(Math.max(...waarden))}` : "één meting";
+  const streef = (datum) => ideaal?.findLast((een) => een.datum <= datum)?.waarde;
+  if (ideaal) beeld.append(teken("polyline", { class: "ideaal", points: ideaal.map((punt) => `${x(punt)},${y(punt.waarde)}`).join(" ") }));
+  if (!staaf) beeld.append(teken("polyline", { points: punten.map((punt) => `${x(punt)},${y(punt.waarde)}`).join(" ") }));
+  const samen = ideaal ? "Wijs een training aan voor de waarde." : punten.length > 1 ? `gem. ${schrijf(gemiddeld(waarden))}, laagste ${schrijf(Math.min(...waarden))}, hoogste ${schrijf(Math.max(...waarden))}` : "één meting";
   const vlak = maak("div", { className: "grafiek" }, beeld, stip), voet = maak("p", { className: "mono", textContent: samen });
   const zet = (punt) => { stip.style.left = x(punt) + "%"; stip.style.top = y(punt.waarde) + "%"; };
   zet(punten.at(-1));
@@ -88,7 +92,7 @@ function grafiek(punten, schrijf, { staaf, band } = {}) {
     const vak = vlak.getBoundingClientRect(), plek = (clientX - vak.left) / vak.width * 100;
     const punt = punten.reduce((beste, een) => Math.abs(x(een) - plek) < Math.abs(x(beste) - plek) ? een : beste);
     zet(punt);
-    voet.textContent = `${kortDag(punt.datum)}: ${schrijf(punt.waarde)}`;
+    voet.textContent = `${kortDag(punt.datum)}: ${schrijf(punt.waarde)}${streef(punt.datum) ? `, ideaal ${schrijf(streef(punt.datum))}` : ""}`;
   };
   vlak.onpointerleave = () => { zet(punten.at(-1)); voet.textContent = samen; };
   return maak("div", {}, vlak, voet);
@@ -579,6 +583,43 @@ function maandVan({ garmin, doel }, vandaag) {
   const eind = sets.reduce((beste, set) => krachtVan(set) < krachtVan(beste) ? set : beste);
   return { groei, deel: groei / MAANDDOEL, getraind: nu.length > 0, vooruit: keren.length > 1 && krachtVan(keren[0].set) > krachtVan(keren[1].set), eind: pond ? `${setTekst({ ...eind, kilo: Math.round(eind.kilo * POND) })} (${eind.kilo} lb)` : setTekst(eind) };
 }
+
+// ---------- Jaardoelen ----------
+// Ze staan in schema.json: "jaardoel" is de periode, en "jaar" per oefening het gewicht en de herhalingen.
+// Alles telt in het gewicht dat je bij dat aantal herhalingen aankunt, geschat uit je beste set. Zo zijn 10×80 en 5×90 te vergelijken.
+function jaarVan({ garmin, doel, jaar }, { van, tot }) {
+  const pond = doel?.pond, aantal = jaar.keer === 1 ? 1 : 1 + jaar.keer / 30, schat = (set) => (set.keer === 1 ? set.kilo : krachtVan(set)) / aantal * (pond ? POND : 1);
+  const punten = kerenVan(garmin, pond).map(({ datum, sets }) => ({ datum, sets, waarde: Math.max(0, ...sets.filter(({ keer, kilo: gewicht }) => keer <= 15 && gewicht).map(schat)) })).filter(({ waarde }) => waarde).reverse();
+  const hoogste = (lijst) => Math.max(...lijst.map(({ waarde }) => waarde)), aanloop = dagErbij(van, -31), eerder = punten.filter(({ datum }) => datum >= aanloop && datum < van);
+  if (!punten.length) return null;
+  const begin = hoogste(eerder.length ? eerder : [punten.find(({ datum }) => datum >= van) ?? punten.at(-1)]), dagen = (Date.parse(tot) - Date.parse(van)) / 86400000;
+  const ideaalOp = (datum) => begin * (jaar.kilo / begin) ** Math.min(1, Math.max(0, (Date.parse(datum) - Date.parse(van)) / 86400000 / dagen));
+  const ideaal = Array.from({ length: dagen + 1 }, (_, i) => dagErbij(van, i)).map((datum) => ({ datum, waarde: ideaalOp(datum) }));
+  const gehaald = punten.find(({ datum, sets }) => datum >= van && sets.some((set) => set.keer >= jaar.keer && set.kilo * (pond ? POND : 1) >= jaar.kilo))?.datum;
+  return { punten: punten.filter(({ datum }) => datum >= aanloop), nu: hoogste(punten.slice(-3)), begin, ideaal, ideaalOp, gehaald };
+}
+function jaarStand({ nu, ideaalOp, gehaald }, vandaag) {
+  const verschil = nu - ideaalOp(vandaag);
+  if (gehaald) return ["Gehaald", `op ${kortDag(gehaald)}`];
+  return verschil < -ideaalOp(vandaag) * .03 ? ["Achter", `${kilo(-verschil)} onder de ideale lijn`] : verschil > ideaalOp(vandaag) * .03 ? ["Voor", `${kilo(verschil)} boven de ideale lijn`] : ["Op schema", "rond de ideale lijn"];
+}
+const jaarDoelen = () => !schema?.jaardoel || !metingen?.kracht ? [] : schema.dagen.flatMap(({ oefeningen }) => oefeningen).filter(({ jaar }) => jaar).map((oefening) => ({ ...oefening, stand: jaarVan(oefening, schema.jaardoel) }));
+function toonDoelen() {
+  const doelen = jaarDoelen(), vandaag = terug(0), maandNaam = (datum) => datumDeel(new Date(datum + "T12:00"), { month: "short", year: "numeric" });
+  vind("d-leeg").hidden = doelen.length > 0;
+  vind("d-uitleg").hidden = !doelen.length;
+  vind("d-lijst").replaceChildren(...doelen.map(({ naam, jaar, stand }) => {
+    const wat = jaar.keer === 1 ? "1 herhaling" : `${jaar.keer} herhalingen`, kop = maak("h3", { textContent: naam }, maak("b", { textContent: jaar.keer === 1 ? kilo(jaar.kilo) : `${jaar.keer}×${kilo(jaar.kilo)}` }));
+    if (!stand) return maak("li", {}, kop, maak("p", { className: "mono", textContent: `Doel voor ${wat}. Nog geen training met deze oefening.` }));
+    const { punten, nu, ideaal, ideaalOp } = stand, [oordeelNu, uitleg] = jaarStand(stand, vandaag), jaartal = schema.jaardoel.tot.slice(0, 4);
+    const tussen = ["03-31", "06-30", "09-30", "12-31"].map((dag) => `${jaartal}-${dag}`).filter((datum) => datum >= vandaag && datum <= schema.jaardoel.tot);
+    return maak("li", {}, kop, maak("p", {}, maak("span", { className: "merkje", textContent: oordeelNu }), ` ${uitleg}`),
+      maak("p", { className: "mono", textContent: `Nu ongeveer ${kilo(nu)} voor ${wat}, ideaal ${kilo(ideaalOp(vandaag))}` }),
+      grafiek(punten, kilo, { ideaal }), maak("div", { className: "asje mono" }, maak("span", { textContent: maandNaam(punten[0].datum < ideaal[0].datum ? punten[0].datum : ideaal[0].datum) }), maak("span", { textContent: maandNaam(schema.jaardoel.tot) })),
+      maak("p", { className: "mono", textContent: "Tussendoelen: " + tussen.map((datum) => `${datumDeel(new Date(datum + "T12:00"), { month: "short" })} ${kilo(ideaalOp(datum))}`).join(", ") }));
+  }));
+}
+
 const alsProcent = (deel) => cijfer(Math.round(deel * 1000) / 10) + "%";
 // De coach pusht, maar alleen met echte cijfers, en niet als je lichaam om rust vraagt.
 function pushTekst({ naam, oefeningen }, vandaag) {
@@ -611,7 +652,7 @@ function toonSchema() {
   }));
 }
 // Deze gebruiken de cijfers én de namen uit het schema.
-function toonTraining() { toonWorkout(); toonWeek(); toonProgressie(); toonVerbanden(); toonSchema(); toonKort(); }
+function toonTraining() { toonWorkout(); toonWeek(); toonProgressie(); toonVerbanden(); toonSchema(); toonKort(); toonDoelen(); }
 async function laadSchema() {
   try { schema = lees(SLEUTEL) ? await haalPrive("schema.json") : null; } catch (fout) { console.error(fout); schema ??= await bewaarde(PRIVE + "schema.json"); }
   if (metingen) toonTraining(); else toonSchema();
@@ -637,6 +678,8 @@ function overlegTekst(vraag) {
     delen.push("Verbanden in mijn cijfers (geen bewezen oorzaak):\n" + verbanden().map(({ naam, punten, conclusie, vergelijk }) => `- ${naam}, ${punten.length} metingen: ${[conclusie, ...vergelijk].join(" ")}`).join("\n"));
   }
   if (schema) delen.push(`Mijn eigen schema. Pas het niet aan, tenzij ik erom vraag:\n` + schema.dagen.map((dag) => `- ${dag.naam}: ` + dag.oefeningen.map((een) => `${een.naam} ${een.sets} sets${doelVan(een) ? `, doel volgende keer ${doelVan(een).sets.map(setTekst).join(", ")}` : ""}`).join("; ")).join("\n"));
+  const doelen = jaarDoelen().filter(({ stand }) => stand);
+  if (doelen.length) delen.push(`Mijn jaardoelen voor ${kortDag(schema.jaardoel.tot)} (nu en ideaal zijn schattingen uit mijn beste set):\n` + doelen.map(({ naam, jaar, stand }) => `- ${naam}: ${jaar.keer}×${cijfer(jaar.kilo)}, nu ${kilo(stand.nu)}, ideaal ${kilo(stand.ideaalOp(vandaag))}`).join("\n"));
   return [...delen, "Mijn vraag: " + vraag].join("\n\n");
 }
 async function overleg(gebeurtenis) {

@@ -309,6 +309,14 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 .grafiek .band { fill: color-mix(in srgb, var(--a) 14%, transparent); }
 .grafiek i { position: absolute; width: 10px; height: 10px; translate: -50% -50%; border-radius: 50%; background: var(--a); box-shadow: 0 0 0 2px var(--vlak); }
 .grafiek .punt { opacity: .55; }
+.grafiek .ideaal { stroke: var(--zacht); stroke-dasharray: 5 4; }
+.asje { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.asje span { font: inherit; color: inherit; }
+#d-lijst .grafiek { height: 150px; }
+.legenda { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.legenda span { display: flex; align-items: center; gap: 8px; }
+.legenda i { width: 24px; border-top: 2px solid var(--a); }
+.legenda .ideaal { border-top: 2px dashed var(--zacht); }
 .merkje { padding: 1px 6px; background: var(--a); color: #04121a; font: 600 12px var(--kop); letter-spacing: .04em; text-transform: uppercase; }
 #w-oefeningen .merkje { float: right; }
 #r-dagen { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 6px 0 16px; padding: 0; list-style: none; }
@@ -769,7 +777,7 @@ addEventListener("click", ({ target }) => {
     </div>
   </main>
   <main id="health" hidden>
-    <nav class="deelmenu" aria-label="Delen van Health"><a href="#health/vandaag">Vandaag</a><a href="#health/training">Training</a><a href="#health/week">Week</a><a href="#health/voortgang">Voortgang</a></nav>
+    <nav class="deelmenu" aria-label="Delen van Health"><a href="#health/vandaag">Vandaag</a><a href="#health/training">Training</a><a href="#health/doelen">Doelen</a><a href="#health/week">Week</a><a href="#health/voortgang">Voortgang</a></nav>
     <div class="breed" id="h-ververs">
       <button class="knop" id="m-ververs" type="button" hidden>Ververs alles</button>
       <p id="m-verversstand" role="status"></p>
@@ -795,6 +803,11 @@ addEventListener("click", ({ target }) => {
       <section data-deel="training" class="paneel" id="h-zones" aria-labelledby="t-zones"><div class="titel"><h2 id="t-zones">Hartslag in deze workout</h2></div><ul id="w-zones"></ul></section>
       <section data-deel="training" class="paneel" id="h-recent" aria-labelledby="t-recent"><div class="titel"><h2 id="t-recent">Laatste activiteiten</h2></div><ul id="m-recent"></ul></section>
     </div>
+    <section data-deel="doelen" class="paneel breed" aria-labelledby="t-doelen"><div class="titel"><h2 id="t-doelen">Jaardoelen</h2></div>
+      <p id="d-leeg">Je doelen verschijnen hier zodra je schema en trainingen geladen zijn.</p>
+      <div id="d-uitleg" hidden><p class="legenda mono"><span><i></i>jouw training</span><span><i class="ideaal"></i>ideale lijn</span></p></div>
+      <ul class="kaarten" id="d-lijst"></ul>
+      <p class="mono">Het gewicht is geschat uit je beste set per training. De ideale lijn begint bij je beste van de maand ervoor. Een doel telt pas als gehaald als je het echt tilt. Pijn? Stop en ga naar een fysio of huisarts.</p></section>
     <section data-deel="week" class="paneel breed" id="h-week" aria-labelledby="t-week" data-cijfers hidden><div class="titel"><h2 id="t-week">Weekrapport van MIMIR</h2><span class="stand" id="r-stand"></span></div><div class="filters" id="r-weken"></div>
       <ol id="r-dagen"></ol>
       <div id="r-oordeel"><div><h3>Ging goed</h3><div class="briefing" id="r-goed"></div></div><div><h3>Moet beter</h3><div class="briefing" id="r-beter"></div></div></div>
