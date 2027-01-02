@@ -335,6 +335,9 @@ li p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3
 #s-oefeningen li { display: grid; grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1.6fr); gap: 2px 16px; align-items: baseline; padding: 10px 4px; border-top: 1px solid var(--dof); }
 #s-oefeningen .metdoel { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.4fr); }
 #s-oefeningen .metdoel span:nth-child(2) { color: var(--a); }
+#s-oefeningen .maand { grid-column: 1 / -1; }
+#s-oefeningen .maand i { display: block; height: 6px; margin-bottom: 4px; background: linear-gradient(90deg, var(--a) var(--deel), var(--dof) var(--deel)); }
+#s-push { margin: 12px 0; padding: 12px 14px; background: var(--dof); border-left: 3px solid var(--a); }
 #s-uitleg { margin-top: 12px; }
 #s-oefeningen li:first-child { border-top: 0; }
 #s-oefeningen li:only-child:not(:has(span)) { display: block; }
@@ -803,7 +806,7 @@ addEventListener("click", ({ target }) => {
     <section data-deel="voortgang" class="paneel breed" aria-labelledby="t-trends" data-cijfers hidden><div class="titel"><h2 id="t-trends">Je cijfers over tijd</h2></div><div class="filters" id="m-periode"></div><ul class="kaarten" id="m-trends"></ul>
       <details><summary>Alle dagen als tabel</summary><div class="rol" tabindex="0" role="region" aria-labelledby="t-trends"><table id="m-tabel"></table></div></details>
     </section>
-    <section data-deel="training" class="paneel ruim" aria-labelledby="t-schema"><div class="titel"><h2 id="t-schema">Jouw upper en lower</h2></div><div class="filters" id="s-dagen"></div><ol id="s-oefeningen"></ol><p class="mono" id="s-uitleg" hidden>Je werkt per set van 8 naar 10 herhalingen. Haal je 10 in alle sets op dat gewicht, dan gaat het gewicht omhoog en begin je weer bij 8. Opwarmsets blijven gelijk. Stop een set als je techniek slordig wordt. Pijn? Stop de oefening en ga naar een fysio of huisarts.</p></section>
+    <section data-deel="training" class="paneel ruim" aria-labelledby="t-schema"><div class="titel"><h2 id="t-schema">Jouw upper en lower</h2></div><div class="filters" id="s-dagen"></div><p id="s-push" hidden></p><ol id="s-oefeningen"></ol><p class="mono" id="s-uitleg" hidden>Je werkt per set van 8 naar 10 herhalingen. Haal je 10 in alle sets op dat gewicht, dan gaat het gewicht omhoog en begin je weer bij 8. Opwarmsets blijven gelijk. De balk is je maanddoel: 15% sterker per oefening, geschat uit gewicht en herhalingen. Stop een set als je techniek slordig wordt. Pijn? Stop de oefening en ga naar een fysio of huisarts.</p></section>
     <div class="kolom">
     <section data-deel="vandaag" class="paneel" aria-labelledby="t-overleg"><div class="titel"><h2 id="t-overleg">Overleg met MIMIR</h2><span class="stand">via Claude</span></div>
       <form id="overleg">

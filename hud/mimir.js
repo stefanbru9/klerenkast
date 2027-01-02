@@ -533,22 +533,25 @@ function setsOfSchatting({ reeksen: losse, sets, herhalingen, kilo: gewicht, vol
 }
 // Garmin bewaart afgeronde kilo's. Op een apparaat in pounds hoort daar het dichtstbijzijnde vijftal bij.
 const POND = .45359237, inPond = (sets) => sets?.map((set) => ({ ...set, kilo: Math.round(set.kilo / POND / 5) * 5 }));
+const krachtVan = ({ keer, kilo: gewicht }) => gewicht * (1 + keer / 30); // schatting van je maximum (formule van Epley)
+// Alle keren dat je een oefening deed, nieuwste eerst.
+const kerenVan = (garmin, pond) => (metingen?.kracht ?? []).filter(herkend).flatMap(({ datum, oefeningen }) => oefeningen.filter(({ oefening }) => garmin.includes(oefening)).map((een) => ({ datum, geschat: !een.reeksen, sets: pond ? inPond(setsOfSchatting(een)) : setsOfSchatting(een) }))).filter(({ sets }) => sets);
 // Het doel voor de volgende keer: eerst meer herhalingen op hetzelfde gewicht, en pas zwaarder als elke zware set de bovengrens haalt.
 // Zo schuift het doel mee met wat je echt deed. van, tot en stap staan per oefening in schema.json. stap is in kilo's, of in pounds met "pond": true; dan telt de hele berekening in pounds.
 function doelVan({ garmin, doel }) {
   if (!doel) return null;
-  const { van, tot, stap, pond } = doel, kracht = ({ keer, kilo: gewicht }) => gewicht * (1 + keer / 30); // schatting van je maximum (formule van Epley)
-  const keren = (metingen?.kracht ?? []).filter(herkend).flatMap(({ datum, oefeningen }) => oefeningen.filter(({ oefening }) => garmin.includes(oefening)).map((een) => ({ datum, geschat: !een.reeksen, sets: pond ? inPond(setsOfSchatting(een)) : setsOfSchatting(een) }))).filter(({ sets }) => sets).slice(0, 3)
+  const { van, tot, stap, pond } = doel;
+  const keren = kerenVan(garmin, pond).slice(0, 3)
     .map((keer) => ({ ...keer, top: keer.sets.filter((set) => set.keer >= 5 && set.kilo).sort((a, b) => b.kilo - a.kilo || b.keer - a.keer)[0] })).filter(({ top }) => top);
   if (!keren.length) return null;
   // Testte je je maximum (1 tot 3 herhalingen op het zwaarste gewicht)? Dan zegt die dag weinig over je gewone sets en telt je beste van de laatste 3 keer.
   const getest = keren[0].sets.some((set) => set.keer < 4 && set.kilo > keren[0].top.kilo);
-  const basis = getest ? keren.reduce((beste, keer) => kracht(keer.top) > kracht(beste.top) ? keer : beste) : keren[0], { sets, top, datum } = basis;
+  const basis = getest ? keren.reduce((beste, keer) => krachtVan(keer.top) > krachtVan(beste.top) ? keer : beste) : keren[0], { sets, top, datum } = basis;
   // Werksets: vanaf 85% van je zwaarste set binnen het bereik. Lichtere sets zijn opwarmsets en blijven gelijk.
   const ijk = Math.max(...sets.filter((set) => set.keer >= van && set.kilo).map((set) => set.kilo)), werk = sets.filter((set) => set.kilo >= (ijk >= top.kilo * .8 ? ijk : top.kilo) * .85);
   const gedaan = new Set(), doen = (wat, keer, gewicht) => { gedaan.add(wat); return { keer, kilo: gewicht }; };
   // In hele stappen omlaag vanaf je eigen gewicht, zodat het op je apparaat te kiezen is.
-  const lichter = (set) => { const gewicht = set.kilo - Math.ceil((set.kilo - kracht(set) / (1 + van / 30)) / stap - 1e-6) * stap; return gewicht > 0 ? gewicht : set.kilo; };
+  const lichter = (set) => { const gewicht = set.kilo - Math.ceil((set.kilo - krachtVan(set) / (1 + van / 30)) / stap - 1e-6) * stap; return gewicht > 0 ? gewicht : set.kilo; };
   const nieuw = sets.map((set) => {
     if (!werk.includes(set)) return set;
     if (set.keer < van - 1) return doen(`sets onder de ${van - 1}: lichter, voor ${van} herhalingen`, van, lichter(set));
@@ -558,15 +561,53 @@ function doelVan({ garmin, doel }) {
   });
   return { sets: pond ? nieuw.map((set) => ({ ...set, kilo: Math.round(set.kilo * POND) })) : nieuw, uitleg: (getest ? `volume in plaats van je maximum, op basis van ${kortDag(datum)}` : [...gedaan].join("; ")) + (basis.geschat ? "; geschat uit je totalen" : "") + (pond ? `; in pounds: ${nieuw.map(setTekst).join(", ")}` : "") };
 }
+
+// Maanddoel: 15% sterker per oefening (keuze van de gebruiker), gemeten met je beste set. Het begin is je beste van de laatste 3 keer voor deze maand.
+const MAANDDOEL = .15, PER_WEEK = 2; // elke dag van het schema komt twee keer per week langs
+function maandVan({ garmin, doel }, vandaag) {
+  if (!doel) return null;
+  const { van, tot, stap, pond } = doel, eerste = vandaag.slice(0, 8) + "01";
+  // Een maximale poging en een heel lange set geven een slechte schatting.
+  const keren = kerenVan(garmin, pond).map(({ datum, sets }) => ({ datum, set: sets.filter(({ keer, kilo: gewicht }) => keer >= 5 && keer <= 15 && gewicht).sort((a, b) => krachtVan(b) - krachtVan(a))[0] })).filter(({ set }) => set);
+  const sterkste = (lijst) => lijst.reduce((beste, keer) => krachtVan(keer.set) > krachtVan(beste.set) ? keer : beste);
+  const nu = keren.filter(({ datum }) => datum >= eerste), eerder = keren.filter(({ datum }) => datum < eerste).slice(0, 3);
+  if (!keren.length) return null;
+  const begin = (eerder.length ? sterkste(eerder) : nu.at(-1)).set, groei = nu.length ? Math.max(0, krachtVan(sterkste(nu).set) / krachtVan(begin) - 1) : 0;
+  // De lichtste set die het doel haalt, in stappen die op je apparaat bestaan.
+  const nodig = krachtVan(begin) * (1 + MAANDDOEL), sets = [];
+  for (let keer = van; keer <= tot; keer++) sets.push({ keer, kilo: begin.kilo + Math.max(0, Math.ceil((nodig / (1 + keer / 30) - begin.kilo) / stap - 1e-6)) * stap });
+  const eind = sets.reduce((beste, set) => krachtVan(set) < krachtVan(beste) ? set : beste);
+  return { groei, deel: groei / MAANDDOEL, getraind: nu.length > 0, vooruit: keren.length > 1 && krachtVan(keren[0].set) > krachtVan(keren[1].set), eind: pond ? `${setTekst({ ...eind, kilo: Math.round(eind.kilo * POND) })} (${eind.kilo} lb)` : setTekst(eind) };
+}
+const alsProcent = (deel) => cijfer(Math.round(deel * 1000) / 10) + "%";
+// De coach pusht, maar alleen met echte cijfers, en niet als je lichaam om rust vraagt.
+function pushTekst({ naam, oefeningen }, vandaag) {
+  const doelen = oefeningen.map((een) => maandVan(een, vandaag)).filter(Boolean);
+  if (!doelen.length) return "";
+  if (metingen.kracht[0]?.datum === vandaag) return "Vandaag staat erin. Nu eten en slapen, want daar word je sterker van.";
+  if (oordeel(metingen, vandaag).ernst === 2) return "Vandaag geen push: je slaap of Body Battery is te laag. Rust nu, dan kun je straks weer gewicht toevoegen.";
+  const [jaar, maand, dag] = vandaag.split("-").map(Number), dagen = new Date(jaar, maand, 0).getDate(), groei = gemiddeld(doelen.map((een) => een.groei));
+  const keer = Math.max(1, Math.round((dagen - dag + 1) / 7 * PER_WEEK)), nog = `Nog ongeveer ${keer} keer ${naam} deze maand.`, twijfel = "Voel je je niet helemaal klaar? Doe je opwarmset en beslis dan pas.";
+  if (doelen.every(({ deel }) => deel >= 1)) return "Maanddoel gehaald op elke oefening. Sterk. Houd dit vast met nette techniek.";
+  if (!doelen.some(({ getraind }) => getraind)) return `Nieuwe maand en je staat op 0%. ${nog} De 15% komt niet vanzelf: pak je tas. ${twijfel}`;
+  if (groei / MAANDDOEL >= dag / dagen) return `Gemiddeld ${alsProcent(groei)} erbij, je ligt op schema. Niet achteroverleunen. ${nog}`;
+  const beter = doelen.filter(({ vooruit }) => vooruit).length;
+  return `Gemiddeld ${alsProcent(groei)} van de 15%: je loopt achter. ${beter * 2 >= doelen.length ? "Vorige keer ging je wel vooruit, dus doorpakken." : `Vorige keer werd je op maar ${beter} van de ${doelen.length} oefeningen beter. Dat kan scherper.`} ${nog} ${twijfel}`;
+}
+
 function toonSchema() {
   if (!schema) return vind("s-oefeningen").replaceChildren(maak("li", { textContent: "Je schema verschijnt hier zodra het laden lukt." })), vind("s-dagen").replaceChildren();
   const beurt = aanDeBeurt(), dag = dagNu ?? beurt ?? 0;
   knoppen("s-dagen", schema.dagen.map(({ naam }, i) => naam + (i === beurt ? ", aan de beurt" : "")), dag, (i) => { dagNu = i; toonSchema(); });
+  const vandaag = terug(0), push = metingen ? pushTekst(schema.dagen[dag], vandaag) : "";
+  vind("s-push").hidden = !push;
+  vind("s-push").textContent = push;
   vind("s-uitleg").hidden = !schema.dagen[dag].oefeningen.some(({ doel }) => doel);
   vind("s-oefeningen").replaceChildren(...schema.dagen[dag].oefeningen.map((oefening) => {
-    const { naam, sets, tip, garmin } = oefening, vorige = vorigeKeer(garmin), doel = doelVan(oefening);
+    const { naam, sets, tip, garmin } = oefening, vorige = vorigeKeer(garmin), doel = doelVan(oefening), maand = maandVan(oefening, vandaag);
     return maak("li", { className: doel ? "metdoel" : "" }, maak("b", { textContent: naam }, ...tip ? [maak("small", { textContent: tip })] : []), doel ? maak("span", { textContent: doel.sets.map(setTekst).join(", ") }, maak("small", { className: "mono", textContent: `doel: ${doel.uitleg}` })) : maak("span", { textContent: `${sets} sets` }),
-      maak("span", { textContent: vorige?.tekst ?? "" }, maak("small", { className: "mono", textContent: vorige ? `vorige keer: ${kortDag(vorige.datum)}` : "Niet in je laatste trainingen." })));
+      maak("span", { textContent: vorige?.tekst ?? "" }, maak("small", { className: "mono", textContent: vorige ? `vorige keer: ${kortDag(vorige.datum)}` : "Niet in je laatste trainingen." })),
+      ...maand ? [maak("div", { className: "maand" }, deelBalk(maand.deel), maak("small", { className: "mono", textContent: maand.deel >= 1 ? `maanddoel gehaald: ${alsProcent(maand.groei)} sterker` : `deze maand ${alsProcent(maand.groei)} van 15% sterker, doel ${maand.eind}` }))] : []);
   }));
 }
 // Deze gebruiken de cijfers én de namen uit het schema.
